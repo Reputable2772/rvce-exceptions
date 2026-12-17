@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { formatQuantity, formatUsd } from "@/lib/formatters";
+import { formatQuantity, formatTimestamp, formatUsd } from "@/lib/formatters";
 
 export function PlanningIntelligencePanel() {
   const [forecastSku, setForecastSku] = useState("SKU-A4-WHT");
@@ -129,8 +129,19 @@ export function PlanningIntelligencePanel() {
                       />
                     </div>
                     <p className="text-[11px] text-[#52627A]">
-                      {shp.supplier_name} → {shp.warehouse_code} ({formatQuantity(shp.quantity)})
+                      {shp.supplier_name ?? shp.supplier_code ?? "Supplier"} → {shp.warehouse_code} ({formatQuantity(shp.quantity)})
                     </p>
+                    <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#5F7390]">
+                      <span>ETA: <strong className="font-mono text-[#102747]">{shp.expected_arrival}</strong></span>
+                      {shp.delay_days > 0 && (
+                        <span className="font-semibold text-[#F2A23A]">+{shp.delay_days}d delay</span>
+                      )}
+                      {shp.event_source === "SIMULATED" && (
+                        <span className="rounded bg-[#EAF2FB] px-1.5 py-0.5 font-medium text-[#0877D1]">
+                          Simulated Telemetry
+                        </span>
+                      )}
+                    </div>
                     <div className="space-y-1">
                       <div className="flex justify-between text-[10px] text-[#8290A3]">
                         <span>{shp.carrier}</span>
@@ -145,7 +156,8 @@ export function PlanningIntelligencePanel() {
                     </div>
                     <div className="flex items-center justify-between pt-1">
                       <span className="text-[10px] text-[#8290A3]">
-                        {shp.telemetry_events_count} telemetry event{shp.telemetry_events_count === 1 ? "" : "s"}
+                        {shp.telemetry_events_count} event{shp.telemetry_events_count === 1 ? "" : "s"}
+                        {shp.last_event_at ? ` • ${formatTimestamp(shp.last_event_at)}` : ""}
                       </span>
                       <Button
                         type="button"
@@ -409,6 +421,14 @@ export function PlanningIntelligencePanel() {
                         </div>
                         <div className="text-right text-[10px] text-[#5F7390]">
                           <p className="font-mono">{restock.data.horizon_days}d horizon</p>
+                          {typeof rec.projected_shortage_units === "number" && (
+                            <p>
+                              Shortage covered:{" "}
+                              <strong className="text-[#0FA879]">
+                                {formatQuantity(rec.projected_shortage_units)}
+                              </strong>
+                            </p>
+                          )}
                           {rec.expected_delivery_date && (
                             <p>ETA: {rec.expected_delivery_date}</p>
                           )}

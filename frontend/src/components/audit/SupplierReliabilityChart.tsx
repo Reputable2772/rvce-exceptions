@@ -187,10 +187,12 @@ export function SupplierReliabilityChart({
                           {stats ? `${stats.count} (${stats.totalDelay}d)` : "0"}
                         </td>
                         <td className="py-2 px-2 text-right tabular-nums text-[#52627A]">
-                          {s.expedite_lead_hours !== undefined ? `${s.expedite_lead_hours}h` : "—"}
+                          {s.expedite_lead_hours !== null && s.expedite_lead_hours !== undefined
+                            ? `${s.expedite_lead_hours}h`
+                            : "—"}
                         </td>
                         <td className="py-2 pl-2 text-right tabular-nums text-[#52627A]">
-                          {s.expedite_surcharge_usd !== undefined
+                          {s.expedite_surcharge_usd !== null && s.expedite_surcharge_usd !== undefined
                             ? `${formatUsd(s.expedite_surcharge_usd)}/box`
                             : "—"}
                         </td>
@@ -199,6 +201,9 @@ export function SupplierReliabilityChart({
                   })}
                 </tbody>
               </table>
+              <p className="mt-2.5 text-[10px] text-[#8290A3]">
+                Historical multi-period supplier delay trends are unavailable from GET /api/v1/overview; displaying live reliability scores and active disruption counts only.
+              </p>
             </div>
           </div>
         )}

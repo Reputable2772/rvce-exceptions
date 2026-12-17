@@ -14,6 +14,7 @@ import type {
   TrackingDetailResponse,
   TrackingShipmentsResponse,
 } from "../../api/types";
+import { DistributorEfficiencyPanel } from "../../components/audit/DistributorEfficiencyPanel";
 import { PlanningIntelligencePanel } from "../../components/command-center/PlanningIntelligencePanel";
 import { ShipmentTimelineDrawer } from "../../components/command-center/ShipmentTimelineDrawer";
 import { WhyPlanDrawer } from "../../components/command-center/WhyPlanDrawer";
@@ -274,7 +275,8 @@ describe("Stage 4/5 Intelligence & Drawers", () => {
     expect(await screen.findByText("DELAY_ALERT")).toBeInTheDocument();
     expect(screen.getByText(/Rail congestion in Erie/i)).toBeInTheDocument();
     expect(screen.getByText(/Offline Replay/i)).toBeInTheDocument();
-    expect(screen.getByText(/\+5d delay/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/\+5d delay/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText("Simulated Telemetry Source")).toBeInTheDocument();
   });
 
   it("generates and displays Customer Notification Drafts inside WhyPlanDrawer", async () => {
@@ -328,5 +330,84 @@ describe("Stage 4/5 Intelligence & Drawers", () => {
 
     expect(await screen.findByText("Delivery Update for ORD-8801")).toBeInTheDocument();
     expect(screen.getByText(/Your 350 boxes of SKU-A4-WHT are protected/i)).toBeInTheDocument();
+  });
+
+  it("renders DistributorEfficiencyPanel with warehouse utilisation, allocation, and explicit unavailable states", () => {
+    const { rerender } = renderWithProviders(
+      <DistributorEfficiencyPanel
+        warehouses={[
+          {
+            warehouse_code: "WH-SCR",
+            warehouse_name: "Scranton Hub",
+            physical: 300,
+            reserved: 150,
+            safety_buffer_qty: 0,
+            available_to_promise: 150,
+            last_verified_at: "2026-12-17T12:00:00Z",
+            stock_source: "ERP_SYNC",
+            is_stale: false,
+          },
+        ]}
+        orders={[
+          {
+            id: "ORD-8801",
+            order_number: "ORD-8801",
+            customer_name: "Lackawanna County Schools",
+            warehouse_code: "WH-SCR",
+            sku: "SKU-A4-WHT",
+            quantity: 350,
+            allocated_qty: 175,
+            delivery_deadline: "2026-12-22",
+            priority: "CRITICAL",
+            status: "AT_RISK",
+          },
+        ]}
+        auditLogs={[
+          {
+            id: "aud-1",
+            actor: "mgr",
+            entity_type: "RECOVERY_PLAN",
+            entity_id: "pln-1",
+            action: "VERIFY_RECOVERY",
+            previous_state: null,
+            new_state: {},
+            created_at: "2026-12-17T12:00:00Z",
+          },
+        ]}
+        baseline={null}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("Distributor Efficiency & Warehouse Fulfilment")).toBeInTheDocument();
+    expect(screen.getByText("WH-SCR")).toBeInTheDocument();
+    expect(screen.getByText("50%")).toBeInTheDocument();
+    expect(screen.getByText(/175 boxes \/ 350 boxes \(50%\)/i)).toBeInTheDocument();
+    expect(screen.getByText("1 Verified Recoveries")).toBeInTheDocument();
+    expect(screen.getAllByText("Unavailable").length).toBeGreaterThanOrEqual(2);
+
+    rerender(
+      <MotionConfig reducedMotion="user">
+        <QueryClientProvider client={new QueryClient()}>
+          <TooltipProvider>
+            <ToastProvider>
+              <DistributorEfficiencyPanel
+                warehouses={[]}
+                orders={[]}
+                auditLogs={[]}
+                baseline={null}
+                isLoading={false}
+                error={new Error("Overview 500")}
+                onRetry={vi.fn()}
+              />
+            </ToastProvider>
+          </TooltipProvider>
+        </QueryClientProvider>
+      </MotionConfig>,
+    );
+
+    expect(screen.getByText("Distributor Efficiency Data Unavailable")).toBeInTheDocument();
   });
 });

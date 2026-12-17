@@ -5,6 +5,7 @@ import { useAuditLogsQuery } from "@/api/audit";
 import { BASELINE_CACHE_KEY, useOverviewQuery } from "@/api/overview";
 import type { BaselineComparison } from "@/api/types";
 import { AuditTimelineTable } from "@/components/audit/AuditTimelineTable";
+import { DistributorEfficiencyPanel } from "@/components/audit/DistributorEfficiencyPanel";
 import { ManualVsMilpChart } from "@/components/audit/ManualVsMilpChart";
 import { RecoveryPerformanceChart } from "@/components/audit/RecoveryPerformanceChart";
 import { SupplierReliabilityChart } from "@/components/audit/SupplierReliabilityChart";
@@ -226,6 +227,22 @@ export function AuditPage() {
         <RecoveryPerformanceChart
           orders={overview?.customer_orders}
           auditLogs={logs}
+          isLoading={overviewLoading || auditLoading}
+          error={overviewError || auditError}
+          onRetry={() => {
+            void refetchOverview();
+            void refetchAudit();
+          }}
+        />
+      </motion.section>
+
+      {/* Distributor Efficiency & Warehouse Fulfilment */}
+      <motion.section variants={ITEM_VARIANTS}>
+        <DistributorEfficiencyPanel
+          warehouses={overview?.warehouses}
+          orders={overview?.customer_orders}
+          auditLogs={logs}
+          baseline={baseline ?? null}
           isLoading={overviewLoading || auditLoading}
           error={overviewError || auditError}
           onRetry={() => {

@@ -6,7 +6,7 @@ import { EndpointUnavailableState } from "@/components/layout/EndpointUnavailabl
 import { StatusPill } from "@/components/layout/StatusPill";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatQuantity, formatTimestamp } from "@/lib/formatters";
+import { formatTimestamp } from "@/lib/formatters";
 
 interface ShipmentTimelineDrawerProps {
   shipmentCode: string | null;
@@ -88,28 +88,41 @@ export function ShipmentTimelineDrawer({ shipmentCode, onClose }: ShipmentTimeli
                 <>
                   <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3">
                     <div>
-                      <p className="text-[10px] text-[#52627A]">Purchase Order</p>
-                      <p className="font-mono font-semibold text-[#172338]">
-                        {detail.data.shipment.po_number}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-[#52627A]">Carrier</p>
-                      <p className="font-medium text-[#172338]">{detail.data.shipment.carrier}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-[#52627A]">Destination &amp; Qty</p>
+                      <p className="text-[10px] text-[#52627A]">Origin → Destination</p>
                       <p className="font-medium text-[#172338]">
-                        {detail.data.shipment.warehouse_code} •{" "}
-                        {formatQuantity(detail.data.shipment.quantity)}
+                        {detail.data.shipment.supplier_name ?? detail.data.shipment.supplier_code ?? "Supplier"} →{" "}
+                        {detail.data.shipment.warehouse_code}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-[#52627A]">Expected Arrival</p>
+                      <p className="text-[10px] text-[#52627A]">PO &amp; Carrier</p>
+                      <p className="font-mono font-semibold text-[#172338]">
+                        {detail.data.shipment.po_number} • {detail.data.shipment.carrier}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-[#52627A]">Status &amp; Delay</p>
+                      <p className="font-medium text-[#172338]">
+                        {detail.data.shipment.status}
+                        {detail.data.shipment.delay_days > 0
+                          ? ` (+${detail.data.shipment.delay_days}d delay)`
+                          : ""}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-[#52627A]">Expected Arrival &amp; Last Update</p>
                       <p className="font-mono text-[#172338]">
                         {detail.data.shipment.expected_arrival}
+                        {detail.data.shipment.last_event_at
+                          ? ` • ${formatTimestamp(detail.data.shipment.last_event_at)}`
+                          : ""}
                       </p>
                     </div>
+                    {detail.data.shipment.event_source === "SIMULATED" && (
+                      <div className="col-span-2">
+                        <StatusPill label="Simulated Telemetry Source" tone="primary" showDot={false} />
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-2">
