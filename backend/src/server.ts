@@ -9,17 +9,40 @@ import {
   validatorCompiler,
 } from "fastify-type-provider-zod";
 import highs from "highs";
+import { getDb, type DbAdapter } from "./db/client.js";
+import { registerDisruptionRoutes } from "./routes/disruptions.js";
+import { registerMqttRoutes } from "./routes/mqtt.js";
+import { ApiError } from "./schemas/common.js";
 
 function isDemoMode(): boolean {
   const raw = (process.env.DEMO_MODE ?? "true").trim().toLowerCase();
   return raw === "1" || raw === "true" || raw === "yes";
 }
 
-export async function buildApp(): Promise<FastifyInstance> {
+export async function buildApp(options: { db?: DbAdapter } = {}): Promise<FastifyInstance> {
   const app = Fastify({ logger: false });
+  const db = options.db ?? (await getDb());
 
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
+
+  app.setErrorHandler((err, _request, reply) => {
+    if (err instanceof ApiError) {
+      return reply.code(err.statusCode).send(err.toEnvelope());
+    }
+    const statusCode =
+      typeof (err as { statusCode?: number }).statusCode === "number"
+        ? (err as { statusCode: number }).statusCode
+        : 500;
+    const message = err instanceof Error ? err.message : "Internal server error";
+    return reply.code(statusCode).send({
+      error: {
+        code: statusCode === 400 ? "VALIDATION_ERROR" : "INTERNAL_ERROR",
+        message,
+        details: {},
+      },
+    });
+  });
 
   await app.register(cors, { origin: true });
   await app.register(multipart);
@@ -61,6 +84,9 @@ export async function buildApp(): Promise<FastifyInstance> {
       },
     };
   });
+
+  registerDisruptionRoutes(app, db);
+  registerMqttRoutes(app, db);
 
   return app;
 }
