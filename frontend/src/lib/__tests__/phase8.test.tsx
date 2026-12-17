@@ -123,11 +123,10 @@ describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () =>
     expect(screen.getByText("MILP Solver Ready")).toBeInTheDocument();
   });
 
-  it("uses mock fallback locations when coordinates are omitted and plots nodes interactively", () => {
+  it("renders OpenStreetMap empty state when locations are unavailable and plots geo nodes from backend coordinates", () => {
     const { rerender } = renderWithProviders(<SupplyNetworkMap warehouses={[]} />);
-    expect(screen.getByText("Waiting for network entities")).toBeInTheDocument();
+    expect(screen.getByText("Location data unavailable")).toBeInTheDocument();
 
-    const onSelect = vi.fn();
     rerender(
       <MotionConfig reducedMotion="user">
         <QueryClientProvider client={new QueryClient()}>
@@ -146,7 +145,10 @@ describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () =>
                       last_verified_at: "2026-12-17T12:00:00Z",
                       stock_source: "ERP_SYNC",
                       is_stale: false,
-                    },
+                      city: "Scranton, PA",
+                      lat: 41.409,
+                      lng: -75.6624,
+                    } as never,
                     {
                       warehouse_code: "WH-STM",
                       warehouse_name: "Stamford Annex",
@@ -157,7 +159,10 @@ describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () =>
                       last_verified_at: "2026-12-17T12:00:00Z",
                       stock_source: "ERP_SYNC",
                       is_stale: false,
-                    },
+                      city: "Stamford, CT",
+                      lat: 41.0534,
+                      lng: -73.5387,
+                    } as never,
                   ]}
                   graph={{
                     nodes: [
@@ -166,7 +171,6 @@ describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () =>
                     ],
                     edges: [{ source: "WH-STM", target: "WH-SCR", label: "Transfer" }],
                   }}
-                  onSelectNodeId={onSelect}
                 />
               </MemoryRouter>
             </ToastProvider>
@@ -175,8 +179,7 @@ describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () =>
       </MotionConfig>,
     );
 
-    expect(screen.getByText("2 Nodes (Mock Locations)")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Scranton Hub"));
-    expect(onSelect).toHaveBeenCalledWith("WH-SCR");
+    expect(screen.getByText("2 OpenStreetMap Nodes")).toBeInTheDocument();
+    expect(screen.getByLabelText("OpenStreetMap Supply Network")).toBeInTheDocument();
   });
 });
