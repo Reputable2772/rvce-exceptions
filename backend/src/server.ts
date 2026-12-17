@@ -12,6 +12,8 @@ import highs from "highs";
 import { getDb, type DbAdapter } from "./db/client.js";
 import { registerDisruptionRoutes } from "./routes/disruptions.js";
 import { registerMqttRoutes } from "./routes/mqtt.js";
+import { registerOverviewRoutes } from "./routes/overview.js";
+import { registerPlanRoutes } from "./routes/plans.js";
 import { ApiError } from "./schemas/common.js";
 
 function isDemoMode(): boolean {
@@ -87,6 +89,8 @@ export async function buildApp(options: { db?: DbAdapter } = {}): Promise<Fastif
 
   registerDisruptionRoutes(app, db);
   registerMqttRoutes(app, db);
+  registerPlanRoutes(app, db);
+  registerOverviewRoutes(app, db);
 
   return app;
 }
