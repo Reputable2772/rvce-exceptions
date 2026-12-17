@@ -1,18 +1,23 @@
 import { motion } from "framer-motion";
 import {
   Activity,
-  FileBarChart2,
+  Boxes,
+  Factory,
+  FileCheck2,
   KeyRound,
+  LayoutDashboard,
   Menu,
-  Network,
   RefreshCw,
   RotateCcw,
   Search,
   Settings,
+  Shield,
+  ShieldAlert,
+  Truck,
   X,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useLocation } from "react-router-dom";
 import {
   getSessionDemoToken,
   isEndpointUnavailableError,
@@ -42,50 +47,25 @@ interface AppShellProps {
 }
 
 const NAV_ITEMS = [
-  {
-    to: "/",
-    label: "Command Center",
-    icon: Network,
-  },
-  {
-    to: "/audit",
-    label: "Audit & Analytics",
-    icon: FileBarChart2,
-  },
+  { to: "/", label: "Command Center", icon: LayoutDashboard },
+  { to: "/incidents", label: "Incident Workspace", icon: ShieldAlert },
+  { to: "/shipments", label: "Shipment Tracking", icon: Truck },
+  { to: "/inventory", label: "Inventory & Forecasting", icon: Boxes },
+  { to: "/suppliers", label: "Supplier Intelligence", icon: Factory },
+  { to: "/audit", label: "Audit & Sustainability", icon: FileCheck2 },
 ] as const;
 
-function SidebarBuildingArtwork() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 220 96"
-      className="w-full h-20 text-[#1769AA]/18"
-      preserveAspectRatio="none"
-    >
-      <rect x="10" y="34" width="38" height="62" rx="2" fill="currentColor" />
-      <rect x="54" y="18" width="52" height="78" rx="2" fill="currentColor" />
-      <rect x="112" y="28" width="44" height="68" rx="2" fill="currentColor" />
-      <rect x="162" y="42" width="46" height="54" rx="2" fill="currentColor" />
-      <g fill="#FFFFFF" fillOpacity="0.65">
-        <rect x="62" y="26" width="8" height="6" />
-        <rect x="76" y="26" width="8" height="6" />
-        <rect x="90" y="26" width="8" height="6" />
-        <rect x="62" y="38" width="8" height="6" />
-        <rect x="76" y="38" width="8" height="6" />
-        <rect x="90" y="38" width="8" height="6" />
-        <rect x="62" y="50" width="8" height="6" />
-        <rect x="76" y="50" width="8" height="6" />
-        <rect x="90" y="50" width="8" height="6" />
-        <rect x="120" y="36" width="8" height="6" />
-        <rect x="134" y="36" width="8" height="6" />
-        <rect x="120" y="48" width="8" height="6" />
-        <rect x="134" y="48" width="8" height="6" />
-      </g>
-    </svg>
-  );
-}
+const ROUTE_TITLES: Record<string, string> = {
+  "/": "Command Center",
+  "/incidents": "Incident Workspace",
+  "/shipments": "Shipment Tracking",
+  "/inventory": "Inventory and Forecasting",
+  "/suppliers": "Supplier Intelligence",
+  "/audit": "Audit and Sustainability",
+};
 
 export function AppShell({ children }: AppShellProps) {
+  const location = useLocation();
   const { notify } = useToast();
   const { data: health, isLoading, isError, isFetching, refetch } = useHealthQuery();
   const { data: overview } = useOverviewQuery();
@@ -101,6 +81,8 @@ export function AppShell({ children }: AppShellProps) {
   const apiHealthy = health?.status === "ok";
   const activeIncidentsCount =
     overview?.active_disruptions?.filter((d) => d.status !== "RESOLVED").length ?? 0;
+
+  const pageTitle = ROUTE_TITLES[location.pathname] ?? "Command Center";
 
   const handleSaveToken = () => {
     setSessionDemoToken(tokenInput);
@@ -120,43 +102,44 @@ export function AppShell({ children }: AppShellProps) {
       setResetConfirmOpen(false);
       notify({
         tone: "success",
-        title: "Demo State Reset",
-        description: "Seeded Dunder Mifflin operational data has been restored.",
+        title: "Demo Reset Complete",
+        description: "Restored Dunder Mifflin seed fixtures across disruptions, inventory, and orders.",
       });
     } catch (err) {
-      setResetConfirmOpen(false);
-      const msg = isEndpointUnavailableError(err)
-        ? "POST /api/v1/demo/reset is not yet implemented on the backend."
-        : err instanceof NormalizedApiError
-          ? `${err.code}: ${err.message}`
-          : "Failed to reset demo state.";
+      const isUnavailable = isEndpointUnavailableError(err);
+      const message =
+        err instanceof NormalizedApiError
+          ? err.message
+          : "Could not reset demo state.";
       notify({
-        tone: isEndpointUnavailableError(err) ? "warning" : "error",
-        title: "Demo Reset Unavailable",
-        description: msg,
+        tone: isUnavailable ? "warning" : "error",
+        title: isUnavailable ? "Reset Endpoint Unavailable" : "Demo Reset Failed",
+        description: isUnavailable
+          ? "POST /api/v1/demo/reset is not implemented on the connected backend."
+          : message,
       });
     }
   };
 
   const sidebarContent = (
-    <>
-      <div className="flex flex-col gap-5 p-4">
-        {/* Dunder Mifflin Logo */}
-        <div className="flex items-center gap-2.5 px-1">
-          <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-[#0877D1] text-white shadow-xs">
-            <span className="text-[10px] font-extrabold leading-none tracking-tight">DM</span>
-            <span className="text-[7px] font-semibold tracking-wider opacity-85">TOWER</span>
-          </div>
+    <div className="flex h-full flex-col justify-between p-4">
+      <div className="flex flex-col gap-6">
+        {/* Onyx Resilience Logo */}
+        <div className="flex items-center gap-2.5 px-2 py-1">
+          <Shield className="h-6 w-6 text-[#FF4571]" aria-hidden="true" />
           <div className="leading-tight">
-            <p className="text-xs font-extrabold tracking-wide text-[#102747] uppercase">
-              Dunder Mifflin
-            </p>
-            <p className="text-[10px] font-medium text-[#5F7390]">Control Tower</p>
+            <span className="font-headline text-[15px] font-bold tracking-tight text-[#FAF7F7]">
+              Resilience
+            </span>
+            <p className="text-[10px] font-medium text-[#B2ACAD]">Dunder Mifflin</p>
           </div>
         </div>
 
-        {/* Single Navigation Menu */}
-        <nav aria-label="Primary navigation" className="flex flex-col gap-1.5">
+        {/* Primary 6-route Navigation */}
+        <nav aria-label="Primary navigation" className="flex flex-col gap-1">
+          <span className="px-2 mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
+            Navigate
+          </span>
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             return (
@@ -167,10 +150,10 @@ export function AppShell({ children }: AppShellProps) {
                 onClick={() => setMobileNavOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    "relative flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-semibold transition-all duration-150",
+                    "relative flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-xs font-medium transition-colors duration-150",
                     isActive
-                      ? "bg-[#E4F1FF] text-[#0877D1]"
-                      : "text-[#5F7390] hover:bg-[#F8FBFF] hover:text-[#102747]",
+                      ? "bg-[#461921] text-[#FAF7F7] border border-[#FF4571]"
+                      : "text-[#B2ACAD] border border-transparent hover:bg-[#232020] hover:text-[#FAF7F7]",
                   )
                 }
               >
@@ -181,14 +164,17 @@ export function AppShell({ children }: AppShellProps) {
                         layoutId="sidebar-active-indicator"
                         transition={{ type: "spring", stiffness: 380, damping: 30 }}
                         aria-hidden="true"
-                        className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-[#0877D1]"
+                        className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-[#FF4571]"
                       />
                     )}
                     <Icon
-                      className={cn("h-4 w-4 shrink-0", isActive ? "text-[#0877D1]" : "text-[#8798AD]")}
+                      className={cn(
+                        "h-4 w-4 shrink-0",
+                        isActive ? "text-[#FF4571]" : "text-[#B2ACAD]",
+                      )}
                       aria-hidden="true"
                     />
-                    <span>{item.label}</span>
+                    <span className="truncate">{item.label}</span>
                   </>
                 )}
               </NavLink>
@@ -197,26 +183,31 @@ export function AppShell({ children }: AppShellProps) {
         </nav>
       </div>
 
-      {/* Building Artwork + Brand Footer */}
-      <div className="mt-auto">
-        <SidebarBuildingArtwork />
-        <div className="bg-gradient-to-br from-[#0877D1] to-[#12558C] p-4 text-white">
-          <p className="text-xs font-extrabold tracking-wider uppercase">Dunder Mifflin</p>
-          <p className="mt-0.5 text-[11px] font-medium text-white/90">
-            Supply Chain Control Tower
-          </p>
-          <p className="mt-2.5 text-[10px] font-medium text-white/80">
-            Plan. Recover. Thrive.
-          </p>
+      {/* Bottom System Status Card */}
+      <div className="rounded-[8px] border border-[#2D2929] bg-[#232020] p-3">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="font-medium text-[#B2ACAD]">Active Incidents</span>
+          <span className="font-mono font-semibold text-[#FF4571] tabular-nums">
+            {activeIncidentsCount}
+          </span>
         </div>
+        <div className="mt-2 flex items-center justify-between text-[11px]">
+          <span className="font-medium text-[#B2ACAD]">MILP Solver</span>
+          <span className={cn("font-mono text-[10px] font-semibold", solverUp ? "text-[#61DF84]" : "text-[#FFC047]")}>
+            {solverUp ? "HiGHS READY" : "CHECKING"}
+          </span>
+        </div>
+        <p className="mt-2.5 border-t border-[#2D2929] pt-2 text-[10px] text-[#8A8384]">
+          Onyx Design System • v2.0
+        </p>
       </div>
-    </>
+    </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#F3F7FC] text-[#102747] flex">
+    <div className="min-h-screen bg-[#060606] text-[#FAF7F7] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-56 lg:shrink-0 lg:flex-col border-r border-[#DCE6F2] bg-white">
+      <aside className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col border-r border-[#2D2929] bg-[#1B1919] sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
@@ -224,16 +215,16 @@ export function AppShell({ children }: AppShellProps) {
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#172338]/35 backdrop-blur-[2px]"
+            className="fixed inset-0 bg-black/75 backdrop-blur-[2px]"
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 flex w-64 flex-col border-r border-[#DCE4EE] bg-white shadow-2xl">
+          <aside className="relative z-10 flex w-64 flex-col border-r border-[#2D2929] bg-[#1B1919] shadow-2xl">
             <button
               type="button"
               aria-label="Close navigation menu"
               onClick={() => setMobileNavOpen(false)}
-              className="absolute right-3 top-3 rounded-lg p-1 text-[#52627A] hover:bg-[#F4F7FB]"
+              className="absolute right-3 top-3 rounded-[6px] p-1 text-[#B2ACAD] hover:bg-[#232020] hover:text-[#FAF7F7]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -244,9 +235,9 @@ export function AppShell({ children }: AppShellProps) {
 
       {/* Right Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top White Status Bar (No Duplicate Nav Links) */}
-        <header className="sticky top-0 z-40 border-b border-[#DCE4EE] bg-white/95 backdrop-blur-sm shadow-[0_1px_3px_rgba(23,35,56,0.03)]">
-          <div className="mx-auto flex min-h-14 max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
+        {/* Onyx Top Header */}
+        <header className="sticky top-0 z-40 h-16 border-b border-[#2D2929] bg-[#1B1919]/95 backdrop-blur-sm">
+          <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <Button
                 type="button"
@@ -258,70 +249,27 @@ export function AppShell({ children }: AppShellProps) {
               >
                 <Menu className="h-4 w-4" />
               </Button>
-              <div className="flex items-center gap-2.5 min-w-0">
-                <span className="text-xs font-bold tracking-wide text-[#102747]">
-                  Supply Chain Control Tower
-                </span>
-                <span
-                  className={cn(
-                    "hidden sm:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
-                    activeIncidentsCount > 0
-                      ? "border-[#F05265]/35 bg-[#F05265]/10 text-[#F05265]"
-                      : "border-[#0FA879]/35 bg-[#0FA879]/10 text-[#0FA879]",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "h-1.5 w-1.5 rounded-full",
-                      activeIncidentsCount > 0 ? "bg-[#F05265]" : "bg-[#0FA879]",
-                    )}
-                    aria-hidden="true"
-                  />
-                  {activeIncidentsCount > 0
-                    ? `${activeIncidentsCount} Active Disruption${activeIncidentsCount === 1 ? "" : "s"}`
-                    : "Nominal Operations"}
-                </span>
-              </div>
+              <h1 className="font-headline text-lg sm:text-xl font-bold tracking-tight text-[#FAF7F7] truncate">
+                {pageTitle}
+              </h1>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label="Open command palette"
-                onClick={() => setCommandOpen(true)}
-                className="h-8 gap-1.5 px-2.5 text-[11px] text-[#5F7390]"
-              >
-                <Search className="h-3 w-3 text-[#0877D1]" aria-hidden="true" />
-                <span className="hidden md:inline">Search</span>
-                <kbd className="hidden sm:inline rounded border border-[#DCE6F2] bg-[#F8FBFF] px-1 py-0.5 font-mono text-[9px] text-[#5F7390]">
-                  Ctrl+K
-                </kbd>
-              </Button>
+            <div className="flex flex-wrap items-center gap-2">
               {isLoading ? (
-                <div className="flex items-center gap-2">
-                  <Skeleton className="h-6 w-24" />
-                  <Skeleton className="h-6 w-20 hidden lg:block" />
-                </div>
-              ) : isError ? (
-                <StatusPill
-                  label="API Offline"
-                  tone="critical"
-                  tooltip="GET /api/v1/health failed. Start the Fastify backend on port 8000."
-                />
+                <Skeleton className="h-6 w-32 rounded-full" />
               ) : (
                 <>
                   <StatusPill
-                    label={apiHealthy ? "API Online" : "API Degraded"}
-                    tone={apiHealthy ? "success" : "warning"}
-                    tooltip={`GET /api/v1/health status: ${health?.status ?? "unknown"}`}
+                    label={apiHealthy ? "API Online" : isError ? "API Offline" : "API Degraded"}
+                    tone={apiHealthy ? "success" : "critical"}
+                    tooltip="Live status from GET /api/v1/health"
                   />
                   <StatusPill
                     label={solverUp ? "MILP Solver Ready" : "MILP Down"}
-                    tone={solverUp ? "primary" : "critical"}
+                    tone={solverUp ? "secondary" : "warning"}
+                    showDot={false}
                     className="hidden sm:inline-flex"
-                    tooltip="Live HiGHS MILP WebAssembly smoke check executed by /api/v1/health."
+                    tooltip="HiGHS MILP solver readiness"
                   />
                   {health?.demo_mode && (
                     <StatusPill
@@ -329,162 +277,152 @@ export function AppShell({ children }: AppShellProps) {
                       tone="warning"
                       showDot={false}
                       className="hidden md:inline-flex"
-                      tooltip="DEMO_MODE=true: deterministic fallback enabled when LLM key is absent."
+                      tooltip="Deterministic extraction fallback active"
                     />
                   )}
                 </>
               )}
 
-              {health && !health.demo_mode && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setTokenModalOpen(true)}
-                  className="h-8 px-2.5 text-[11px]"
-                >
-                  <KeyRound className="h-3 w-3 text-[#E9A23B]" aria-hidden="true" />
-                  <span className="hidden sm:inline">API Token</span>
-                </Button>
-              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setCommandOpen(true)}
+                aria-label="Open quick command palette"
+                className="hidden sm:inline-flex gap-1.5 h-8 px-2.5 text-[11px]"
+              >
+                <Search className="h-3 w-3 text-[#B2ACAD]" aria-hidden="true" />
+                <span className="text-[#B2ACAD]">Jump</span>
+                <kbd className="rounded bg-[#232020] px-1.5 py-0.5 font-mono text-[10px] text-[#FAF7F7] border border-[#2D2929]">
+                  Ctrl+K
+                </kbd>
+              </Button>
 
-              {health?.demo_mode && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setResetConfirmOpen(true)}
-                      isLoading={demoResetMutation.isPending}
-                      className="h-8 px-2.5 text-[11px]"
-                    >
-                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                      <span className="hidden sm:inline">Reset Demo</span>
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    Resets seeded Dunder Mifflin state via POST /api/v1/demo/reset
-                  </TooltipContent>
-                </Tooltip>
-              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setResetConfirmOpen(true)}
+                className="h-8 text-xs"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Reset Demo</span>
+              </Button>
 
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
-                    variant="ghost"
+                    type="button"
+                    variant="secondary"
                     size="icon"
-                    aria-label="Refresh backend health status"
-                    onClick={() => void refetch()}
-                    disabled={isFetching}
                     className="h-8 w-8"
+                    aria-label="Configure X-Demo-Token"
+                    onClick={() => setTokenModalOpen(true)}
                   >
-                    <RefreshCw
-                      className={cn("h-3.5 w-3.5", isFetching && "animate-spin text-[#1769AA]")}
-                      aria-hidden="true"
-                    />
+                    <Settings className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Re-check GET /api/v1/health</TooltipContent>
+                <TooltipContent>Configure optional X-Demo-Token header</TooltipContent>
               </Tooltip>
 
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
-                    variant="ghost"
+                    type="button"
+                    variant="secondary"
                     size="icon"
-                    aria-label="API token settings"
-                    onClick={() => setTokenModalOpen(true)}
                     className="h-8 w-8"
+                    aria-label="Refresh system health"
+                    onClick={() => void refetch()}
+                    isLoading={isFetching}
                   >
-                    <Settings className="h-3.5 w-3.5 text-[#52627A]" aria-hidden="true" />
+                    {!isFetching && <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Configure X-Demo-Token</TooltipContent>
+                <TooltipContent>Refresh health &amp; overview</TooltipContent>
               </Tooltip>
             </div>
           </div>
         </header>
 
-        {/* Main Workspace */}
-        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6">{children}</main>
+        {/* Main Content */}
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6">{children}</main>
 
         {/* Footer */}
-        <footer className="border-t border-[#DCE4EE] bg-white">
-          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[11px] text-[#52627A] sm:px-6">
-            <div className="flex items-center gap-2">
-              <Activity className="h-3.5 w-3.5 text-[#1769AA]" aria-hidden="true" />
-              <span>Dunder Mifflin Supply Chain Control Tower • Live /api/v1 Integration</span>
-            </div>
-            <span>
-              LLM Provider:{" "}
-              <span className="font-mono font-medium text-[#172338]">
-                {health?.components.llm_provider ?? "Not connected"}
-              </span>
+        <footer className="border-t border-[#2D2929] bg-[#1B1919] py-3">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 text-[11px] text-[#B2ACAD] sm:px-6">
+            <span className="flex items-center gap-1.5">
+              <Activity className="h-3.5 w-3.5 text-[#FF4571]" aria-hidden="true" />
+              Dunder Mifflin Resilience Supply Recovery Platform
             </span>
+            <span>Neuro-Symbolic Architecture: Gemini Extraction + HiGHS MILP Optimization</span>
           </div>
         </footer>
       </div>
 
+      {/* Command Palette (Ctrl+K / Cmd+K) */}
       <CommandPalette
         open={commandOpen}
         onOpenChange={setCommandOpen}
-        demoMode={health?.demo_mode}
-        onRefresh={() => void refetch()}
-        onOpenTokenModal={() => setTokenModalOpen(true)}
-        onOpenResetModal={() => setResetConfirmOpen(true)}
+        onOpenResetConfirm={() => setResetConfirmOpen(true)}
       />
 
-      {/* Reset Demo Confirmation Dialog */}
-      <Dialog open={resetConfirmOpen} onOpenChange={setResetConfirmOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Confirm Demo State Reset</DialogTitle>
-            <DialogDescription>
-              This calls POST /api/v1/demo/reset to restore the seeded Dunder Mifflin scenario and clear active disruptions, plans, and audit logs.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="outline" size="sm" onClick={() => setResetConfirmOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              isLoading={demoResetMutation.isPending}
-              onClick={() => void handleDemoReset()}
-            >
-              Confirm Reset
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* X-Demo-Token Dialog */}
+      {/* X-Demo-Token Configuration Dialog */}
       <Dialog open={tokenModalOpen} onOpenChange={setTokenModalOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Configure X-Demo-Token</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              <KeyRound className="h-4 w-4 text-[#FF4571]" aria-hidden="true" />
+              Session Authorization Header
+            </DialogTitle>
             <DialogDescription>
-              Used when backend runs with DEMO_MODE=false to authorize state-changing requests.
+              Optional <code className="font-mono text-[#FAF7F7]">X-Demo-Token</code> stored in{" "}
+              <code className="font-mono text-[#FAF7F7]">sessionStorage</code> for mutating requests.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-3 text-xs">
+          <div className="space-y-3">
             <Input
-              aria-label="X-Demo-Token"
               type="password"
-              placeholder="Enter DEMO_API_TOKEN..."
               value={tokenInput}
               onChange={(e) => setTokenInput(e.target.value)}
+              placeholder="Enter X-Demo-Token (leave blank to clear)"
+              aria-label="X-Demo-Token value"
             />
             <div className="flex justify-end gap-2">
-              <Button variant="outline" size="sm" onClick={() => setTokenModalOpen(false)}>
+              <Button variant="ghost" size="sm" onClick={() => setTokenModalOpen(false)}>
                 Cancel
               </Button>
               <Button variant="primary" size="sm" onClick={handleSaveToken}>
                 Save Token
               </Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reset Demo Confirmation Dialog */}
+      <Dialog open={resetConfirmOpen} onOpenChange={setResetConfirmOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Demo Scenario Reset</DialogTitle>
+            <DialogDescription>
+              This calls <code className="font-mono text-[#FAF7F7]">POST /api/v1/demo/reset</code> to
+              restore the seeded Dunder Mifflin scenario (3 warehouses, 5 suppliers, PO-2026-104, and
+              customer orders ORD-8801..8804).
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" size="sm" onClick={() => setResetConfirmOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="critical"
+              size="sm"
+              onClick={() => void handleDemoReset()}
+              isLoading={demoResetMutation.isPending}
+            >
+              Confirm Reset
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

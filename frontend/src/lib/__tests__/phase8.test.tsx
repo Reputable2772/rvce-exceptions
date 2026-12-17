@@ -197,7 +197,7 @@ describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () =>
     expect(searchInput).toBeInTheDocument();
 
     fireEvent.change(searchInput, { target: { value: "Audit" } });
-    expect(screen.getByText(/Go to Audit, Reliability & Baseline/i)).toBeInTheDocument();
+    expect(screen.getByText(/Audit & Sustainability \(\/audit\)/i)).toBeInTheDocument();
   });
 
   it("renders JudgeExperienceBar steps and blocks downstream steps when confirmation is pending", () => {

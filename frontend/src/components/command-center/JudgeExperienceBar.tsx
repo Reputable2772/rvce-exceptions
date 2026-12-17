@@ -142,20 +142,20 @@ export function JudgeExperienceBar({
   };
 
   return (
-    <div className="rounded-xl border border-[#DCE6F2] bg-white px-4 py-3 shadow-[0_2px_10px_rgba(16,39,71,0.04)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#DCE6F2]/70">
+    <div className="rounded-xl border border-[#2D2929] bg-[#1B1919] px-4 py-3 shadow-[0_2px_10px_rgba(16,39,71,0.04)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[#2D2929]/70">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#E4F1FF] text-[#00A3FE]">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#461921] text-[#00A3FE]">
             <Compass className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
-          <span className="text-xs font-bold uppercase tracking-wider text-[#102747]">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#FAF7F7]">
             Judge Experience Walkthrough
           </span>
-          <span className="hidden sm:inline text-[11px] text-[#5F7390]">
+          <span className="hidden sm:inline text-[11px] text-[#B2ACAD]">
             Click any stage to focus &amp; inspect live readiness
           </span>
         </div>
-        <span className="text-[11px] font-medium text-[#5F7390]">{activeStep.hint}</span>
+        <span className="text-[11px] font-medium text-[#B2ACAD]">{activeStep.hint}</span>
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
@@ -175,19 +175,19 @@ export function JudgeExperienceBar({
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-all cursor-pointer",
                   isActive
-                    ? "border-[#00A3FE] bg-[#E4F1FF] text-[#102747] shadow-2xs"
+                    ? "border-[#00A3FE] bg-[#461921] text-[#FAF7F7] shadow-2xs"
                     : step.status === "completed"
-                      ? "border-[#0FA879]/35 bg-[#0FA879]/10 text-[#0FA879] hover:bg-[#0FA879]/15"
+                      ? "border-[#61DF84]/35 bg-[#61DF84]/10 text-[#61DF84] hover:bg-[#61DF84]/15"
                       : step.status === "blocked"
-                        ? "border-[#DCE6F2] bg-[#F8FBFF] text-[#8798AD] hover:text-[#5F7390]"
-                        : "border-[#DCE6F2] bg-white text-[#102747] hover:border-[#00A3FE]/50",
+                        ? "border-[#2D2929] bg-[#232020] text-[#8A8384] hover:text-[#B2ACAD]"
+                        : "border-[#2D2929] bg-[#1B1919] text-[#FAF7F7] hover:border-[#00A3FE]/50",
                 )}
               >
                 <Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
                 <span>{step.title}</span>
               </button>
               {idx < steps.length - 1 && (
-                <ChevronRight className="h-3.5 w-3.5 text-[#8798AD] hidden sm:block" aria-hidden="true" />
+                <ChevronRight className="h-3.5 w-3.5 text-[#8A8384] hidden sm:block" aria-hidden="true" />
               )}
             </div>
           );

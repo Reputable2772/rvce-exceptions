@@ -1,43 +1,46 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Archivo", "Geist", sans-serif;
+  --font-headline: "Archivo", "Geist", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --color-bg-canvas: #f3f7fc;
-  --color-bg-secondary: #eaf2fb;
-  --color-bg-card: #ffffff;
-  --color-bg-elevated: #f8fbff;
-  --color-border-subtle: #dce6f2;
+  --color-bg-canvas: #060606;
+  --color-bg-secondary: #232020;
+  --color-bg-card: #1b1919;
+  --color-bg-elevated: #232020;
+  --color-border-subtle: #2d2929;
 
-  --color-text-primary: #102747;
-  --color-text-secondary: #5f7390;
-  --color-text-muted: #8798ad;
+  --color-text-primary: #faf7f7;
+  --color-text-secondary: #b2acad;
+  --color-text-muted: #8a8384;
 
-  --color-brand-primary: #0877d1;
-  --color-brand-secondary: #2596ea;
-  --color-brand-light: #e4f1ff;
+  --color-brand-primary: #ff4571;
+  --color-brand-secondary: #f27b00;
+  --color-brand-tertiary: #28d5d1;
+  --color-brand-light: #461921;
 
-  --color-status-success: #0fa879;
-  --color-status-warning: #f2a23a;
-  --color-status-danger: #f05265;
-  --color-status-info: #0877d1;
-  --color-status-purple: #8666d9;
+  --color-status-success: #61df84;
+  --color-status-warning: #ffc047;
+  --color-status-danger: #ff676f;
+  --color-status-info: #28d5d1;
+  --color-status-purple: #b589f8;
 }
 
 :root {
-  color-scheme: light;
-  --bg-canvas: #f3f7fc;
-  --bg-secondary: #eaf2fb;
-  --bg-card: #ffffff;
-  --bg-elevated: #f8fbff;
-  --border-subtle: #dce6f2;
-  --text-primary: #102747;
-  --text-secondary: #5f7390;
-  --text-muted: #8798ad;
-  --brand-primary: #0877d1;
-  --brand-secondary: #2596ea;
-  --brand-light: #e4f1ff;
+  color-scheme: dark;
+  --bg-canvas: #060606;
+  --bg-secondary: #232020;
+  --bg-card: #1b1919;
+  --bg-elevated: #232020;
+  --border-subtle: #2d2929;
+  --text-primary: #faf7f7;
+  --text-secondary: #b2acad;
+  --text-muted: #8a8384;
+  --brand-primary: #ff4571;
+  --brand-secondary: #f27b00;
+  --brand-light: #461921;
 }
 
 * {
@@ -49,71 +52,94 @@ body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   overflow-x: hidden;
+}
+
+.font-headline {
+  font-family: var(--font-headline);
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Refined enterprise scrollbars */
+/* Onyx dark scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f3f7fc;
+  background: #060606;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #dce6f2;
+  background: #2d2929;
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #8798ad;
+  background: #461921;
 }
 
 /* Accessible focus ring */
 :focus-visible {
-  outline: 2px solid #0877d1;
+  outline: 2px solid #ff4571;
   outline-offset: 2px;
 }
 
-/* Subtle graph canvas grid */
+/* Onyx graph canvas grid */
 .dm-graph-surface {
-  background-color: #ffffff;
-  background-image: radial-gradient(#dce6f2 1px, transparent 1px);
+  background-color: #0d0c0c;
+  background-image: radial-gradient(#2d2929 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
-/* Deep navy incident command surface for blast-radius & hero visualization */
 .dm-command-surface {
-  background-color: #071426;
-  background-image: radial-gradient(rgba(0, 163, 254, 0.16) 1px, transparent 1px);
+  background-color: #1b1919;
+  background-image: radial-gradient(rgba(255, 69, 113, 0.14) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
 /* Directional data-flow animation for traced React Flow edges */
 @keyframes dm-edge-flow {
-  from {
-    stroke-dashoffset: 24;
+  0% {
+    stroke-dashoffset: 36;
   }
-  to {
+  100% {
     stroke-dashoffset: 0;
   }
 }
 
-.dm-traced-edge {
+.dm-edge-flow {
   stroke-dasharray: 6 6;
-  animation: dm-edge-flow 0.9s linear infinite;
+  animation: dm-edge-flow 1.8s linear infinite;
+}
+
+/* Subtle pulse ring for critical nodes */
+@keyframes dm-pulse-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 69, 113, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(255, 69, 113, 0);
+  }
+}
+
+.dm-pulse-ring {
+  animation: dm-pulse-ring 2.2s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dm-traced-edge {
-    animation: none;
-    stroke-dasharray: none;
+  .dm-edge-flow,
+  .dm-pulse-ring {
+    animation: none !important;
   }
+}
+
+/* Leaflet dark map overrides */
+.leaflet-container {
+  background: #0d0c0c;
+  font-family: var(--font-sans);
 }

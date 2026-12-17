@@ -43,20 +43,20 @@ export function getBlastStatusStyle(status: string): {
   const normalized = status.toUpperCase();
   if (normalized === "NEWLY_AT_RISK") {
     return {
-      ring: "ring-4 ring-[#F05265]/25 border-[#F05265]",
-      circleBg: "bg-[#F05265]/15",
-      iconColor: "text-[#F05265]",
-      badge: "border-[#F05265]/40 bg-[#F05265]/12 text-[#F05265]",
+      ring: "ring-4 ring-[#FF676F]/25 border-[#FF676F]",
+      circleBg: "bg-[#FF676F]/15",
+      iconColor: "text-[#FF676F]",
+      badge: "border-[#FF676F]/40 bg-[#FF676F]/12 text-[#FF676F]",
       label: "Newly At Risk",
       isCritical: true,
     };
   }
   if (normalized === "DISRUPTED" || normalized === "AT_RISK" || normalized === "SHORTAGE") {
     return {
-      ring: "ring-4 ring-[#F05265]/20 border-[#F05265]",
-      circleBg: "bg-[#F05265]/15",
-      iconColor: "text-[#F05265]",
-      badge: "border-[#F05265]/35 bg-[#F05265]/10 text-[#F05265]",
+      ring: "ring-4 ring-[#FF676F]/20 border-[#FF676F]",
+      circleBg: "bg-[#FF676F]/15",
+      iconColor: "text-[#FF676F]",
+      badge: "border-[#FF676F]/35 bg-[#FF676F]/10 text-[#FF676F]",
       label:
         normalized === "DISRUPTED"
           ? "Disrupted"
@@ -68,29 +68,29 @@ export function getBlastStatusStyle(status: string): {
   }
   if (normalized === "DELAYED") {
     return {
-      ring: "ring-4 ring-[#F2A23A]/20 border-[#F2A23A]",
-      circleBg: "bg-[#F2A23A]/15",
+      ring: "ring-4 ring-[#FFC047]/20 border-[#FFC047]",
+      circleBg: "bg-[#FFC047]/15",
       iconColor: "text-[#B87414]",
-      badge: "border-[#F2A23A]/40 bg-[#F2A23A]/12 text-[#B87414]",
+      badge: "border-[#FFC047]/40 bg-[#FFC047]/12 text-[#B87414]",
       label: "Delayed",
       isCritical: false,
     };
   }
   if (normalized === "SAFE" || normalized === "PROTECTED") {
     return {
-      ring: "ring-4 ring-[#0FA879]/18 border-[#0FA879]",
-      circleBg: "bg-[#0FA879]/12",
-      iconColor: "text-[#0FA879]",
-      badge: "border-[#0FA879]/30 bg-[#0FA879]/10 text-[#0FA879]",
+      ring: "ring-4 ring-[#61DF84]/18 border-[#61DF84]",
+      circleBg: "bg-[#61DF84]/12",
+      iconColor: "text-[#61DF84]",
+      badge: "border-[#61DF84]/30 bg-[#61DF84]/10 text-[#61DF84]",
       label: normalized === "PROTECTED" ? "Protected" : "Safe",
       isCritical: false,
     };
   }
   return {
-    ring: "ring-4 ring-[#0877D1]/15 border-[#0877D1]/55",
-    circleBg: "bg-[#E4F1FF]",
-    iconColor: "text-[#0877D1]",
-    badge: "border-[#0877D1]/25 bg-[#E4F1FF] text-[#0877D1]",
+    ring: "ring-4 ring-[#FF4571]/15 border-[#FF4571]/55",
+    circleBg: "bg-[#461921]",
+    iconColor: "text-[#FF4571]",
+    badge: "border-[#FF4571]/25 bg-[#461921] text-[#FF4571]",
     label: status || "Normal",
     isCritical: false,
   };
@@ -110,22 +110,22 @@ export function BlastRadiusNodeCard({ data }: NodeProps<BlastFlowNode>) {
       <Handle
         type="target"
         position={Position.Left}
-        className="!top-[30px] !h-2.5 !w-2.5 !border-2 !border-white !bg-[#1769AA]"
+        className="!top-[30px] !h-2.5 !w-2.5 !border-2 !border-white !bg-[#FF4571]"
       />
 
       {/* Circular Medallion Icon */}
       <div
         className={cn(
-          "relative flex h-[60px] w-[60px] items-center justify-center rounded-full border-2 bg-white shadow-[0_4px_14px_rgba(23,35,56,0.08)] transition-transform duration-150 group-hover:scale-105",
+          "relative flex h-[60px] w-[60px] items-center justify-center rounded-full border-2 bg-[#1B1919] shadow-[0_4px_14px_rgba(23,35,56,0.08)] transition-transform duration-150 group-hover:scale-105",
           statusStyle.ring,
-          data.isSelected && "ring-4 ring-[#1769AA]/35 border-[#1769AA]",
-          data.isTraced && !data.isSelected && "ring-4 ring-[#1769AA]/25",
+          data.isSelected && "ring-4 ring-[#FF4571]/35 border-[#FF4571]",
+          data.isTraced && !data.isSelected && "ring-4 ring-[#FF4571]/25",
         )}
       >
         {statusStyle.isCritical && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-2 rounded-full border border-[#E45B6B]/40 motion-safe:animate-ping"
+            className="pointer-events-none absolute -inset-2 rounded-full border border-[#FF676F]/40 motion-safe:animate-ping"
           />
         )}
         <div
@@ -140,7 +140,7 @@ export function BlastRadiusNodeCard({ data }: NodeProps<BlastFlowNode>) {
 
         {statusStyle.isCritical && (
           <span
-            className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-[#E45B6B] text-white shadow-xs"
+            className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-[#FF676F] text-white shadow-xs"
             aria-hidden="true"
           >
             <AlertCircle className="h-3 w-3" />
@@ -149,9 +149,9 @@ export function BlastRadiusNodeCard({ data }: NodeProps<BlastFlowNode>) {
       </div>
 
       {/* Node Label & Metadata */}
-      <div className="mt-2 rounded-lg border border-[#DCE4EE]/80 bg-white/95 px-2.5 py-1.5 shadow-2xs w-full">
+      <div className="mt-2 rounded-lg border border-[#2D2929]/80 bg-[#1B1919]/95 px-2.5 py-1.5 shadow-2xs w-full">
         <div className="flex items-center justify-center gap-1.5">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-[#52627A]">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#B2ACAD]">
             {TYPE_LABELS[data.nodeType] ?? data.nodeType}
           </span>
           <span
@@ -163,8 +163,8 @@ export function BlastRadiusNodeCard({ data }: NodeProps<BlastFlowNode>) {
             {statusStyle.label}
           </span>
         </div>
-        <p className="mt-0.5 text-xs font-semibold text-[#172338] line-clamp-1">{data.label}</p>
-        <p className="font-mono text-[10px] text-[#8290A3] truncate">
+        <p className="mt-0.5 text-xs font-semibold text-[#FAF7F7] line-clamp-1">{data.label}</p>
+        <p className="font-mono text-[10px] text-[#8A8384] truncate">
           {data.id}
           {data.metaText ? ` • ${data.metaText}` : ""}
         </p>
@@ -173,7 +173,7 @@ export function BlastRadiusNodeCard({ data }: NodeProps<BlastFlowNode>) {
       <Handle
         type="source"
         position={Position.Right}
-        className="!top-[30px] !h-2.5 !w-2.5 !border-2 !border-white !bg-[#1769AA]"
+        className="!top-[30px] !h-2.5 !w-2.5 !border-2 !border-white !bg-[#FF4571]"
       />
     </div>
   );

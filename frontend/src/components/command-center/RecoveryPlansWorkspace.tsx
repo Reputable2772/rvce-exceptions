@@ -160,7 +160,7 @@ export function RecoveryPlansWorkspace({
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#FF4571]">
               <Layers className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
             <CardTitle>Recovery Decision Arena</CardTitle>
@@ -190,12 +190,12 @@ export function RecoveryPlansWorkspace({
               className="h-8 text-xs"
             />
           </div>
-          <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#52627A] cursor-pointer">
+          <label className="flex items-center gap-1.5 text-[11px] font-medium text-[#B2ACAD] cursor-pointer">
             <input
               type="checkbox"
               checked={allowRelaxed}
               onChange={(e) => setAllowRelaxed(e.target.checked)}
-              className="accent-[#1769AA]"
+              className="accent-[#FF4571]"
             />
             Allow relaxed
           </label>
@@ -214,13 +214,13 @@ export function RecoveryPlansWorkspace({
 
       <CardContent className="space-y-4">
         {!disruption && (
-          <div className="py-8 text-center text-xs text-[#8290A3]">
+          <div className="py-8 text-center text-xs text-[#8A8384]">
             Ingest or select an active disruption first to run the HiGHS MILP recovery solver.
           </div>
         )}
 
         {disruption && isConfirmationPending && (
-          <div className="flex items-center gap-2.5 rounded-xl border border-[#E9A23B]/45 bg-[#E9A23B]/10 px-4 py-3 text-xs text-[#B87414]">
+          <div className="flex items-center gap-2.5 rounded-xl border border-[#FFC047]/45 bg-[#FFC047]/10 px-4 py-3 text-xs text-[#B87414]">
             <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>
               Plan generation is blocked while disruption{" "}
@@ -252,15 +252,15 @@ export function RecoveryPlansWorkspace({
         {infeasibleDetails && (
           <div
             role="alert"
-            className="space-y-3 rounded-xl border border-[#E45B6B]/40 bg-[#E45B6B]/10 p-4 text-xs"
+            className="space-y-3 rounded-xl border border-[#FF676F]/40 bg-[#FF676F]/10 p-4 text-xs"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="space-y-1">
-                <p className="flex items-center gap-1.5 font-semibold text-[#E45B6B]">
+                <p className="flex items-center gap-1.5 font-semibold text-[#FF676F]">
                   <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                   Solver Infeasible — 0 Strict Plans Available
                 </p>
-                <p className="text-[#172338]">{infeasibleDetails.message}</p>
+                <p className="text-[#FAF7F7]">{infeasibleDetails.message}</p>
               </div>
               {!allowRelaxed && (
                 <Button
@@ -278,7 +278,7 @@ export function RecoveryPlansWorkspace({
             </div>
 
             {infeasibleDetails.blocking_constraints.length > 0 && (
-              <ul className="list-disc space-y-1 pl-5 font-mono text-[11px] text-[#172338]">
+              <ul className="list-disc space-y-1 pl-5 font-mono text-[11px] text-[#FAF7F7]">
                 {infeasibleDetails.blocking_constraints.map((c) => (
                   <li key={c}>{c}</li>
                 ))}
@@ -296,9 +296,9 @@ export function RecoveryPlansWorkspace({
             />
 
             {plansResult.plans.length > 1 && (
-              <div className="overflow-x-auto rounded-xl border border-[#DCE6F2] bg-[#F8FBFF]">
+              <div className="overflow-x-auto rounded-xl border border-[#2D2929] bg-[#232020]">
                 <table className="w-full text-left text-[11px]">
-                  <thead className="border-b border-[#DCE6F2] bg-[#EAF2FB]/60 text-[10px] font-semibold uppercase tracking-wider text-[#5F7390]">
+                  <thead className="border-b border-[#2D2929] bg-[#232020]/60 text-[10px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
                     <tr>
                       <th className="px-3 py-2">Strategy</th>
                       <th className="px-3 py-2">Est. Cost</th>
@@ -308,7 +308,7 @@ export function RecoveryPlansWorkspace({
                       <th className="px-3 py-2">Constraints</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#DCE6F2]/70">
+                  <tbody className="divide-y divide-[#2D2929]/70">
                     {plansResult.plans.map((p) => {
                       const active = selectedPlan?.id === p.id;
                       return (
@@ -317,25 +317,25 @@ export function RecoveryPlansWorkspace({
                           onClick={() => setSelectedPlanId(p.id)}
                           className={cn(
                             "cursor-pointer transition-colors",
-                            active ? "bg-[#E4F1FF]/70 font-semibold" : "hover:bg-white",
+                            active ? "bg-[#461921]/70 font-semibold" : "hover:bg-[#1B1919]",
                           )}
                         >
-                          <td className="px-3 py-2 text-[#102747]">
+                          <td className="px-3 py-2 text-[#FAF7F7]">
                             {p.objective.replace(/_/g, " ")}
                           </td>
-                          <td className="px-3 py-2 font-mono tabular-nums text-[#102747]">
+                          <td className="px-3 py-2 font-mono tabular-nums text-[#FAF7F7]">
                             {formatUsd(p.estimated_cost_usd)}
                           </td>
-                          <td className="px-3 py-2 font-mono tabular-nums text-[#102747]">
+                          <td className="px-3 py-2 font-mono tabular-nums text-[#FAF7F7]">
                             {p.completion_hours}h
                           </td>
-                          <td className="px-3 py-2 font-mono tabular-nums text-[#0FA879]">
+                          <td className="px-3 py-2 font-mono tabular-nums text-[#61DF84]">
                             {p.orders_protected_count}
                           </td>
                           <td
                             className={cn(
                               "px-3 py-2 font-mono tabular-nums",
-                              p.orders_at_risk_count > 0 ? "text-[#F05265]" : "text-[#8798AD]",
+                              p.orders_at_risk_count > 0 ? "text-[#FF676F]" : "text-[#8A8384]",
                             )}
                           >
                             {p.orders_at_risk_count}
@@ -375,15 +375,15 @@ export function RecoveryPlansWorkspace({
                     className={cn(
                       "min-w-0 flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-150",
                       isSelected
-                        ? "border-[#1769AA] bg-[#E5F2FC]/35 shadow-[0_4px_14px_rgba(23,105,170,0.1)]"
-                        : "border-[#DCE4EE] bg-white hover:border-[#1769AA]/45 hover:shadow-sm",
+                        ? "border-[#FF4571] bg-[#461921]/35 shadow-[0_4px_14px_rgba(23,105,170,0.1)]"
+                        : "border-[#2D2929] bg-[#1B1919] hover:border-[#FF4571]/45 hover:shadow-sm",
                     )}
                   >
                     <div className="space-y-3">
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="truncate font-mono text-[10px] text-[#8290A3]">{plan.id}</p>
-                          <h3 className="text-sm font-bold text-[#172338]">
+                          <p className="truncate font-mono text-[10px] text-[#8A8384]">{plan.id}</p>
+                          <h3 className="text-sm font-bold text-[#FAF7F7]">
                             {plan.objective.replace(/_/g, " ")}
                           </h3>
                         </div>
@@ -399,35 +399,35 @@ export function RecoveryPlansWorkspace({
                         />
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 border-y border-[#E6EBF2] py-2.5 text-xs">
+                      <div className="grid grid-cols-2 gap-2 border-y border-[#2D2929] py-2.5 text-xs">
                         <div>
-                          <span className="flex items-center gap-1 text-[10px] text-[#52627A]">
-                            <DollarSign className="h-3 w-3 text-[#1769AA]" aria-hidden="true" />
+                          <span className="flex items-center gap-1 text-[10px] text-[#B2ACAD]">
+                            <DollarSign className="h-3 w-3 text-[#FF4571]" aria-hidden="true" />
                             Estimated Cost
                           </span>
-                          <span className="mt-0.5 block text-base font-bold tabular-nums text-[#172338]">
+                          <span className="mt-0.5 block text-base font-bold tabular-nums text-[#FAF7F7]">
                             {formatUsd(plan.estimated_cost_usd)}
                           </span>
                         </div>
                         <div>
-                          <span className="flex items-center gap-1 text-[10px] text-[#52627A]">
-                            <Clock className="h-3 w-3 text-[#1769AA]" aria-hidden="true" />
+                          <span className="flex items-center gap-1 text-[10px] text-[#B2ACAD]">
+                            <Clock className="h-3 w-3 text-[#FF4571]" aria-hidden="true" />
                             Completion
                           </span>
-                          <span className="mt-0.5 block text-base font-bold tabular-nums text-[#172338]">
+                          <span className="mt-0.5 block text-base font-bold tabular-nums text-[#FAF7F7]">
                             {plan.completion_hours} hours
                           </span>
                         </div>
                       </div>
 
                       <div className="flex items-center justify-between text-[11px] font-medium">
-                        <span className="flex items-center gap-1 text-[#159B72]">
+                        <span className="flex items-center gap-1 text-[#61DF84]">
                           <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                           {plan.orders_protected_count} Protected
                         </span>
                         <span
                           className={
-                            plan.orders_at_risk_count > 0 ? "text-[#E45B6B]" : "text-[#8290A3]"
+                            plan.orders_at_risk_count > 0 ? "text-[#FF676F]" : "text-[#8A8384]"
                           }
                         >
                           {plan.orders_at_risk_count} At Risk
@@ -449,18 +449,18 @@ export function RecoveryPlansWorkspace({
                         )}
                       </div>
 
-                      <p className="text-[11px] leading-relaxed text-[#52627A] line-clamp-2">
+                      <p className="text-[11px] leading-relaxed text-[#B2ACAD] line-clamp-2">
                         {plan.actions.length} action(s):{" "}
                         {plan.actions.map((a) => `${a.quantity}x ${a.source}→${a.dest}`).join(", ")}
                       </p>
                     </div>
 
-                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#E6EBF2]">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#2D2929]">
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="px-2 text-[11px] text-[#1769AA]"
+                        className="px-2 text-[11px] text-[#FF4571]"
                         onClick={() => setInspectedPlan(plan)}
                       >
                         <Sparkles className="h-3 w-3" aria-hidden="true" />
@@ -482,23 +482,23 @@ export function RecoveryPlansWorkspace({
             </div>
 
             {plansResult.baseline_comparison && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] px-4 py-2.5 text-[11px]">
-                <span className="flex items-center gap-1.5 text-[#52627A]">
-                  <Info className="h-3.5 w-3.5 text-[#1769AA]" aria-hidden="true" />
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#2D2929] bg-[#060606] px-4 py-2.5 text-[11px]">
+                <span className="flex items-center gap-1.5 text-[#B2ACAD]">
+                  <Info className="h-3.5 w-3.5 text-[#FF4571]" aria-hidden="true" />
                   Manual Naive Baseline:{" "}
-                  <strong className="text-[#172338]">
+                  <strong className="text-[#FAF7F7]">
                     {formatUsd(plansResult.baseline_comparison.manual_naive_expedite_cost_usd)}
                   </strong>{" "}
                   ({plansResult.baseline_comparison.manual_completion_hours}h)
                 </span>
                 <div className="flex flex-wrap items-center gap-4 tabular-nums">
-                  <span className="text-[#159B72]">
+                  <span className="text-[#61DF84]">
                     Est. Savings:{" "}
                     <strong>
                       {formatUsd(plansResult.baseline_comparison.estimated_savings_usd)}
                     </strong>
                   </span>
-                  <span className="text-[#1769AA]">
+                  <span className="text-[#FF4571]">
                     SLA Penalties Avoided:{" "}
                     <strong>
                       {formatUsd(plansResult.baseline_comparison.sla_penalties_avoided_usd)}

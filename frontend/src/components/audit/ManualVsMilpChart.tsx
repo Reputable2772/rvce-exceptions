@@ -48,7 +48,7 @@ export function ManualVsMilpChart({ baseline }: ManualVsMilpChartProps) {
     <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#FF4571]">
             <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
           <div>
@@ -63,39 +63,39 @@ export function ManualVsMilpChart({ baseline }: ManualVsMilpChartProps) {
 
       <CardContent>
         {!baseline ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#DCE4EE] bg-[#F4F7FB]/80 px-4 py-12 text-center">
-            <Info className="h-5 w-5 text-[#8290A3]" aria-hidden="true" />
-            <p className="mt-2 text-xs font-semibold text-[#172338]">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#2D2929] bg-[#060606]/80 px-4 py-12 text-center">
+            <Info className="h-5 w-5 text-[#8A8384]" aria-hidden="true" />
+            <p className="mt-2 text-xs font-semibold text-[#FAF7F7]">
               No Baseline Comparison Available Yet
             </p>
-            <p className="mt-1 max-w-sm text-[11px] text-[#52627A]">
+            <p className="mt-1 max-w-sm text-[11px] text-[#B2ACAD]">
               Generate recovery plans on the Recovery Command Center (/) to compute live Manual vs. MILP cost, duration, and SLA penalty deltas.
             </p>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
-              <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3">
-                <p className="text-[10px] text-[#52627A]">Est. Cost Savings</p>
-                <p className="mt-1 text-base font-bold tabular-nums text-[#159B72]">
+              <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3">
+                <p className="text-[10px] text-[#B2ACAD]">Est. Cost Savings</p>
+                <p className="mt-1 text-base font-bold tabular-nums text-[#61DF84]">
                   {formatUsd(baseline.estimated_savings_usd)}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3">
-                <p className="text-[10px] text-[#52627A]">SLA Penalties Avoided</p>
-                <p className="mt-1 text-base font-bold tabular-nums text-[#1769AA]">
+              <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3">
+                <p className="text-[10px] text-[#B2ACAD]">SLA Penalties Avoided</p>
+                <p className="mt-1 text-base font-bold tabular-nums text-[#FF4571]">
                   {formatUsd(baseline.sla_penalties_avoided_usd)}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3">
-                <p className="text-[10px] text-[#52627A]">Time Saved</p>
-                <p className="mt-1 text-base font-bold tabular-nums text-[#172338]">
+              <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3">
+                <p className="text-[10px] text-[#B2ACAD]">Time Saved</p>
+                <p className="mt-1 text-base font-bold tabular-nums text-[#FAF7F7]">
                   {baseline.manual_completion_hours - baseline.recommended_completion_hours} hrs
                 </p>
               </div>
-              <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3">
-                <p className="text-[10px] text-[#52627A]">Protection Gain</p>
-                <p className="mt-1 text-base font-bold tabular-nums text-[#172338]">
+              <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3">
+                <p className="text-[10px] text-[#B2ACAD]">Protection Gain</p>
+                <p className="mt-1 text-base font-bold tabular-nums text-[#FAF7F7]">
                   +{baseline.recommended_orders_protected_count - baseline.manual_orders_protected_count}{" "}
                   orders
                 </p>
@@ -119,7 +119,7 @@ export function ManualVsMilpChart({ baseline }: ManualVsMilpChartProps) {
                   />
                   <Legend wrapperStyle={{ fontSize: "11px" }} />
                   <Bar dataKey="Manual" name="Manual Baseline" fill="#A8B3C2" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="Optimized" name="HiGHS MILP" fill="#1769AA" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Optimized" name="HiGHS MILP" fill="#FF4571" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

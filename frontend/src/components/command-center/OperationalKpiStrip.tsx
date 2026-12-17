@@ -50,8 +50,8 @@ export function OperationalKpiStrip({
       {/* 1. Active Disruptions */}
       <Card>
         <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-          <CardTitle className="text-xs font-semibold text-[#172338]">Active Disruptions</CardTitle>
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E45B6B]/10 text-[#E45B6B]">
+          <CardTitle className="text-xs font-semibold text-[#FAF7F7]">Active Disruptions</CardTitle>
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FF676F]/10 text-[#FF676F]">
             <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
         </CardHeader>
@@ -60,7 +60,7 @@ export function OperationalKpiStrip({
             <Skeleton className="h-8 w-24" />
           ) : overviewUnavailable && !activeDisruption ? (
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-base font-semibold text-[#8290A3]">Unavailable</span>
+              <span className="text-base font-semibold text-[#8A8384]">Unavailable</span>
               <StatusPill label="Awaiting API" tone="neutral" showDot={false} />
             </div>
           ) : (
@@ -71,7 +71,7 @@ export function OperationalKpiStrip({
               transition={{ duration: 0.2 }}
               className="flex items-baseline justify-between gap-2"
             >
-              <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
+              <span className="text-2xl font-bold tracking-tight tabular-nums text-[#FAF7F7]">
                 {activeDisruptionCount}
               </span>
               <StatusPill
@@ -86,7 +86,7 @@ export function OperationalKpiStrip({
               />
             </motion.div>
           )}
-          <p className="mt-1.5 text-[11px] text-[#8290A3]">
+          <p className="mt-1.5 text-[11px] text-[#8A8384]">
             {activeDisruption?.po_number
               ? `Tracking ${activeDisruption.po_number}`
               : "Disruption events under triage"}
@@ -97,8 +97,8 @@ export function OperationalKpiStrip({
       {/* 2. Customer Orders At Risk */}
       <Card>
         <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-          <CardTitle className="text-xs font-semibold text-[#172338]">Orders At Risk</CardTitle>
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E9A23B]/12 text-[#B87414]">
+          <CardTitle className="text-xs font-semibold text-[#FAF7F7]">Orders At Risk</CardTitle>
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FFC047]/12 text-[#B87414]">
             <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
         </CardHeader>
@@ -107,7 +107,7 @@ export function OperationalKpiStrip({
             <Skeleton className="h-8 w-24" />
           ) : overviewUnavailable ? (
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-base font-semibold text-[#8290A3]">Unavailable</span>
+              <span className="text-base font-semibold text-[#8A8384]">Unavailable</span>
               <StatusPill label="Awaiting API" tone="neutral" showDot={false} />
             </div>
           ) : (
@@ -118,9 +118,9 @@ export function OperationalKpiStrip({
               transition={{ duration: 0.2 }}
               className="flex items-baseline justify-between gap-2"
             >
-              <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
+              <span className="text-2xl font-bold tracking-tight tabular-nums text-[#FAF7F7]">
                 {atRiskOrdersCount}{" "}
-                <span className="text-xs font-normal text-[#8290A3]">
+                <span className="text-xs font-normal text-[#8A8384]">
                   / {overview?.customer_orders?.length ?? 0}
                 </span>
               </span>
@@ -130,7 +130,7 @@ export function OperationalKpiStrip({
               />
             </motion.div>
           )}
-          <p className="mt-1.5 text-[11px] text-[#8290A3]">
+          <p className="mt-1.5 text-[11px] text-[#8A8384]">
             Orders impacted before revised ETA
           </p>
         </CardContent>
@@ -139,11 +139,11 @@ export function OperationalKpiStrip({
       {/* 3. Available Inventory / ATP */}
       <Card>
         <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-          <CardTitle className="text-xs font-semibold text-[#172338] flex items-center gap-1.5">
+          <CardTitle className="text-xs font-semibold text-[#FAF7F7] flex items-center gap-1.5">
             <span>Network ATP</span>
             <Tooltip>
               <TooltipTrigger asChild>
-                <span className="cursor-help underline decoration-dotted text-[11px] text-[#1769AA]">
+                <span className="cursor-help underline decoration-dotted text-[11px] text-[#FF4571]">
                   (Info)
                 </span>
               </TooltipTrigger>
@@ -152,7 +152,7 @@ export function OperationalKpiStrip({
               </TooltipContent>
             </Tooltip>
           </CardTitle>
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#FF4571]">
             <Boxes className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
         </CardHeader>
@@ -161,7 +161,7 @@ export function OperationalKpiStrip({
             <Skeleton className="h-8 w-28" />
           ) : totalNetworkAtp === null ? (
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-base font-semibold text-[#8290A3]">Unavailable</span>
+              <span className="text-base font-semibold text-[#8A8384]">Unavailable</span>
               <StatusPill label="N/A" tone="primary" showDot={false} />
             </div>
           ) : (
@@ -172,7 +172,7 @@ export function OperationalKpiStrip({
               transition={{ duration: 0.2 }}
               className="flex items-baseline justify-between gap-2"
             >
-              <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
+              <span className="text-2xl font-bold tracking-tight tabular-nums text-[#FAF7F7]">
                 {formatQuantity(totalNetworkAtp)}
               </span>
               <StatusPill
@@ -182,7 +182,7 @@ export function OperationalKpiStrip({
               />
             </motion.div>
           )}
-          <p className="mt-1.5 text-[11px] text-[#8290A3]">
+          <p className="mt-1.5 text-[11px] text-[#8A8384]">
             Available to Promise across warehouses
           </p>
         </CardContent>
@@ -191,10 +191,10 @@ export function OperationalKpiStrip({
       {/* 4. Supplier Reliability */}
       <Card>
         <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-          <CardTitle className="text-xs font-semibold text-[#172338]">
+          <CardTitle className="text-xs font-semibold text-[#FAF7F7]">
             Supplier Reliability
           </CardTitle>
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#159B72]/10 text-[#159B72]">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#61DF84]/10 text-[#61DF84]">
             <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
         </CardHeader>
@@ -203,7 +203,7 @@ export function OperationalKpiStrip({
             <Skeleton className="h-8 w-24" />
           ) : avgReliability === null ? (
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-base font-semibold text-[#8290A3]">Unavailable</span>
+              <span className="text-base font-semibold text-[#8A8384]">Unavailable</span>
               <StatusPill label="N/A" tone="success" showDot={false} />
             </div>
           ) : (
@@ -214,7 +214,7 @@ export function OperationalKpiStrip({
               transition={{ duration: 0.2 }}
               className="flex items-baseline justify-between gap-2"
             >
-              <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
+              <span className="text-2xl font-bold tracking-tight tabular-nums text-[#FAF7F7]">
                 {avgReliability}%
               </span>
               <StatusPill
@@ -224,7 +224,7 @@ export function OperationalKpiStrip({
               />
             </motion.div>
           )}
-          <p className="mt-1.5 text-[11px] text-[#8290A3]">
+          <p className="mt-1.5 text-[11px] text-[#8A8384]">
             Mean on-time score across active vendors
           </p>
         </CardContent>
@@ -233,10 +233,10 @@ export function OperationalKpiStrip({
       {/* 5. Solver & Database Status */}
       <Card>
         <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-          <CardTitle className="text-xs font-semibold text-[#172338]">
+          <CardTitle className="text-xs font-semibold text-[#FAF7F7]">
             Solver &amp; DB Status
           </CardTitle>
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#FF4571]">
             <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
         </CardHeader>
@@ -245,7 +245,7 @@ export function OperationalKpiStrip({
             <Skeleton className="h-8 w-28" />
           ) : (
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
+              <span className="text-2xl font-bold tracking-tight tabular-nums text-[#FAF7F7]">
                 {health?.components.milp_solver === "up" ? "Solver Up" : "Solver Down"}
               </span>
               <StatusPill
@@ -255,7 +255,7 @@ export function OperationalKpiStrip({
               />
             </div>
           )}
-          <p className="mt-1.5 flex items-center gap-1 text-[11px] text-[#8290A3]">
+          <p className="mt-1.5 flex items-center gap-1 text-[11px] text-[#8A8384]">
             <Database className="h-3 w-3" aria-hidden="true" />
             <span>Live `/api/v1/health` telemetry</span>
           </p>

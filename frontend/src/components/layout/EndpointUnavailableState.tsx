@@ -21,19 +21,19 @@ export function EndpointUnavailableState({
   isRetrying = false,
 }: EndpointUnavailableStateProps) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#DCE4EE] bg-[#F4F7FB]/80 px-5 py-8 text-center">
-      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#DCE4EE] bg-white shadow-2xs">
+    <div className="flex flex-col items-center justify-center rounded-[8px] border border-dashed border-[#2D2929] bg-[#060606]/70 px-5 py-8 text-center">
+      <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#2D2929] bg-[#232020]">
         {isUnavailable ? (
-          <ServerOff className="h-4 w-4 text-[#8290A3]" aria-hidden="true" />
+          <ServerOff className="h-4 w-4 text-[#B2ACAD]" aria-hidden="true" />
         ) : (
-          <AlertCircle className="h-4 w-4 text-[#E45B6B]" aria-hidden="true" />
+          <AlertCircle className="h-4 w-4 text-[#FF676F]" aria-hidden="true" />
         )}
       </div>
-      <p className="mt-3 text-xs font-semibold text-[#172338]">{title}</p>
-      <p className="mt-1 max-w-md text-[11px] leading-relaxed text-[#52627A]">
+      <p className="mt-3 text-xs font-semibold text-[#FAF7F7]">{title}</p>
+      <p className="mt-1 max-w-md text-[11px] leading-relaxed text-[#B2ACAD]">
         {isUnavailable ? description : errorMessage ?? description}
       </p>
-      <p className="mt-2 rounded bg-[#E8EEF6] px-2 py-0.5 font-mono text-[10px] text-[#52627A]">
+      <p className="mt-2 rounded bg-[#232020] px-2 py-0.5 font-mono text-[10px] text-[#B2ACAD]">
         {endpoint}
       </p>
       {onRetry && (

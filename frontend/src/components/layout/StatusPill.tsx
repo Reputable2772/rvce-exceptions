@@ -13,12 +13,12 @@ interface StatusPillProps {
 }
 
 const DOT_COLORS: Record<SemanticTone, string> = {
-  neutral: "bg-[#8290A3]",
-  primary: "bg-[#1769AA]",
-  secondary: "bg-[#12558C]",
-  success: "bg-[#159B72]",
-  warning: "bg-[#E9A23B]",
-  critical: "bg-[#E45B6B]",
+  neutral: "bg-[#B2ACAD]",
+  primary: "bg-[#FF4571]",
+  secondary: "bg-[#28D5D1]",
+  success: "bg-[#61DF84]",
+  warning: "bg-[#FFC047]",
+  critical: "bg-[#FF676F]",
 };
 
 export function StatusPill({

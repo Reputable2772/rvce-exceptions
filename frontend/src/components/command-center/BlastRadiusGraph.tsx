@@ -46,11 +46,11 @@ const NODE_TYPES = {
 };
 
 const LEGEND_ITEMS = [
-  { label: "Normal", color: "bg-[#1769AA]" },
-  { label: "Delayed", color: "bg-[#E9A23B]" },
-  { label: "At Risk / Shortage", color: "bg-[#E45B6B]" },
-  { label: "Disrupted", color: "bg-[#E45B6B]" },
-  { label: "Protected / Safe", color: "bg-[#159B72]" },
+  { label: "Normal", color: "bg-[#FF4571]" },
+  { label: "Delayed", color: "bg-[#FFC047]" },
+  { label: "At Risk / Shortage", color: "bg-[#FF676F]" },
+  { label: "Disrupted", color: "bg-[#FF676F]" },
+  { label: "Protected / Safe", color: "bg-[#61DF84]" },
 ] as const;
 
 interface BlastRadiusGraphProps {
@@ -207,9 +207,9 @@ function BlastRadiusCanvasInner({
       const isEdgeDimmed = traceActive && !isEdgeTraced;
       const targetIsNewlyAtRisk = isSimulated && newlyAtRiskSet.has(edge.target);
       const strokeColor = targetIsNewlyAtRisk
-        ? "#F05265"
+        ? "#FF676F"
         : isEdgeTraced
-          ? "#0877D1"
+          ? "#FF4571"
           : "#94A3B8";
 
       return {
@@ -232,7 +232,7 @@ function BlastRadiusCanvasInner({
           opacity: isEdgeDimmed ? 0.25 : 1,
         },
         labelStyle: {
-          fill: targetIsNewlyAtRisk ? "#F05265" : isEdgeTraced ? "#0877D1" : "#5F7390",
+          fill: targetIsNewlyAtRisk ? "#FF676F" : isEdgeTraced ? "#FF4571" : "#5F7390",
           fontSize: 10,
           fontWeight: 600,
         },
@@ -289,7 +289,7 @@ function BlastRadiusCanvasInner({
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#FF4571]">
               <GitBranch className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
             <CardTitle className="text-base">Interactive Blast-Radius Graph</CardTitle>
@@ -351,10 +351,10 @@ function BlastRadiusCanvasInner({
 
       <CardContent className="flex flex-1 flex-col gap-3 p-4">
         {/* Legend + Active Trace Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#DCE4EE] bg-[#F4F7FB] px-3.5 py-2 text-[11px]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#2D2929] bg-[#060606] px-3.5 py-2 text-[11px]">
           <div className="flex flex-wrap items-center gap-3.5">
             {LEGEND_ITEMS.map((item) => (
-              <span key={item.label} className="inline-flex items-center gap-1.5 font-medium text-[#52627A]">
+              <span key={item.label} className="inline-flex items-center gap-1.5 font-medium text-[#B2ACAD]">
                 <span className={`h-2 w-2 rounded-full ${item.color}`} aria-hidden="true" />
                 {item.label}
               </span>
@@ -362,20 +362,20 @@ function BlastRadiusCanvasInner({
           </div>
 
           {currentStep ? (
-            <div className="flex items-center gap-2 text-[#172338]">
-              <span className="rounded bg-[#E5F2FC] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#1769AA]">
+            <div className="flex items-center gap-2 text-[#FAF7F7]">
+              <span className="rounded bg-[#461921] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#FF4571]">
                 Step {currentStep.stepIndex + 1}/{traceSteps.length}
               </span>
               <span className="font-semibold">{currentStep.title}:</span>
-              <span className="text-[#52627A] truncate max-w-[260px]">
+              <span className="text-[#B2ACAD] truncate max-w-[260px]">
                 {currentStep.description}
               </span>
             </div>
           ) : (
             impactSummary && (
-              <span className="text-[#52627A] tabular-nums">
+              <span className="text-[#B2ACAD] tabular-nums">
                 Shortfall:{" "}
-                <strong className="text-[#E45B6B]">
+                <strong className="text-[#FF676F]">
                   {formatQuantity(impactSummary.net_shortfall_boxes)}
                 </strong>{" "}
                 • Last verified: {formatTimestamp(impactSummary.last_verified_at)}
@@ -405,16 +405,16 @@ function BlastRadiusCanvasInner({
             />
           </div>
         ) : !graph || graph.nodes.length === 0 ? (
-          <div className="dm-graph-surface flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#DCE4EE] px-6 py-16 text-center">
-            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#DCE4EE] bg-white text-[#1769AA] shadow-2xs">
+          <div className="dm-graph-surface flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#2D2929] px-6 py-16 text-center">
+            <div className="flex h-11 w-11 items-center justify-center rounded-full border border-[#2D2929] bg-[#1B1919] text-[#FF4571] shadow-2xs">
               <GitBranch className="h-5 w-5" aria-hidden="true" />
             </div>
-            <p className="mt-3 text-sm font-semibold text-[#172338]">
+            <p className="mt-3 text-sm font-semibold text-[#FAF7F7]">
               {hasActiveDisruption
                 ? "No Blast-Radius Nodes Returned"
                 : "No Active Disruption Selected"}
             </p>
-            <p className="mt-1.5 max-w-md text-xs text-[#52627A] leading-relaxed">
+            <p className="mt-1.5 max-w-md text-xs text-[#B2ACAD] leading-relaxed">
               {hasActiveDisruption
                 ? "This disruption either requires human confirmation first or returned an empty relationship graph."
                 : "Ingest a supplier delay notice or select an active disruption to dynamically render its supply-chain blast radius."}
@@ -422,15 +422,15 @@ function BlastRadiusCanvasInner({
           </div>
         ) : (
           <div className="relative flex-1 flex flex-col">
-            <div className="dm-graph-surface relative h-[400px] sm:h-[460px] w-full overflow-hidden rounded-xl border border-[#DCE6F2] bg-gradient-to-b from-[#FFFFFF] to-[#F3F7FC]/75">
+            <div className="dm-graph-surface relative h-[400px] sm:h-[460px] w-full overflow-hidden rounded-xl border border-[#2D2929] bg-gradient-to-b from-[#FFFFFF] to-[#F3F7FC]/75">
               {/* Subtle concentric radar rings */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
               >
-                <div className="h-[180px] w-[180px] rounded-full border border-[#0877D1]/10" />
-                <div className="absolute h-[300px] w-[300px] rounded-full border border-[#0877D1]/8" />
-                <div className="absolute h-[420px] w-[420px] rounded-full border border-[#0877D1]/5" />
+                <div className="h-[180px] w-[180px] rounded-full border border-[#FF4571]/10" />
+                <div className="absolute h-[300px] w-[300px] rounded-full border border-[#FF4571]/8" />
+                <div className="absolute h-[420px] w-[420px] rounded-full border border-[#FF4571]/5" />
               </div>
               <ReactFlow
                 nodes={flowNodes}
@@ -445,13 +445,13 @@ function BlastRadiusCanvasInner({
                 proOptions={{ hideAttribution: true }}
               >
                 <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="#DCE6F2" />
-                <Controls className="!bg-white !border-[#DCE6F2] !text-[#102747] !shadow-sm [&>button]:!bg-white [&>button]:!border-[#DCE6F2] [&>button]:!fill-[#102747] hover:[&>button]:!bg-[#F8FBFF]" />
+                <Controls className="!bg-[#1B1919] !border-[#2D2929] !text-[#FAF7F7] !shadow-sm [&>button]:!bg-[#1B1919] [&>button]:!border-[#2D2929] [&>button]:!fill-[#102747] hover:[&>button]:!bg-[#232020]" />
                 <MiniMap
                   pannable
                   zoomable
-                  nodeColor="#0877D1"
+                  nodeColor="#FF4571"
                   maskColor="rgba(243, 247, 252, 0.78)"
-                  className="hidden sm:block !bg-white !border !border-[#DCE6F2] !shadow-sm"
+                  className="hidden sm:block !bg-[#1B1919] !border !border-[#2D2929] !shadow-sm"
                 />
               </ReactFlow>
             </div>
@@ -465,20 +465,20 @@ function BlastRadiusCanvasInner({
                   exit={{ opacity: 0, y: 8 }}
                   transition={{ duration: 0.16 }}
                   aria-label="Node detail inspector"
-                  className="mt-3 sm:mt-0 sm:absolute sm:right-3 sm:top-3 z-10 w-full sm:w-72 rounded-xl border border-[#DCE4EE] bg-white/95 p-4 text-xs shadow-xl backdrop-blur-sm"
+                  className="mt-3 sm:mt-0 sm:absolute sm:right-3 sm:top-3 z-10 w-full sm:w-72 rounded-xl border border-[#2D2929] bg-[#1B1919]/95 p-4 text-xs shadow-xl backdrop-blur-sm"
                 >
-                  <div className="flex items-start justify-between gap-2 border-b border-[#E6EBF2] pb-2.5">
+                  <div className="flex items-start justify-between gap-2 border-b border-[#2D2929] pb-2.5">
                     <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#1769AA]">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#FF4571]">
                         {selectedNode.type.replace("_", " ")}
                       </p>
-                      <p className="mt-0.5 font-semibold text-[#172338]">{selectedNode.label}</p>
+                      <p className="mt-0.5 font-semibold text-[#FAF7F7]">{selectedNode.label}</p>
                     </div>
                     <button
                       type="button"
                       aria-label="Close node inspector"
                       onClick={() => setSelectedNodeId(null)}
-                      className="rounded-md p-1 text-[#8290A3] hover:bg-[#F4F7FB] hover:text-[#172338] cursor-pointer"
+                      className="rounded-md p-1 text-[#8A8384] hover:bg-[#060606] hover:text-[#FAF7F7] cursor-pointer"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -486,12 +486,12 @@ function BlastRadiusCanvasInner({
 
                   <dl className="mt-3 space-y-2 text-[11px]">
                     <div className="flex justify-between gap-2">
-                      <dt className="text-[#52627A]">Identifier</dt>
-                      <dd className="font-mono font-medium text-[#172338]">{selectedNode.id}</dd>
+                      <dt className="text-[#B2ACAD]">Identifier</dt>
+                      <dd className="font-mono font-medium text-[#FAF7F7]">{selectedNode.id}</dd>
                     </div>
                     <div className="flex justify-between gap-2">
-                      <dt className="text-[#52627A]">Status</dt>
-                      <dd className="font-semibold text-[#172338]">
+                      <dt className="text-[#B2ACAD]">Status</dt>
+                      <dd className="font-semibold text-[#FAF7F7]">
                         {getBlastStatusStyle(selectedNode.status).label}
                       </dd>
                     </div>
@@ -499,26 +499,26 @@ function BlastRadiusCanvasInner({
                     {orderLookup.has(selectedNode.id) && (
                       <>
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[#52627A]">Order Qty</dt>
-                          <dd className="tabular-nums text-[#172338]">
+                          <dt className="text-[#B2ACAD]">Order Qty</dt>
+                          <dd className="tabular-nums text-[#FAF7F7]">
                             {formatQuantity(orderLookup.get(selectedNode.id)!.quantity)}
                           </dd>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[#52627A]">Shortfall</dt>
-                          <dd className="tabular-nums text-[#E45B6B] font-semibold">
+                          <dt className="text-[#B2ACAD]">Shortfall</dt>
+                          <dd className="tabular-nums text-[#FF676F] font-semibold">
                             {formatQuantity(orderLookup.get(selectedNode.id)!.shortfall_boxes)}
                           </dd>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[#52627A]">Deadline</dt>
-                          <dd className="tabular-nums text-[#172338]">
+                          <dt className="text-[#B2ACAD]">Deadline</dt>
+                          <dd className="tabular-nums text-[#FAF7F7]">
                             {orderLookup.get(selectedNode.id)!.delivery_deadline}
                           </dd>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[#52627A]">Priority</dt>
-                          <dd className="font-mono font-medium text-[#172338]">
+                          <dt className="text-[#B2ACAD]">Priority</dt>
+                          <dd className="font-mono font-medium text-[#FAF7F7]">
                             {orderLookup.get(selectedNode.id)!.priority}
                           </dd>
                         </div>
@@ -528,29 +528,29 @@ function BlastRadiusCanvasInner({
                     {inventoryLookup.has(selectedNode.id) && (
                       <>
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[#52627A]">Available to Promise</dt>
-                          <dd className="tabular-nums text-[#1769AA] font-bold">
+                          <dt className="text-[#B2ACAD]">Available to Promise</dt>
+                          <dd className="tabular-nums text-[#FF4571] font-bold">
                             {formatQuantity(
                               inventoryLookup.get(selectedNode.id)!.available_to_promise,
                             )}
                           </dd>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[#52627A]">Physical / Reserved</dt>
-                          <dd className="tabular-nums text-[#172338]">
+                          <dt className="text-[#B2ACAD]">Physical / Reserved</dt>
+                          <dd className="tabular-nums text-[#FAF7F7]">
                             {inventoryLookup.get(selectedNode.id)!.physical} /{" "}
                             {inventoryLookup.get(selectedNode.id)!.reserved} boxes
                           </dd>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[#52627A]">Source</dt>
-                          <dd className="font-mono text-[#172338]">
+                          <dt className="text-[#B2ACAD]">Source</dt>
+                          <dd className="font-mono text-[#FAF7F7]">
                             {inventoryLookup.get(selectedNode.id)!.stock_source}
                           </dd>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <dt className="text-[#52627A]">Last Verified</dt>
-                          <dd className="font-mono text-[#8290A3]">
+                          <dt className="text-[#B2ACAD]">Last Verified</dt>
+                          <dd className="font-mono text-[#8A8384]">
                             {formatTimestamp(inventoryLookup.get(selectedNode.id)!.last_verified_at)}
                           </dd>
                         </div>

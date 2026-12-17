@@ -75,7 +75,7 @@ export function SupplierReliabilityChart({
     <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E9A23B]/12 text-[#B87414]">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#FFC047]/12 text-[#B87414]">
             <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
           <div>
@@ -89,7 +89,7 @@ export function SupplierReliabilityChart({
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-40">
             <Search
-              className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#8290A3]"
+              className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#8A8384]"
               aria-hidden="true"
             />
             <Input
@@ -104,7 +104,7 @@ export function SupplierReliabilityChart({
             aria-label="Sort suppliers"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="h-8 rounded-lg border border-[#DCE4EE] bg-white px-2 text-xs text-[#172338]"
+            className="h-8 rounded-lg border border-[#2D2929] bg-[#1B1919] px-2 text-xs text-[#FAF7F7]"
           >
             <option value="score_desc">Reliability: High → Low</option>
             <option value="score_asc">Reliability: Low → High</option>
@@ -130,7 +130,7 @@ export function SupplierReliabilityChart({
             onRetry={onRetry}
           />
         ) : filtered.length === 0 ? (
-          <div className="py-12 text-center text-xs text-[#8290A3]">
+          <div className="py-12 text-center text-xs text-[#8A8384]">
             No suppliers match your search.
           </div>
         ) : (
@@ -150,7 +150,7 @@ export function SupplierReliabilityChart({
                       fontSize: "12px",
                     }}
                   />
-                  <Bar dataKey="reliabilityPct" name="Reliability (%)" fill="#1769AA" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="reliabilityPct" name="Reliability (%)" fill="#FF4571" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -158,7 +158,7 @@ export function SupplierReliabilityChart({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-[11px]">
                 <thead>
-                  <tr className="border-b border-[#E6EBF2] text-[10px] uppercase text-[#8290A3]">
+                  <tr className="border-b border-[#2D2929] text-[10px] uppercase text-[#8A8384]">
                     <th className="py-2 pr-2 font-semibold">Supplier</th>
                     <th className="py-2 px-2 font-semibold text-right">Score</th>
                     <th className="py-2 px-2 font-semibold text-right">Disruptions</th>
@@ -166,15 +166,15 @@ export function SupplierReliabilityChart({
                     <th className="py-2 pl-2 font-semibold text-right">Surcharge</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6EBF2]">
+                <tbody className="divide-y divide-[#2D2929]">
                   {filtered.map((s) => {
                     const stats = disruptionCounts.get(s.code);
                     const pct = Math.round(s.reliability_score * 100);
                     return (
                       <tr key={s.code}>
-                        <td className="py-2 pr-2 text-[#172338]">
+                        <td className="py-2 pr-2 text-[#FAF7F7]">
                           <span className="font-mono font-semibold">{s.code}</span>{" "}
-                          <span className="text-[#52627A]">{s.name}</span>
+                          <span className="text-[#B2ACAD]">{s.name}</span>
                         </td>
                         <td className="py-2 px-2 text-right">
                           <StatusPill
@@ -183,15 +183,15 @@ export function SupplierReliabilityChart({
                             showDot={false}
                           />
                         </td>
-                        <td className="py-2 px-2 text-right tabular-nums text-[#52627A]">
+                        <td className="py-2 px-2 text-right tabular-nums text-[#B2ACAD]">
                           {stats ? `${stats.count} (${stats.totalDelay}d)` : "0"}
                         </td>
-                        <td className="py-2 px-2 text-right tabular-nums text-[#52627A]">
+                        <td className="py-2 px-2 text-right tabular-nums text-[#B2ACAD]">
                           {s.expedite_lead_hours !== null && s.expedite_lead_hours !== undefined
                             ? `${s.expedite_lead_hours}h`
                             : "—"}
                         </td>
-                        <td className="py-2 pl-2 text-right tabular-nums text-[#52627A]">
+                        <td className="py-2 pl-2 text-right tabular-nums text-[#B2ACAD]">
                           {s.expedite_surcharge_usd !== null && s.expedite_surcharge_usd !== undefined
                             ? `${formatUsd(s.expedite_surcharge_usd)}/box`
                             : "—"}
@@ -201,7 +201,7 @@ export function SupplierReliabilityChart({
                   })}
                 </tbody>
               </table>
-              <p className="mt-2.5 text-[10px] text-[#8290A3]">
+              <p className="mt-2.5 text-[10px] text-[#8A8384]">
                 Historical multi-period supplier delay trends are unavailable from GET /api/v1/overview; displaying live reliability scores and active disruption counts only.
               </p>
             </div>

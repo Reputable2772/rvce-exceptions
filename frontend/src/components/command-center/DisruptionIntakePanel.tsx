@@ -208,8 +208,8 @@ export function DisruptionIntakePanel({
         className={cn(
           "rounded-full px-2 py-0.5 font-mono text-[10px] font-medium tabular-nums border",
           low
-            ? "bg-[#E9A23B]/12 text-[#B87414] border-[#E9A23B]/35"
-            : "bg-[#159B72]/10 text-[#159B72] border-[#159B72]/25",
+            ? "bg-[#FFC047]/12 text-[#B87414] border-[#FFC047]/35"
+            : "bg-[#61DF84]/10 text-[#61DF84] border-[#61DF84]/25",
         )}
       >
         {pct}% conf
@@ -289,17 +289,17 @@ export function DisruptionIntakePanel({
                 className={cn(
                   "flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-3 py-5 text-center transition-all duration-150",
                   isDraggingPdf
-                    ? "border-[#0877D1] bg-[#E4F1FF]/70 scale-[1.01]"
-                    : "border-[#DCE6F2] bg-[#F8FBFF] hover:border-[#0877D1] hover:bg-[#E4F1FF]/40",
+                    ? "border-[#FF4571] bg-[#461921]/70 scale-[1.01]"
+                    : "border-[#2D2929] bg-[#232020] hover:border-[#FF4571] hover:bg-[#461921]/40",
                 )}
               >
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white border border-[#DCE6F2] text-[#0877D1] shadow-2xs">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1B1919] border border-[#2D2929] text-[#FF4571] shadow-2xs">
                   <Upload className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <span className="mt-2 text-xs font-medium text-[#102747]">
+                <span className="mt-2 text-xs font-medium text-[#FAF7F7]">
                   {pdfFile ? pdfFile.name : "Select or drop selectable-text .pdf notice"}
                 </span>
-                <span className="mt-0.5 text-[10px] text-[#8290A3]">
+                <span className="mt-0.5 text-[10px] text-[#8A8384]">
                   Parsed via backend unpdf pipeline
                 </span>
                 <input
@@ -326,10 +326,10 @@ export function DisruptionIntakePanel({
             {SAMPLE_PRESETS.map((preset) => (
               <div
                 key={preset.key}
-                className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB]/70 p-3"
+                className="rounded-xl border border-[#2D2929] bg-[#060606]/70 p-3"
               >
-                <p className="text-xs font-semibold text-[#172338]">{preset.label}</p>
-                <p className="mt-0.5 text-[11px] text-[#52627A]">{preset.description}</p>
+                <p className="text-xs font-semibold text-[#FAF7F7]">{preset.label}</p>
+                <p className="mt-0.5 text-[11px] text-[#B2ACAD]">{preset.description}</p>
                 <Button
                   type="button"
                   variant="outline"
@@ -352,32 +352,32 @@ export function DisruptionIntakePanel({
             className={cn(
               "rounded-lg border px-3 py-2.5 text-[11px] leading-relaxed",
               endpointMissing
-                ? "border-[#E9A23B]/40 bg-[#E9A23B]/10 text-[#B87414]"
-                : "border-[#E45B6B]/40 bg-[#E45B6B]/10 text-[#E45B6B]",
+                ? "border-[#FFC047]/40 bg-[#FFC047]/10 text-[#B87414]"
+                : "border-[#FF676F]/40 bg-[#FF676F]/10 text-[#FF676F]",
             )}
           >
             <p className="font-semibold">
               {endpointMissing ? "Backend Route Not Yet Available" : "Intake Error"}
             </p>
-            <p className="mt-0.5 text-[#172338]">{lastError}</p>
+            <p className="mt-0.5 text-[#FAF7F7]">{lastError}</p>
           </div>
         )}
 
         {/* Extracted Disruption Summary & Human Confirmation Gate */}
         {activeDisruption && (
-          <div className="space-y-3 rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3.5">
-            <div className="flex items-center justify-between gap-2 border-b border-[#DCE4EE] pb-2">
+          <div className="space-y-3 rounded-xl border border-[#2D2929] bg-[#060606] p-3.5">
+            <div className="flex items-center justify-between gap-2 border-b border-[#2D2929] pb-2">
               <div className="flex items-center gap-1.5">
                 {needsConfirmation ? (
-                  <AlertTriangle className="h-3.5 w-3.5 text-[#E9A23B]" aria-hidden="true" />
+                  <AlertTriangle className="h-3.5 w-3.5 text-[#FFC047]" aria-hidden="true" />
                 ) : (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#159B72]" aria-hidden="true" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#61DF84]" aria-hidden="true" />
                 )}
-                <span className="text-xs font-semibold text-[#172338]">
+                <span className="text-xs font-semibold text-[#FAF7F7]">
                   {needsConfirmation ? "Human Confirmation Required" : "Extracted Disruption"}
                 </span>
               </div>
-              <span className="font-mono text-[10px] text-[#52627A]">
+              <span className="font-mono text-[10px] text-[#B2ACAD]">
                 {activeDisruption.extraction_mode ?? activeDisruption.source_type}
               </span>
             </div>
@@ -390,7 +390,7 @@ export function DisruptionIntakePanel({
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-[11px]">
-                    <label htmlFor="cf-supplier" className="text-[#52627A]">
+                    <label htmlFor="cf-supplier" className="text-[#B2ACAD]">
                       Supplier ID
                     </label>
                     {confidenceBadge("supplier_id")}
@@ -408,7 +408,7 @@ export function DisruptionIntakePanel({
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px]">
-                      <label htmlFor="cf-po" className="text-[#52627A]">
+                      <label htmlFor="cf-po" className="text-[#B2ACAD]">
                         PO Number
                       </label>
                       {confidenceBadge("po_number")}
@@ -424,7 +424,7 @@ export function DisruptionIntakePanel({
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px]">
-                      <label htmlFor="cf-sku" className="text-[#52627A]">
+                      <label htmlFor="cf-sku" className="text-[#B2ACAD]">
                         Product SKU
                       </label>
                       {confidenceBadge("sku")}
@@ -440,7 +440,7 @@ export function DisruptionIntakePanel({
 
                 <div className="space-y-1">
                   <div className="flex items-center justify-between text-[11px]">
-                    <label htmlFor="cf-qty" className="text-[#52627A]">
+                    <label htmlFor="cf-qty" className="text-[#B2ACAD]">
                       Affected Quantity (boxes)
                     </label>
                     {confidenceBadge("affected_qty")}
@@ -459,7 +459,7 @@ export function DisruptionIntakePanel({
 
                 <div className="grid grid-cols-2 gap-2">
                   <div className="space-y-1">
-                    <label htmlFor="cf-orig" className="text-[11px] text-[#52627A]">
+                    <label htmlFor="cf-orig" className="text-[11px] text-[#B2ACAD]">
                       Original ETA
                     </label>
                     <Input
@@ -473,7 +473,7 @@ export function DisruptionIntakePanel({
                     />
                   </div>
                   <div className="space-y-1">
-                    <label htmlFor="cf-rev" className="text-[11px] text-[#52627A]">
+                    <label htmlFor="cf-rev" className="text-[11px] text-[#B2ACAD]">
                       Revised ETA
                     </label>
                     <Input
@@ -502,36 +502,36 @@ export function DisruptionIntakePanel({
             ) : (
               <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-[11px]">
                 <div>
-                  <dt className="text-[#8290A3]">Supplier</dt>
-                  <dd className="font-medium text-[#172338]">
+                  <dt className="text-[#8A8384]">Supplier</dt>
+                  <dd className="font-medium text-[#FAF7F7]">
                     {activeDisruption.supplier_name ?? activeDisruption.supplier_id ?? "—"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#8290A3]">Purchase Order</dt>
-                  <dd className="font-mono font-medium text-[#172338]">
+                  <dt className="text-[#8A8384]">Purchase Order</dt>
+                  <dd className="font-mono font-medium text-[#FAF7F7]">
                     {activeDisruption.po_number ?? "—"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#8290A3]">Product SKU</dt>
-                  <dd className="font-mono text-[#172338]">{activeDisruption.sku ?? "—"}</dd>
+                  <dt className="text-[#8A8384]">Product SKU</dt>
+                  <dd className="font-mono text-[#FAF7F7]">{activeDisruption.sku ?? "—"}</dd>
                 </div>
                 <div>
-                  <dt className="text-[#8290A3]">Delayed Qty</dt>
-                  <dd className="font-medium tabular-nums text-[#172338]">
+                  <dt className="text-[#8A8384]">Delayed Qty</dt>
+                  <dd className="font-medium tabular-nums text-[#FAF7F7]">
                     {formatQuantity(activeDisruption.affected_qty)}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#8290A3]">Original ETA</dt>
-                  <dd className="tabular-nums text-[#172338]">
+                  <dt className="text-[#8A8384]">Original ETA</dt>
+                  <dd className="tabular-nums text-[#FAF7F7]">
                     {activeDisruption.original_delivery ?? "—"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-[#8290A3]">Revised ETA</dt>
-                  <dd className="tabular-nums text-[#E45B6B] font-semibold">
+                  <dt className="text-[#8A8384]">Revised ETA</dt>
+                  <dd className="tabular-nums text-[#FF676F] font-semibold">
                     {activeDisruption.revised_delivery ?? "—"}
                     {activeDisruption.delay_days !== null &&
                       ` (+${activeDisruption.delay_days}d)`}

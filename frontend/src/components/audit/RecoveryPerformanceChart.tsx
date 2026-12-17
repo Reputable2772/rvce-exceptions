@@ -57,7 +57,7 @@ export function RecoveryPerformanceChart({
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#159B72]/10 text-[#159B72]">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#61DF84]/10 text-[#61DF84]">
             <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
           <div>
@@ -86,7 +86,7 @@ export function RecoveryPerformanceChart({
             onRetry={onRetry}
           />
         ) : !hasAnyData ? (
-          <div className="py-12 text-center text-xs text-[#8290A3]">
+          <div className="py-12 text-center text-xs text-[#8A8384]">
             No customer order or audit lifecycle records available yet.
           </div>
         ) : (
@@ -106,7 +106,7 @@ export function RecoveryPerformanceChart({
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
-                <Bar dataKey="Count" name="Operational Count" fill="#159B72" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Count" name="Operational Count" fill="#61DF84" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

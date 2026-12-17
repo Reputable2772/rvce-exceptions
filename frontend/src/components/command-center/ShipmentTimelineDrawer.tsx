@@ -38,13 +38,13 @@ export function ShipmentTimelineDrawer({ shipmentCode, onClose }: ShipmentTimeli
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed right-0 top-0 bottom-0 z-50 flex w-full max-w-lg flex-col border-l border-[#DCE4EE] bg-white text-[#172338] shadow-2xl"
+            className="fixed right-0 top-0 bottom-0 z-50 flex w-full max-w-lg flex-col border-l border-[#2D2929] bg-[#1B1919] text-[#FAF7F7] shadow-2xl"
           >
-            <div className="flex items-start justify-between gap-3 border-b border-[#E6EBF2] px-6 py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#2D2929] px-6 py-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <Truck className="h-4 w-4 text-[#1769AA]" aria-hidden="true" />
-                  <span className="font-mono text-xs font-bold text-[#1769AA]">{shipmentCode}</span>
+                  <Truck className="h-4 w-4 text-[#FF4571]" aria-hidden="true" />
+                  <span className="font-mono text-xs font-bold text-[#FF4571]">{shipmentCode}</span>
                   {detail.data && (
                     <StatusPill
                       label={detail.data.shipment.health}
@@ -59,7 +59,7 @@ export function ShipmentTimelineDrawer({ shipmentCode, onClose }: ShipmentTimeli
                     />
                   )}
                 </div>
-                <h2 className="mt-1 text-base font-semibold text-[#172338]">
+                <h2 className="mt-1 text-base font-semibold text-[#FAF7F7]">
                   Live Shipment Telemetry Timeline
                 </h2>
               </div>
@@ -86,23 +86,23 @@ export function ShipmentTimelineDrawer({ shipmentCode, onClose }: ShipmentTimeli
                 />
               ) : detail.data ? (
                 <>
-                  <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3">
+                  <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#2D2929] bg-[#060606] p-3">
                     <div>
-                      <p className="text-[10px] text-[#52627A]">Origin → Destination</p>
-                      <p className="font-medium text-[#172338]">
+                      <p className="text-[10px] text-[#B2ACAD]">Origin → Destination</p>
+                      <p className="font-medium text-[#FAF7F7]">
                         {detail.data.shipment.supplier_name ?? detail.data.shipment.supplier_code ?? "Supplier"} →{" "}
                         {detail.data.shipment.warehouse_code}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-[#52627A]">PO &amp; Carrier</p>
-                      <p className="font-mono font-semibold text-[#172338]">
+                      <p className="text-[10px] text-[#B2ACAD]">PO &amp; Carrier</p>
+                      <p className="font-mono font-semibold text-[#FAF7F7]">
                         {detail.data.shipment.po_number} • {detail.data.shipment.carrier}
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-[#52627A]">Status &amp; Delay</p>
-                      <p className="font-medium text-[#172338]">
+                      <p className="text-[10px] text-[#B2ACAD]">Status &amp; Delay</p>
+                      <p className="font-medium text-[#FAF7F7]">
                         {detail.data.shipment.status}
                         {detail.data.shipment.delay_days > 0
                           ? ` (+${detail.data.shipment.delay_days}d delay)`
@@ -110,8 +110,8 @@ export function ShipmentTimelineDrawer({ shipmentCode, onClose }: ShipmentTimeli
                       </p>
                     </div>
                     <div>
-                      <p className="text-[10px] text-[#52627A]">Expected Arrival &amp; Last Update</p>
-                      <p className="font-mono text-[#172338]">
+                      <p className="text-[10px] text-[#B2ACAD]">Expected Arrival &amp; Last Update</p>
+                      <p className="font-mono text-[#FAF7F7]">
                         {detail.data.shipment.expected_arrival}
                         {detail.data.shipment.last_event_at
                           ? ` • ${formatTimestamp(detail.data.shipment.last_event_at)}`
@@ -126,28 +126,28 @@ export function ShipmentTimelineDrawer({ shipmentCode, onClose }: ShipmentTimeli
                   </div>
 
                   <div className="space-y-2">
-                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#52627A]">
+                    <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
                       MQTT Event History ({detail.data.timeline.length})
                     </h3>
                     {detail.data.timeline.length === 0 ? (
-                      <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-4 text-center text-[#8290A3]">
+                      <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-4 text-center text-[#8A8384]">
                         No MQTT telemetry events recorded for this shipment yet.
                       </div>
                     ) : (
-                      <ol className="space-y-2.5 border-l-2 border-[#DCE4EE] pl-4">
+                      <ol className="space-y-2.5 border-l-2 border-[#2D2929] pl-4">
                         {detail.data.timeline.map((evt) => (
                           <li
                             key={evt.event_id}
-                            className="relative rounded-xl border border-[#DCE4EE] bg-white p-3"
+                            className="relative rounded-xl border border-[#2D2929] bg-[#1B1919] p-3"
                           >
                             <span
-                              className="absolute -left-[21px] top-3.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#1769AA]"
+                              className="absolute -left-[21px] top-3.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#FF4571]"
                               aria-hidden="true"
                             />
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5">
-                                <Radio className="h-3.5 w-3.5 text-[#1769AA]" aria-hidden="true" />
-                                <span className="font-mono font-semibold text-[#172338]">
+                                <Radio className="h-3.5 w-3.5 text-[#FF4571]" aria-hidden="true" />
+                                <span className="font-mono font-semibold text-[#FAF7F7]">
                                   {evt.event_type}
                                 </span>
                               </div>
@@ -162,20 +162,20 @@ export function ShipmentTimelineDrawer({ shipmentCode, onClose }: ShipmentTimeli
                                 }
                               />
                             </div>
-                            <p className="mt-1 text-[#52627A]">{evt.reason || "Telemetry update"}</p>
-                            <div className="mt-2 flex flex-wrap items-center gap-3 text-[10px] text-[#8290A3]">
+                            <p className="mt-1 text-[#B2ACAD]">{evt.reason || "Telemetry update"}</p>
+                            <div className="mt-2 flex flex-wrap items-center gap-3 text-[10px] text-[#8A8384]">
                               <span className="inline-flex items-center gap-1">
                                 <Clock className="h-3 w-3" aria-hidden="true" />
                                 {formatTimestamp(evt.event_timestamp)}
                               </span>
                               <span>Source: {evt.event_source}</span>
                               {evt.delay_days > 0 && (
-                                <span className="font-semibold text-[#E9A23B]">
+                                <span className="font-semibold text-[#FFC047]">
                                   +{evt.delay_days}d delay
                                 </span>
                               )}
                               {evt.buffered_offline && (
-                                <span className="rounded bg-[#E5F2FC] px-1.5 py-0.5 text-[#1769AA]">
+                                <span className="rounded bg-[#461921] px-1.5 py-0.5 text-[#FF4571]">
                                   Offline Replay
                                 </span>
                               )}

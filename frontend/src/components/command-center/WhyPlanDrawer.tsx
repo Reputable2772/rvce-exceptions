@@ -81,18 +81,18 @@ export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDr
             animate={{ x: 0 }}
             exit={{ x: "100%" }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed right-0 top-0 bottom-0 z-50 flex w-full max-w-xl flex-col border-l border-[#DCE4EE] bg-white text-[#172338] shadow-2xl"
+            className="fixed right-0 top-0 bottom-0 z-50 flex w-full max-w-xl flex-col border-l border-[#2D2929] bg-[#1B1919] text-[#FAF7F7] shadow-2xl"
           >
-            <div className="flex items-start justify-between gap-3 border-b border-[#E6EBF2] px-6 py-4">
+            <div className="flex items-start justify-between gap-3 border-b border-[#2D2929] px-6 py-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-semibold text-[#1769AA]">{plan.id}</span>
+                  <span className="font-mono text-xs font-semibold text-[#FF4571]">{plan.id}</span>
                   <StatusPill
                     label={plan.constraint_status}
                     tone={plan.is_relaxed ? "warning" : "success"}
                   />
                 </div>
-                <h2 className="mt-1 text-base font-semibold text-[#172338]">
+                <h2 className="mt-1 text-base font-semibold text-[#FAF7F7]">
                   {plan.objective.replace(/_/g, " ")} — Plan Breakdown
                 </h2>
               </div>
@@ -104,30 +104,30 @@ export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDr
             <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5 text-xs">
               <section className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#52627A]">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
                     Deterministic HiGHS MILP Output
                   </h3>
-                  <span className="text-[10px] font-semibold text-[#159B72]">
+                  <span className="text-[10px] font-semibold text-[#61DF84]">
                     Mathematically Validated
                   </span>
                 </div>
 
                 <div className="grid grid-cols-3 gap-3">
-                  <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3">
-                    <p className="text-[10px] text-[#52627A]">Total Cost</p>
-                    <p className="mt-1 text-base font-bold tabular-nums text-[#172338]">
+                  <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3">
+                    <p className="text-[10px] text-[#B2ACAD]">Total Cost</p>
+                    <p className="mt-1 text-base font-bold tabular-nums text-[#FAF7F7]">
                       {formatUsd(plan.estimated_cost_usd)}
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3">
-                    <p className="text-[10px] text-[#52627A]">Completion</p>
-                    <p className="mt-1 text-base font-bold tabular-nums text-[#172338]">
+                  <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3">
+                    <p className="text-[10px] text-[#B2ACAD]">Completion</p>
+                    <p className="mt-1 text-base font-bold tabular-nums text-[#FAF7F7]">
                       {plan.completion_hours} hrs
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3">
-                    <p className="text-[10px] text-[#52627A]">Orders Protected</p>
-                    <p className="mt-1 text-base font-bold tabular-nums text-[#1769AA]">
+                  <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3">
+                    <p className="text-[10px] text-[#B2ACAD]">Orders Protected</p>
+                    <p className="mt-1 text-base font-bold tabular-nums text-[#FF4571]">
                       {plan.orders_protected_count} /{" "}
                       {plan.orders_protected_count + plan.orders_at_risk_count}
                     </p>
@@ -135,11 +135,11 @@ export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDr
                 </div>
 
                 {plan.requires_manager_override && (
-                  <div className="flex items-start gap-2 rounded-xl border border-[#E9A23B]/40 bg-[#E9A23B]/10 p-3 text-[11px] text-[#B87414]">
+                  <div className="flex items-start gap-2 rounded-xl border border-[#FFC047]/40 bg-[#FFC047]/10 p-3 text-[11px] text-[#B87414]">
                     <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <div>
                       <p className="font-semibold">Manager Override Required</p>
-                      <p className="mt-0.5 text-[#172338]">
+                      <p className="mt-0.5 text-[#FAF7F7]">
                         Estimated cost ({formatUsd(plan.estimated_cost_usd)}) exceeds the{" "}
                         {formatUsd(approvalThresholdUsd)} approval limit or uses relaxed constraints.
                       </p>
@@ -148,12 +148,12 @@ export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDr
                 )}
 
                 {plan.is_relaxed && plan.relaxed_constraints.length > 0 && (
-                  <div className="rounded-xl border border-[#E45B6B]/35 bg-[#E45B6B]/10 p-3 text-[11px]">
-                    <p className="flex items-center gap-1.5 font-semibold text-[#E45B6B]">
+                  <div className="rounded-xl border border-[#FF676F]/35 bg-[#FF676F]/10 p-3 text-[11px]">
+                    <p className="flex items-center gap-1.5 font-semibold text-[#FF676F]">
                       <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                       Relaxed Constraints
                     </p>
-                    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#172338]">
+                    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[#FAF7F7]">
                       {plan.relaxed_constraints.map((c) => (
                         <li key={c} className="font-mono text-[10px]">
                           {c}
@@ -165,13 +165,13 @@ export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDr
               </section>
 
               <section className="space-y-2">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#52627A]">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
                   Solver-Computed Actions ({plan.actions.length})
                 </h3>
-                <div className="overflow-x-auto rounded-xl border border-[#DCE4EE] bg-white">
+                <div className="overflow-x-auto rounded-xl border border-[#2D2929] bg-[#1B1919]">
                   <table className="w-full text-left text-[11px]">
                     <thead>
-                      <tr className="border-b border-[#E6EBF2] bg-[#F4F7FB] text-[10px] uppercase text-[#52627A]">
+                      <tr className="border-b border-[#2D2929] bg-[#060606] text-[10px] uppercase text-[#B2ACAD]">
                         <th className="px-3 py-2 font-semibold">Action</th>
                         <th className="px-3 py-2 font-semibold">Route</th>
                         <th className="px-3 py-2 font-semibold text-right">Qty</th>
@@ -179,25 +179,25 @@ export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDr
                         <th className="px-3 py-2 font-semibold text-right">Cost</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E6EBF2]">
+                    <tbody className="divide-y divide-[#2D2929]">
                       {plan.actions.map((act, idx) => (
                         <tr key={`${act.action_type}-${act.source}-${act.dest}-${idx}`}>
-                          <td className="px-3 py-2 font-medium text-[#172338]">
+                          <td className="px-3 py-2 font-medium text-[#FAF7F7]">
                             {act.action_type.replace(/_/g, " ")}
-                            <span className="block font-mono text-[10px] text-[#8290A3]">
+                            <span className="block font-mono text-[10px] text-[#8A8384]">
                               {act.sku}
                             </span>
                           </td>
-                          <td className="px-3 py-2 font-mono text-[#172338]">
+                          <td className="px-3 py-2 font-mono text-[#FAF7F7]">
                             {act.source} → {act.dest}
                           </td>
                           <td className="px-3 py-2 text-right tabular-nums">
                             {formatQuantity(act.quantity)}
                           </td>
-                          <td className="px-3 py-2 text-right tabular-nums text-[#52627A]">
+                          <td className="px-3 py-2 text-right tabular-nums text-[#B2ACAD]">
                             {act.eta_hours}h
                           </td>
-                          <td className="px-3 py-2 text-right font-semibold tabular-nums text-[#172338]">
+                          <td className="px-3 py-2 text-right font-semibold tabular-nums text-[#FAF7F7]">
                             {formatUsd(act.cost_usd)}
                           </td>
                         </tr>
@@ -208,8 +208,8 @@ export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDr
               </section>
 
               <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3">
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#159B72]">
+                <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3">
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#61DF84]">
                     <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Protected Orders ({plan.protected_order_numbers.length})
                   </p>
@@ -218,19 +218,19 @@ export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDr
                       plan.protected_order_numbers.map((ord) => (
                         <span
                           key={ord}
-                          className="rounded-md border border-[#159B72]/30 bg-[#159B72]/10 px-2 py-0.5 font-mono text-[10px] font-medium text-[#159B72]"
+                          className="rounded-md border border-[#61DF84]/30 bg-[#61DF84]/10 px-2 py-0.5 font-mono text-[10px] font-medium text-[#61DF84]"
                         >
                           {ord}
                         </span>
                       ))
                     ) : (
-                      <span className="text-[11px] text-[#8290A3]">None</span>
+                      <span className="text-[11px] text-[#8A8384]">None</span>
                     )}
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3">
-                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#E45B6B]">
+                <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3">
+                  <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#FF676F]">
                     <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                     Still At Risk ({plan.at_risk_order_numbers.length})
                   </p>
@@ -239,40 +239,40 @@ export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDr
                       plan.at_risk_order_numbers.map((ord) => (
                         <span
                           key={ord}
-                          className="rounded-md border border-[#E45B6B]/30 bg-[#E45B6B]/10 px-2 py-0.5 font-mono text-[10px] font-medium text-[#E45B6B]"
+                          className="rounded-md border border-[#FF676F]/30 bg-[#FF676F]/10 px-2 py-0.5 font-mono text-[10px] font-medium text-[#FF676F]"
                         >
                           {ord}
                         </span>
                       ))
                     ) : (
-                      <span className="text-[11px] text-[#8290A3]">0 orders at risk</span>
+                      <span className="text-[11px] text-[#8A8384]">0 orders at risk</span>
                     )}
                   </div>
                 </div>
               </section>
 
-              <section className="space-y-2 rounded-xl border border-[#1769AA]/25 bg-[#E5F2FC]/55 p-4">
-                <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#1769AA]">
+              <section className="space-y-2 rounded-xl border border-[#FF4571]/25 bg-[#461921]/55 p-4">
+                <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#FF4571]">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   Why This Plan? (Narrative Summary)
                 </h3>
-                <p className="text-xs leading-relaxed text-[#172338]">{plan.why_explanation}</p>
-                <p className="flex items-start gap-1.5 pt-1 text-[10px] text-[#52627A]">
-                  <Info className="mt-0.5 h-3 w-3 shrink-0 text-[#1769AA]" aria-hidden="true" />
+                <p className="text-xs leading-relaxed text-[#FAF7F7]">{plan.why_explanation}</p>
+                <p className="flex items-start gap-1.5 pt-1 text-[10px] text-[#B2ACAD]">
+                  <Info className="mt-0.5 h-3 w-3 shrink-0 text-[#FF4571]" aria-hidden="true" />
                   <span>
                     This narrative summarizes the solver&apos;s numeric outputs. Mathematical feasibility is determined strictly by the HiGHS MILP constraints above, not by text generation.
                   </span>
                 </p>
               </section>
 
-              <section className="space-y-3 rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-4">
+              <section className="space-y-3 rounded-xl border border-[#2D2929] bg-[#060606] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#172338]">
-                      <Mail className="h-3.5 w-3.5 text-[#1769AA]" aria-hidden="true" />
+                    <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#FAF7F7]">
+                      <Mail className="h-3.5 w-3.5 text-[#FF4571]" aria-hidden="true" />
                       Customer Notification Drafts
                     </h3>
-                    <p className="mt-0.5 text-[10px] text-[#52627A]">
+                    <p className="mt-0.5 text-[10px] text-[#B2ACAD]">
                       Generate review-ready DRAFT updates for impacted customer orders. Nothing is sent automatically.
                     </p>
                   </div>
@@ -288,7 +288,7 @@ export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDr
                 </div>
 
                 {drafts && drafts.length === 0 && (
-                  <p className="text-[11px] text-[#8290A3]">
+                  <p className="text-[11px] text-[#8A8384]">
                     No customer notification drafts were returned for this plan.
                   </p>
                 )}
@@ -298,14 +298,14 @@ export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDr
                     {drafts.map((draft) => (
                       <div
                         key={draft.id}
-                        className="space-y-1.5 rounded-lg border border-[#DCE4EE] bg-white p-3"
+                        className="space-y-1.5 rounded-lg border border-[#2D2929] bg-[#1B1919] p-3"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-semibold text-[#172338]">
+                            <span className="font-mono font-semibold text-[#FAF7F7]">
                               {draft.order_number}
                             </span>
-                            <span className="text-[#52627A]">{draft.customer_name}</span>
+                            <span className="text-[#B2ACAD]">{draft.customer_name}</span>
                             <StatusPill label={draft.status} tone="primary" showDot={false} />
                           </div>
                           <Button
@@ -319,11 +319,11 @@ export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDr
                             Copy
                           </Button>
                         </div>
-                        <p className="font-medium text-[#172338]">{draft.subject}</p>
-                        <p className="whitespace-pre-line text-[11px] leading-relaxed text-[#52627A]">
+                        <p className="font-medium text-[#FAF7F7]">{draft.subject}</p>
+                        <p className="whitespace-pre-line text-[11px] leading-relaxed text-[#B2ACAD]">
                           {draft.body}
                         </p>
-                        <p className="text-[10px] text-[#8290A3]">
+                        <p className="text-[10px] text-[#8A8384]">
                           Estimated delivery: <span className="font-mono">{draft.estimated_delivery}</span>
                         </p>
                       </div>

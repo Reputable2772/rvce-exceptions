@@ -6,17 +6,23 @@
 
 ## 2. Stack & Hosting Topology
 - **Environment & Reproducibility:** Nix `flake.nix` (`devShells.default`) pinning **Node.js 22**, `just`, and `git`, paired with `package-lock.json` for identical dependency resolution on Linux and Windows.
-- **Frontend (Deferred Task Split):** Planned React + Vite + TypeScript + Tailwind + `shadcn/ui` + React Flow consuming `/api/v1/*` and `/openapi.json`. Omitted from the 12h backend sprint; demonstrated via Fastify `/docs` Swagger UI and deterministic `scripts/demoRunner.ts`.
+- **Frontend (Onyx Resilience UI):** React 19 + Vite + TypeScript + Tailwind CSS + Radix UI primitives + React Flow (`@xyflow/react`) + Leaflet + Recharts consuming `/api/v1/*` and `/openapi.json`. Also verified deterministically via Fastify `/docs` Swagger UI and `scripts/demoRunner.ts`.
 - **Backend / Orchestration / Solver:** **Node.js 22 + TypeScript (ESM)** + **Fastify 5** + **Zod** (`fastify-type-provider-zod` + `@fastify/swagger`) + **`highs`** (WebAssembly HiGHS MILP/LP optimization solver) + **`unpdf`** for text-PDF parsing + one controlled deterministic/tool-orchestration pipeline (no multi-agent framework).
 - **Database:** PostgreSQL-compatible SQL repository layer (`DATABASE_URL`), defaulting to local **SQLite** via Node 22 built-in **`node:sqlite`** (`dunder_mifflin.db`) for zero-ops 12h velocity (zero native C++ compilation) and swappable to cloud **PostgreSQL** (`pg`) via env var.
 - **Networks / MQTT:** In-process Node.js (`mqtt` / `EventEmitter`) simulated shipment telemetry feed with unique `event_id` deduplication, `event_timestamp` out-of-order detection, malformed-payload quarantine, retry idempotency, and offline-buffering replay (`POST /api/v1/mqtt/simulate`).
 - **External / AI APIs:** **Gemini 2.5 Flash** (`@google/genai` SDK) with strict JSON schema output + field-level confidence scoring for unstructured message extraction and *"Why This Plan?"* numerical explanations.
 - **Cloud Hosting Target:** Containerized Node.js 22 Fastify (`Dockerfile`) deployable to Render/Railway/Fly.io with managed PostgreSQL.
 
-## 3. UI Kit & Visual Direction (For Frontend Split)
-- **Component Library / Styling:** React + Vite + TypeScript + Tailwind CSS + `shadcn/ui` + `@xyflow/react` (React Flow) for the interactive Blast-Radius Map.
-- **Layout Skeleton:** Single-screen 3-zone Command Center (`/`): Left rail for Disruption Input + Confirmation Gate + What-If Slider (`2–14` days) + MQTT Event Ticker; Center canvas for Blast-Radius Dependency Graph; Right/Bottom panel for `0–3` Recovery Plan comparison cards + *"Why This Plan?"* drawer + Approval/Execute/Verify action bar.
-- **Visual Vibe / Theme:** High-contrast industrial operations control room (slate/charcoal surfaces, crisp amber/crimson risk badges for `AT_RISK` orders, emerald `VERIFIED` state transitions).
+## 3. UI Kit & Visual Direction (Onyx — Resilience Design System)
+- **Component Library / Styling:** React 19 + Vite + TypeScript + Tailwind CSS + Radix UI primitives + `@xyflow/react` (React Flow) for the interactive Blast-Radius Graph + Leaflet (`SupplyNetworkMap`) + Recharts.
+- **Layout Skeleton:** Multi-route **Onyx** Control Tower with persistent left sidebar (`w-60`) and top status header (`h-16`):
+  - `/` (**Command Center**): Active disruption banner, 4-card stock/disruption KPI strip, active disruption summary, customer order SLA exposure table, and quick workspace links.
+  - `/incidents` (**Incident Workspace**): Full end-to-end recovery workflow (Disruption Intake & Confirmation Gate, Blast-Radius Graph, Customer Impact Spotlight, What-If Simulator `2–14` days, `0–3` MILP Recovery Plans + *"Why This Plan?"* drawer, Approval/Execution/Verification lifecycle, and Mission Timeline).
+  - `/shipments` (**Shipment Tracking**): Live OpenStreetMap network overlay + simulated MQTT telemetry feed & timeline drawer.
+  - `/inventory` (**Inventory & Forecasting**): Physical/Reserved/ATP/Shortfall KPIs, inventory freshness table, demand forecast, shortage risk, and restocking recommendations.
+  - `/suppliers` (**Supplier Intelligence**): Supplier reliability chart, directory, and expedite terms (with honest `trend_available: false` handling).
+  - `/audit` (**Audit & Sustainability**): Audit KPIs, Manual vs. MILP Baseline, SDG 9/12/13 impact breakdown (estimates vs. measured), Distributor Efficiency, Warehouse & Supplier charts, and append-only Audit Timeline.
+- **Visual Vibe / Theme:** Onyx dark enterprise operations room (`#060606` canvas, `#1B1919`/`#232020` surfaces, `#2D2929` borders, `#FAF7F7`/`#B2ACAD` ink, `#FF4571` primary accent, `#F27B00`/`#28D5D1` secondary accents, `#61DF84` success, `#FFC047` warning, `#FF676F` critical, `Archivo` + `Geist` + `Geist Mono`).
 
 ## 4. Data Model & State Transitions
 All inventory-mutating actions run inside ACID DB transactions separating **Physical**, **Reserved**, **Safety Buffer**, and **Available-to-Promise (`ATP = max(0, physical - reserved - safety_buffer_qty)`)** stock so two orders never double-allocate the same box.

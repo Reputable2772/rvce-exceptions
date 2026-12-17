@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { AlertTriangle, CheckCircle2, ShieldCheck, TrendingUp } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Leaf, ShieldCheck, TrendingUp } from "lucide-react";
 import { useAuditLogsQuery } from "@/api/audit";
 import { BASELINE_CACHE_KEY, useOverviewQuery } from "@/api/overview";
 import type { BaselineComparison } from "@/api/types";
@@ -10,27 +10,19 @@ import { ManualVsMilpChart } from "@/components/audit/ManualVsMilpChart";
 import { RecoveryPerformanceChart } from "@/components/audit/RecoveryPerformanceChart";
 import { SupplierReliabilityChart } from "@/components/audit/SupplierReliabilityChart";
 import { WarehouseInventoryChart } from "@/components/audit/WarehouseInventoryChart";
-import { PageHeaderGlobe } from "@/components/layout/PageHeaderGlobe";
 import { StatusPill } from "@/components/layout/StatusPill";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatUsd } from "@/lib/formatters";
 
 const CONTAINER_VARIANTS = {
   hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { staggerChildren: 0.04 },
-  },
+  visible: { opacity: 1, transition: { staggerChildren: 0.04 } },
 };
 
 const ITEM_VARIANTS = {
   hidden: { opacity: 0, y: 6 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.18, ease: [0.16, 1, 0.3, 1] as const },
-  },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.16, ease: [0.16, 1, 0.3, 1] as const } },
 };
 
 export function AuditPage() {
@@ -56,9 +48,6 @@ export function AuditPage() {
 
   const logs = auditData?.audit_logs;
   const totalDisruptions = overview?.active_disruptions?.length ?? null;
-  const plansGeneratedCount = logs
-    ? logs.filter((l) => l.action.includes("PLAN") || l.entity_type === "RECOVERY_PLAN").length
-    : null;
   const plansVerifiedCount = logs
     ? logs.filter((l) => l.action.includes("VERIF")).length
     : null;
@@ -76,25 +65,6 @@ export function AuditPage() {
       animate="visible"
       className="flex flex-col gap-5"
     >
-      {/* Light Enterprise Operational Intelligence Header */}
-      <motion.section
-        variants={ITEM_VARIANTS}
-        className="relative overflow-hidden flex flex-wrap items-end justify-between gap-4 border-b border-[#DCE6F2] pb-4"
-      >
-        <PageHeaderGlobe />
-        <div className="relative z-10">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-[#102747]">
-              Audit, Reliability &amp; Baseline
-            </h1>
-            <StatusPill label="Governance & Analytics" tone="primary" showDot={false} />
-          </div>
-          <p className="mt-1 text-xs font-medium text-[#5F7390]">
-            Supplier reliability, warehouse inventory health, Manual vs. MILP baseline comparison, and append-only audit timeline.
-          </p>
-        </div>
-      </motion.section>
-
       {/* Row 1: 4 KPI Cards */}
       <motion.section
         variants={ITEM_VARIANTS}
@@ -102,49 +72,40 @@ export function AuditPage() {
       >
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-            <CardTitle className="text-xs font-semibold text-[#172338]">
-              Active Disruptions
-            </CardTitle>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E45B6B]/10 text-[#E45B6B]">
-              <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-            </div>
+            <CardTitle className="text-xs font-medium text-[#B2ACAD]">Active Disruptions</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-[#FF676F]" aria-hidden="true" />
           </CardHeader>
           <CardContent className="pt-0">
             {overviewLoading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
+                <span className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
                   {totalDisruptions ?? "Unavailable"}
                 </span>
                 <StatusPill
-                  label={totalDisruptions === 0 ? "Clear" : totalDisruptions ? "Active" : "N/A"}
-                  tone={totalDisruptions === 0 ? "success" : totalDisruptions ? "critical" : "neutral"}
+                  label={totalDisruptions ? "Tracked" : "Clear"}
+                  tone={totalDisruptions ? "critical" : "success"}
                 />
               </div>
             )}
-            <p className="mt-1.5 text-[11px] text-[#8290A3]">From GET /api/v1/overview</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-            <CardTitle className="text-xs font-semibold text-[#172338]">
+            <CardTitle className="text-xs font-medium text-[#B2ACAD]">
               Audit Events / Verified
             </CardTitle>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#159B72]/10 text-[#159B72]">
-              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-            </div>
+            <CheckCircle2 className="h-4 w-4 text-[#61DF84]" aria-hidden="true" />
           </CardHeader>
           <CardContent className="pt-0">
             {auditLoading ? (
-              <Skeleton className="h-8 w-28" />
+              <Skeleton className="h-8 w-24" />
             ) : (
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
-                  {plansGeneratedCount !== null
-                    ? `${plansGeneratedCount} / ${plansVerifiedCount ?? 0}`
-                    : "Unavailable"}
+                <span className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
+                  {logs ? `${logs.length} / ${plansVerifiedCount ?? 0}` : "Unavailable"}
                 </span>
                 <StatusPill
                   label={plansVerifiedCount ? "Verified" : "Monitoring"}
@@ -152,65 +113,111 @@ export function AuditPage() {
                 />
               </div>
             )}
-            <p className="mt-1.5 text-[11px] text-[#8290A3]">From GET /api/v1/audit-logs</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-            <CardTitle className="text-xs font-semibold text-[#172338]">
-              Orders Protected
-            </CardTitle>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            </div>
+            <CardTitle className="text-xs font-medium text-[#B2ACAD]">Orders Protected</CardTitle>
+            <ShieldCheck className="h-4 w-4 text-[#28D5D1]" aria-hidden="true" />
           </CardHeader>
           <CardContent className="pt-0">
             {overviewLoading ? (
               <Skeleton className="h-8 w-24" />
             ) : (
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
+                <span className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
                   {ordersProtectedCount !== null
                     ? `${ordersProtectedCount} / ${overview?.customer_orders?.length ?? 0}`
                     : "Unavailable"}
                 </span>
                 <StatusPill
                   label={ordersProtectedCount !== null ? "Tracked" : "N/A"}
-                  tone={ordersProtectedCount !== null ? "primary" : "neutral"}
+                  tone={ordersProtectedCount !== null ? "secondary" : "neutral"}
                   showDot={false}
                 />
               </div>
             )}
-            <p className="mt-1.5 text-[11px] text-[#8290A3]">Safe or protected orders</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-            <CardTitle className="text-xs font-semibold text-[#172338]">
+            <CardTitle className="text-xs font-medium text-[#B2ACAD]">
               Latest Recovery Cost / Time
             </CardTitle>
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
-              <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
-            </div>
+            <TrendingUp className="h-4 w-4 text-[#FF4571]" aria-hidden="true" />
           </CardHeader>
           <CardContent className="pt-0">
-            <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
+            <span className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
               {baseline
                 ? `${formatUsd(baseline.recommended_plan_cost_usd)} • ${baseline.recommended_completion_hours}h`
                 : "Not computed"}
             </span>
-            <p className="mt-1.5 text-[11px] text-[#8290A3]">
-              {baseline ? "Estimated from latest MILP run" : "Run plans/generate on /"}
-            </p>
           </CardContent>
         </Card>
       </motion.section>
 
-      {/* Row 2 & Row 3: Two Rows of Two Panels */}
+      {/* Row 2: Manual vs. Optimised Baseline (8 cols) + Sustainability & SDG Estimates (4 cols) */}
+      <motion.section
+        variants={ITEM_VARIANTS}
+        className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-stretch"
+      >
+        <div className="lg:col-span-8">
+          <ManualVsMilpChart baseline={baseline} />
+        </div>
+
+        <Card className="lg:col-span-4">
+          <CardHeader>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="flex items-center gap-2">
+                <Leaf className="h-4 w-4 text-[#61DF84]" aria-hidden="true" />
+                SDG Impact Breakdown
+              </CardTitle>
+              <StatusPill label="Estimates" tone="warning" showDot={false} />
+            </div>
+            <CardDescription>
+              Advisory SDG 9, 12, and 13 alignment — distinguished from measured telemetry.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3 text-xs">
+            <div className="rounded-[6px] border border-[#2D2929] bg-[#232020] p-3">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#FAF7F7]">SDG 9 — Resilient Infrastructure</span>
+                <span className="font-mono text-[11px] text-[#28D5D1]">
+                  {plansVerifiedCount ? `${plansVerifiedCount} Verified` : "Active"}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-[#B2ACAD]">
+                HiGHS MILP recovery planning with deterministic human confirmation gates.
+              </p>
+            </div>
+            <div className="rounded-[6px] border border-[#2D2929] bg-[#232020] p-3">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#FAF7F7]">SDG 12 — Estimated Waste Avoided</span>
+                <span className="font-mono text-[11px] text-[#61DF84]">
+                  {baseline ? formatUsd(baseline.estimated_savings_usd) : "Run MILP"}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-[#B2ACAD]">
+                Lateral warehouse transfers avoid emergency over-ordering (estimate, not measured).
+              </p>
+            </div>
+            <div className="rounded-[6px] border border-[#2D2929] bg-[#232020] p-3">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#FAF7F7]">SDG 13 — Estimated CO₂ Avoided</span>
+                <span className="font-mono text-[11px] text-[#FFC047]">Estimate Only</span>
+              </div>
+              <p className="mt-1 text-[11px] text-[#B2ACAD]">
+                Air-freight expedite avoidance compared against manual baseline.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.section>
+
+      {/* Row 3: Warehouse Inventory, Supplier Reliability & Recovery Performance */}
       <motion.section variants={ITEM_VARIANTS} className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <ManualVsMilpChart baseline={baseline} />
         <WarehouseInventoryChart
           warehouses={overview?.warehouses}
           isLoading={overviewLoading}
@@ -224,6 +231,9 @@ export function AuditPage() {
           error={overviewError}
           onRetry={() => void refetchOverview()}
         />
+      </motion.section>
+
+      <motion.section variants={ITEM_VARIANTS}>
         <RecoveryPerformanceChart
           orders={overview?.customer_orders}
           auditLogs={logs}
@@ -236,7 +246,7 @@ export function AuditPage() {
         />
       </motion.section>
 
-      {/* Distributor Efficiency & Warehouse Fulfilment */}
+      {/* Distributor Efficiency */}
       <motion.section variants={ITEM_VARIANTS}>
         <DistributorEfficiencyPanel
           warehouses={overview?.warehouses}

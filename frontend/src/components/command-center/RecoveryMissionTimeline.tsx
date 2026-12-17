@@ -33,36 +33,36 @@ function getStateStyle(state: StageState) {
     case "completed":
       return {
         icon: CheckCircle2,
-        ring: "border-[#0FA879]/40 bg-[#0FA879]/10 text-[#0FA879]",
-        badge: "text-[#0FA879]",
+        ring: "border-[#61DF84]/40 bg-[#61DF84]/10 text-[#61DF84]",
+        badge: "text-[#61DF84]",
         label: "Completed",
       };
     case "active":
       return {
         icon: Clock,
-        ring: "border-[#00A3FE]/50 bg-[#E4F1FF] text-[#00A3FE]",
+        ring: "border-[#00A3FE]/50 bg-[#461921] text-[#00A3FE]",
         badge: "text-[#00A3FE]",
         label: "In Progress",
       };
     case "blocked":
       return {
         icon: Lock,
-        ring: "border-[#F2A23A]/50 bg-[#F2A23A]/12 text-[#B87414]",
+        ring: "border-[#FFC047]/50 bg-[#FFC047]/12 text-[#B87414]",
         badge: "text-[#B87414]",
         label: "Blocked",
       };
     case "failed":
       return {
         icon: XCircle,
-        ring: "border-[#F05265]/50 bg-[#F05265]/12 text-[#F05265]",
-        badge: "text-[#F05265]",
+        ring: "border-[#FF676F]/50 bg-[#FF676F]/12 text-[#FF676F]",
+        badge: "text-[#FF676F]",
         label: "Failed",
       };
     default:
       return {
         icon: Circle,
-        ring: "border-[#DCE6F2] bg-[#F8FBFF] text-[#8798AD]",
-        badge: "text-[#8798AD]",
+        ring: "border-[#2D2929] bg-[#232020] text-[#8A8384]",
+        badge: "text-[#8A8384]",
         label: "Pending",
       };
   }
@@ -218,7 +218,7 @@ export function RecoveryMissionTimeline({
             return (
               <li
                 key={stage.id}
-                className="flex flex-col justify-between rounded-xl border border-[#DCE6F2] bg-[#F8FBFF] p-3 text-left"
+                className="flex flex-col justify-between rounded-xl border border-[#2D2929] bg-[#232020] p-3 text-left"
               >
                 <div>
                   <div className="flex items-center justify-between gap-1.5">
@@ -234,13 +234,13 @@ export function RecoveryMissionTimeline({
                       {meta.label}
                     </span>
                   </div>
-                  <p className="mt-2 text-[11px] font-bold text-[#102747] leading-snug">
+                  <p className="mt-2 text-[11px] font-bold text-[#FAF7F7] leading-snug">
                     {stage.label}
                   </p>
-                  <p className="mt-1 text-[10px] text-[#5F7390] leading-snug">{stage.detail}</p>
+                  <p className="mt-1 text-[10px] text-[#B2ACAD] leading-snug">{stage.detail}</p>
                 </div>
                 {stage.timestamp && (
-                  <p className="mt-2 font-mono text-[9px] text-[#8798AD] truncate">
+                  <p className="mt-2 font-mono text-[9px] text-[#8A8384] truncate">
                     {formatTimestamp(stage.timestamp)}
                   </p>
                 )}

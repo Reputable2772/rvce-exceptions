@@ -12,17 +12,17 @@ interface IncidentHeroBannerProps {
 
 function getSeverityInfo(disruption: DisruptionRecord | null, ordersAtRiskCount: number) {
   if (!disruption) {
-    return { label: "NOMINAL", color: "text-[#0FA879]", border: "border-[#0FA879]/30", bg: "bg-[#0FA879]/15" };
+    return { label: "NOMINAL", color: "text-[#61DF84]", border: "border-[#61DF84]/30", bg: "bg-[#61DF84]/15" };
   }
   const delay = disruption.delay_days ?? 0;
   if (disruption.status === "RESOLVED") {
-    return { label: "RESOLVED", color: "text-[#0FA879]", border: "border-[#0FA879]/30", bg: "bg-[#0FA879]/15" };
+    return { label: "RESOLVED", color: "text-[#61DF84]", border: "border-[#61DF84]/30", bg: "bg-[#61DF84]/15" };
   }
   if (delay >= 7 || ordersAtRiskCount >= 3 || disruption.status === "NEEDS_CONFIRMATION") {
     return { label: "CRITICAL", color: "text-[#FC1D95]", border: "border-[#FC1D95]/40", bg: "bg-[#FC1D95]/15" };
   }
   if (delay >= 4 || ordersAtRiskCount >= 1) {
-    return { label: "HIGH", color: "text-[#F2A23A]", border: "border-[#F2A23A]/40", bg: "bg-[#F2A23A]/15" };
+    return { label: "HIGH", color: "text-[#FFC047]", border: "border-[#FFC047]/40", bg: "bg-[#FFC047]/15" };
   }
   return { label: "MODERATE", color: "text-[#00A3FE]", border: "border-[#00A3FE]/40", bg: "bg-[#00A3FE]/15" };
 }
@@ -32,10 +32,10 @@ export function IncidentHeroBanner({ disruption, impactSummary, ordersAtRiskCoun
 
   if (!disruption) {
     return (
-      <div className="rounded-xl border border-[#DCE6F2] bg-[#071426] p-5 text-white shadow-[0_6px_24px_rgba(7,20,38,0.12)]">
+      <div className="rounded-xl border border-[#2D2929] bg-[#071426] p-5 text-white shadow-[0_6px_24px_rgba(7,20,38,0.12)]">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#0FA879]/15 text-[#0FA879] ring-1 ring-[#0FA879]/30">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#61DF84]/15 text-[#61DF84] ring-1 ring-[#61DF84]/30">
               <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
             </div>
             <div>
@@ -43,7 +43,7 @@ export function IncidentHeroBanner({ disruption, impactSummary, ordersAtRiskCoun
                 <span className="text-[10px] font-bold uppercase tracking-widest text-[#00A3FE]">
                   Incident Briefing
                 </span>
-                <span className="rounded-full border border-[#0FA879]/35 bg-[#0FA879]/15 px-2 py-0.5 text-[10px] font-semibold text-[#0FA879]">
+                <span className="rounded-full border border-[#61DF84]/35 bg-[#61DF84]/15 px-2 py-0.5 text-[10px] font-semibold text-[#61DF84]">
                   NO ACTIVE DISRUPTION
                 </span>
               </div>
@@ -72,7 +72,7 @@ export function IncidentHeroBanner({ disruption, impactSummary, ordersAtRiskCoun
           "absolute inset-x-0 top-0 h-1",
           isConfirmationPending || severity.label === "CRITICAL"
             ? "bg-gradient-to-r from-[#FC1D95] via-[#00A3FE] to-[#FC1D95]"
-            : "bg-gradient-to-r from-[#00A3FE] to-[#0FA879]",
+            : "bg-gradient-to-r from-[#00A3FE] to-[#61DF84]",
         )}
       />
 
@@ -118,7 +118,7 @@ export function IncidentHeroBanner({ disruption, impactSummary, ordersAtRiskCoun
         </div>
 
         {isConfirmationPending && (
-          <div className="flex items-center gap-2 rounded-lg border border-[#F2A23A]/45 bg-[#F2A23A]/15 px-3 py-2 text-xs text-[#F2A23A]">
+          <div className="flex items-center gap-2 rounded-lg border border-[#FFC047]/45 bg-[#FFC047]/15 px-3 py-2 text-xs text-[#FFC047]">
             <FileWarning className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>Human confirmation required in Disruption Intake before solver planning.</span>
           </div>
@@ -127,7 +127,7 @@ export function IncidentHeroBanner({ disruption, impactSummary, ordersAtRiskCoun
 
       {/* Key Incident Telemetry Grid */}
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2.5">
+        <div className="rounded-lg border border-white/10 bg-[#1B1919]/5 px-3 py-2.5">
           <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             <Truck className="h-3 w-3 text-[#00A3FE]" aria-hidden="true" />
             Supplier
@@ -140,7 +140,7 @@ export function IncidentHeroBanner({ disruption, impactSummary, ordersAtRiskCoun
           </p>
         </div>
 
-        <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2.5">
+        <div className="rounded-lg border border-white/10 bg-[#1B1919]/5 px-3 py-2.5">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             Purchase Order
           </p>
@@ -150,7 +150,7 @@ export function IncidentHeroBanner({ disruption, impactSummary, ordersAtRiskCoun
           <p className="text-[10px] text-slate-400">Source: {disruption.source_type}</p>
         </div>
 
-        <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2.5">
+        <div className="rounded-lg border border-white/10 bg-[#1B1919]/5 px-3 py-2.5">
           <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             <Box className="h-3 w-3 text-[#00A3FE]" aria-hidden="true" />
             Product &amp; Qty
@@ -163,12 +163,12 @@ export function IncidentHeroBanner({ disruption, impactSummary, ordersAtRiskCoun
           </p>
         </div>
 
-        <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2.5">
+        <div className="rounded-lg border border-white/10 bg-[#1B1919]/5 px-3 py-2.5">
           <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            <CalendarClock className="h-3 w-3 text-[#F2A23A]" aria-hidden="true" />
+            <CalendarClock className="h-3 w-3 text-[#FFC047]" aria-hidden="true" />
             Expected Delay
           </p>
-          <p className="mt-1 text-sm font-bold tabular-nums text-[#F2A23A]">
+          <p className="mt-1 text-sm font-bold tabular-nums text-[#FFC047]">
             {disruption.delay_days !== null ? `+${disruption.delay_days} days` : "Pending"}
           </p>
           <p className="flex items-center gap-1 truncate font-mono text-[10px] text-slate-400">
@@ -178,7 +178,7 @@ export function IncidentHeroBanner({ disruption, impactSummary, ordersAtRiskCoun
           </p>
         </div>
 
-        <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2.5">
+        <div className="rounded-lg border border-white/10 bg-[#1B1919]/5 px-3 py-2.5">
           <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             <ShieldAlert className="h-3 w-3 text-[#FC1D95]" aria-hidden="true" />
             Orders At Risk
@@ -196,7 +196,7 @@ export function IncidentHeroBanner({ disruption, impactSummary, ordersAtRiskCoun
           </p>
         </div>
 
-        <div className="rounded-lg border border-white/10 bg-white/5 px-3 py-2.5">
+        <div className="rounded-lg border border-white/10 bg-[#1B1919]/5 px-3 py-2.5">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
             Net Shortfall
           </p>

@@ -32,9 +32,9 @@ interface ScatterPoint {
 }
 
 function getObjectiveColor(objective: string): string {
-  if (objective === "CHEAPEST") return "#0877D1";
-  if (objective === "FASTEST") return "#F2A23A";
-  return "#0FA879";
+  if (objective === "CHEAPEST") return "#FF4571";
+  if (objective === "FASTEST") return "#FFC047";
+  return "#61DF84";
 }
 
 export function RecoveryPlanScatterPlot({
@@ -60,23 +60,23 @@ export function RecoveryPlanScatterPlot({
   }));
 
   return (
-    <div className="rounded-xl border border-[#DCE6F2] bg-[#F8FBFF] p-3.5">
+    <div className="rounded-xl border border-[#2D2929] bg-[#232020] p-3.5">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ScatterIcon className="h-3.5 w-3.5 text-[#0877D1]" aria-hidden="true" />
-          <h4 className="text-xs font-semibold text-[#102747]">
+          <ScatterIcon className="h-3.5 w-3.5 text-[#FF4571]" aria-hidden="true" />
+          <h4 className="text-xs font-semibold text-[#FAF7F7]">
             Cost vs. Recovery Time Trade-Off ({plans.length} Returned Plan{plans.length === 1 ? "" : "s"})
           </h4>
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-[10px] text-[#5F7390]">
+        <div className="flex flex-wrap items-center gap-3 text-[10px] text-[#B2ACAD]">
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-[#0877D1]" /> Cheapest
+            <span className="h-2 w-2 rounded-full bg-[#FF4571]" /> Cheapest
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-[#F2A23A]" /> Fastest
+            <span className="h-2 w-2 rounded-full bg-[#FFC047]" /> Fastest
           </span>
           <span className="inline-flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-[#0FA879]" /> Customer Protection
+            <span className="h-2 w-2 rounded-full bg-[#61DF84]" /> Customer Protection
           </span>
         </div>
       </div>
@@ -109,22 +109,22 @@ export function RecoveryPlanScatterPlot({
               name="Protected Orders"
             />
             <RechartsTooltip
-              cursor={{ strokeDasharray: "3 3", stroke: "#0877D1" }}
+              cursor={{ strokeDasharray: "3 3", stroke: "#FF4571" }}
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
                 const pt = payload[0].payload as ScatterPoint;
                 return (
-                  <div className="rounded-lg border border-[#DCE6F2] bg-white px-3 py-2 text-[11px] shadow-md">
-                    <p className="font-bold text-[#102747]">{pt.label}</p>
-                    <p className="text-[#5F7390]">
-                      Cost: <strong className="text-[#102747]">{formatUsd(pt.estimated_cost_usd)}</strong>
+                  <div className="rounded-lg border border-[#2D2929] bg-[#1B1919] px-3 py-2 text-[11px] shadow-md">
+                    <p className="font-bold text-[#FAF7F7]">{pt.label}</p>
+                    <p className="text-[#B2ACAD]">
+                      Cost: <strong className="text-[#FAF7F7]">{formatUsd(pt.estimated_cost_usd)}</strong>
                     </p>
-                    <p className="text-[#5F7390]">
-                      Duration: <strong className="text-[#102747]">{pt.completion_hours}h</strong>
+                    <p className="text-[#B2ACAD]">
+                      Duration: <strong className="text-[#FAF7F7]">{pt.completion_hours}h</strong>
                     </p>
-                    <p className="text-[#0FA879]">
+                    <p className="text-[#61DF84]">
                       Protected: <strong>{pt.orders_protected_count}</strong> • At Risk:{" "}
-                      <strong className="text-[#F05265]">{pt.orders_at_risk_count}</strong>
+                      <strong className="text-[#FF676F]">{pt.orders_at_risk_count}</strong>
                     </p>
                   </div>
                 );

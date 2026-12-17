@@ -42,23 +42,23 @@ function getCategoryMeta(category: OrderCategory) {
     case "AT_RISK":
       return {
         label: "At Risk",
-        border: "border-[#F05265]/45 bg-[#F05265]/5",
+        border: "border-[#FF676F]/45 bg-[#FF676F]/5",
         tone: "critical" as const,
         icon: ShieldAlert,
-        iconColor: "text-[#F05265]",
+        iconColor: "text-[#FF676F]",
       };
     case "PROTECTED":
       return {
         label: "Protected",
-        border: "border-[#0FA879]/40 bg-[#0FA879]/5",
+        border: "border-[#61DF84]/40 bg-[#61DF84]/5",
         tone: "success" as const,
         icon: CheckCircle2,
-        iconColor: "text-[#0FA879]",
+        iconColor: "text-[#61DF84]",
       };
     case "UNAFFECTED":
       return {
         label: "Unaffected",
-        border: "border-[#DCE6F2] bg-[#F8FBFF]",
+        border: "border-[#2D2929] bg-[#232020]",
         tone: "primary" as const,
         icon: CheckCircle2,
         iconColor: "text-[#00A3FE]",
@@ -66,10 +66,10 @@ function getCategoryMeta(category: OrderCategory) {
     default:
       return {
         label: "Unknown",
-        border: "border-[#DCE6F2] bg-[#F8FBFF]",
+        border: "border-[#2D2929] bg-[#232020]",
         tone: "neutral" as const,
         icon: HelpCircle,
-        iconColor: "text-[#8798AD]",
+        iconColor: "text-[#8A8384]",
       };
   }
 }
@@ -98,7 +98,7 @@ export function CustomerImpactSpotlight({
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E4F1FF] text-[#00A3FE]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#00A3FE]">
               <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
             <CardTitle>Customer Impact Spotlight</CardTitle>
@@ -133,7 +133,7 @@ export function CustomerImpactSpotlight({
             <Skeleton className="h-24 w-full" />
           </div>
         ) : orders.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#DCE6F2] bg-[#F8FBFF] px-6 py-8 text-center text-xs text-[#5F7390]">
+          <div className="rounded-xl border border-dashed border-[#2D2929] bg-[#232020] px-6 py-8 text-center text-xs text-[#B2ACAD]">
             No customer order records available yet. Connect to the backend or ingest a disruption to inspect customer exposure.
           </div>
         ) : (
@@ -159,18 +159,18 @@ export function CustomerImpactSpotlight({
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-[#102747]">
+                      <span className="font-mono text-xs font-bold text-[#FAF7F7]">
                         {order.order_number}
                       </span>
                       <StatusPill label={meta.label} tone={meta.tone} showDot={false} />
                     </div>
-                    <p className="truncate text-xs font-semibold text-[#102747]">
+                    <p className="truncate text-xs font-semibold text-[#FAF7F7]">
                       {order.customer_name}
                     </p>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between border-t border-[#DCE6F2]/70 pt-2 text-[11px] text-[#5F7390]">
-                    <span className="inline-flex items-center gap-1 font-medium text-[#102747] tabular-nums">
+                  <div className="mt-3 flex items-center justify-between border-t border-[#2D2929]/70 pt-2 text-[11px] text-[#B2ACAD]">
+                    <span className="inline-flex items-center gap-1 font-medium text-[#FAF7F7] tabular-nums">
                       <Icon className={cn("h-3 w-3", meta.iconColor)} aria-hidden="true" />
                       {formatQuantity(order.quantity)}
                     </span>

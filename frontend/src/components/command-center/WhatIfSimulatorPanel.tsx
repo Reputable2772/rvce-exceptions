@@ -166,7 +166,7 @@ export function WhatIfSimulatorPanel({
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#FF4571]">
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
             <CardTitle>What-If Delay Simulator</CardTitle>
@@ -208,21 +208,21 @@ export function WhatIfSimulatorPanel({
 
       <CardContent className="space-y-4">
         {isDisabled ? (
-          <div className="py-6 text-center text-xs text-[#8290A3]">
+          <div className="py-6 text-center text-xs text-[#8A8384]">
             {disruption
               ? "Confirm the disruption fields first to unlock stateless What-If simulation."
               : "Ingest or select a disruption to run What-If delay simulations."}
           </div>
         ) : (
           <>
-            <div className="space-y-4 rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-4">
+            <div className="space-y-4 rounded-xl border border-[#2D2929] bg-[#060606] p-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium text-[#172338]">
+                  <span className="font-medium text-[#FAF7F7]">
                     Simulated Delay Duration:{" "}
-                    <strong className="font-mono text-[#1769AA]">{delayDays} days</strong>
+                    <strong className="font-mono text-[#FF4571]">{delayDays} days</strong>
                   </span>
-                  <span className="text-[11px] text-[#52627A] tabular-nums">
+                  <span className="text-[11px] text-[#B2ACAD] tabular-nums">
                     Baseline: {baselineDelay} days
                   </span>
                 </div>
@@ -234,7 +234,7 @@ export function WhatIfSimulatorPanel({
                   value={[delayDays]}
                   onValueChange={handleSliderChange}
                 />
-                <div className="flex justify-between text-[10px] font-mono text-[#8290A3]">
+                <div className="flex justify-between text-[10px] font-mono text-[#8A8384]">
                   <span>2d</span>
                   <span>5d</span>
                   <span>7d</span>
@@ -245,7 +245,7 @@ export function WhatIfSimulatorPanel({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 items-end">
                 <div className="space-y-1.5">
-                  <label htmlFor="sim-budget-cap" className="text-[11px] font-medium text-[#52627A]">
+                  <label htmlFor="sim-budget-cap" className="text-[11px] font-medium text-[#B2ACAD]">
                     Budget Cap (USD, Optional)
                   </label>
                   <Input
@@ -260,17 +260,17 @@ export function WhatIfSimulatorPanel({
                 </div>
 
                 <div className="flex flex-col justify-between gap-1.5">
-                  <label className="flex items-center gap-2 text-[11px] font-medium text-[#172338] cursor-pointer">
+                  <label className="flex items-center gap-2 text-[11px] font-medium text-[#FAF7F7] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={allowRelaxed}
                       onChange={(e) => setAllowRelaxed(e.target.checked)}
-                      className="accent-[#1769AA]"
+                      className="accent-[#FF4571]"
                     />
                     Allow relaxed constraints
                   </label>
                   {lastSimulatedAt && (
-                    <span className="text-[10px] font-mono text-[#8290A3]">
+                    <span className="text-[10px] font-mono text-[#8A8384]">
                       Last run: {formatTimestamp(lastSimulatedAt)}
                     </span>
                   )}
@@ -292,7 +292,7 @@ export function WhatIfSimulatorPanel({
             {simError && !endpointUnavailable && (
               <div
                 role="alert"
-                className="flex items-center gap-2 rounded-lg border border-[#E45B6B]/40 bg-[#E45B6B]/10 px-3.5 py-2.5 text-xs text-[#E45B6B]"
+                className="flex items-center gap-2 rounded-lg border border-[#FF676F]/40 bg-[#FF676F]/10 px-3.5 py-2.5 text-xs text-[#FF676F]"
               >
                 <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{simError}</span>
@@ -302,63 +302,63 @@ export function WhatIfSimulatorPanel({
             {simulationResult && diff && (
               <div className="space-y-3">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB]/70 p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#52627A]">
+                  <div className="rounded-xl border border-[#2D2929] bg-[#060606]/70 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
                       Shortfall Delta
                     </p>
                     <p
                       className={cn(
                         "mt-1 text-lg font-bold tabular-nums",
-                        diff.shortfall_delta_boxes > 0 ? "text-[#E45B6B]" : "text-[#159B72]",
+                        diff.shortfall_delta_boxes > 0 ? "text-[#FF676F]" : "text-[#61DF84]",
                       )}
                     >
                       {diff.shortfall_delta_boxes > 0 ? "+" : ""}
                       {formatQuantity(diff.shortfall_delta_boxes)}
                     </p>
-                    <p className="mt-0.5 text-[10px] text-[#8290A3]">
+                    <p className="mt-0.5 text-[10px] text-[#8A8384]">
                       Total: {formatQuantity(simulationResult.impact_summary.net_shortfall_boxes)}
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB]/70 p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#52627A]">
+                  <div className="rounded-xl border border-[#2D2929] bg-[#060606]/70 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
                       Min Feasible Cost Delta
                     </p>
                     <p
                       className={cn(
                         "mt-1 text-lg font-bold tabular-nums",
-                        diff.min_feasible_cost_delta_usd > 0 ? "text-[#B87414]" : "text-[#159B72]",
+                        diff.min_feasible_cost_delta_usd > 0 ? "text-[#B87414]" : "text-[#61DF84]",
                       )}
                     >
                       {diff.min_feasible_cost_delta_usd > 0 ? "+" : ""}
                       {formatUsd(diff.min_feasible_cost_delta_usd)}
                     </p>
-                    <p className="mt-0.5 text-[10px] text-[#8290A3]">
+                    <p className="mt-0.5 text-[10px] text-[#8A8384]">
                       {simulationResult.plans.length} simulated plan(s) feasible
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB]/70 p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#52627A]">
+                  <div className="rounded-xl border border-[#2D2929] bg-[#060606]/70 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
                       Protected Orders Delta
                     </p>
-                    <p className="mt-1 text-lg font-bold tabular-nums text-[#172338]">
+                    <p className="mt-1 text-lg font-bold tabular-nums text-[#FAF7F7]">
                       {diff.protected_count_delta > 0 ? "+" : ""}
                       {diff.protected_count_delta} orders
                     </p>
-                    <p className="mt-0.5 text-[10px] text-[#8290A3]">
+                    <p className="mt-0.5 text-[10px] text-[#8A8384]">
                       Delay: {diff.original_delay_days}d → {diff.simulated_delay_days}d
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB]/70 p-3">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#52627A]">
+                  <div className="rounded-xl border border-[#2D2929] bg-[#060606]/70 p-3">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
                       Newly At-Risk Orders
                     </p>
-                    <p className="mt-1 text-lg font-bold tabular-nums text-[#E45B6B]">
+                    <p className="mt-1 text-lg font-bold tabular-nums text-[#FF676F]">
                       {diff.newly_at_risk_orders.length}
                     </p>
-                    <p className="mt-0.5 font-mono text-[10px] text-[#172338] truncate">
+                    <p className="mt-0.5 font-mono text-[10px] text-[#FAF7F7] truncate">
                       {diff.newly_at_risk_orders.length > 0
                         ? diff.newly_at_risk_orders.join(", ")
                         : "None"}
@@ -367,16 +367,16 @@ export function WhatIfSimulatorPanel({
                 </div>
 
                 {history.length > 1 && (
-                  <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] px-3 py-2 text-[11px]">
-                    <p className="flex items-center gap-1.5 font-medium text-[#52627A]">
-                      <History className="h-3 w-3 text-[#1769AA]" aria-hidden="true" />
+                  <div className="rounded-xl border border-[#2D2929] bg-[#060606] px-3 py-2 text-[11px]">
+                    <p className="flex items-center gap-1.5 font-medium text-[#B2ACAD]">
+                      <History className="h-3 w-3 text-[#FF4571]" aria-hidden="true" />
                       Session Simulation History
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-2">
                       {history.map((h, i) => (
                         <span
                           key={`${h.timestamp}-${i}`}
-                          className="rounded-md border border-[#DCE4EE] bg-white px-2 py-0.5 font-mono text-[10px] text-[#52627A]"
+                          className="rounded-md border border-[#2D2929] bg-[#1B1919] px-2 py-0.5 font-mono text-[10px] text-[#B2ACAD]"
                         >
                           {h.delayDays}d: {h.shortfallDelta >= 0 ? "+" : ""}
                           {h.shortfallDelta} boxes, {h.costDelta >= 0 ? "+" : ""}

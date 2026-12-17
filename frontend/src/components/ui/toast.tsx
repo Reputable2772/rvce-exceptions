@@ -20,10 +20,10 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | null>(null);
 
 const TONE_STYLES: Record<ToastTone, { border: string; icon: typeof Info; color: string }> = {
-  success: { border: "border-[#159B72]/35", icon: CheckCircle2, color: "text-[#159B72]" },
-  warning: { border: "border-[#E9A23B]/45", icon: AlertTriangle, color: "text-[#E9A23B]" },
-  error: { border: "border-[#E45B6B]/45", icon: XCircle, color: "text-[#E45B6B]" },
-  info: { border: "border-[#1769AA]/35", icon: Info, color: "text-[#1769AA]" },
+  success: { border: "border-[#61DF84]/40", icon: CheckCircle2, color: "text-[#61DF84]" },
+  warning: { border: "border-[#FFC047]/45", icon: AlertTriangle, color: "text-[#FFC047]" },
+  error: { border: "border-[#FF676F]/45", icon: XCircle, color: "text-[#FF676F]" },
+  info: { border: "border-[#28D5D1]/40", icon: Info, color: "text-[#28D5D1]" },
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -64,15 +64,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 exit={{ opacity: 0, y: 8, scale: 0.98 }}
                 transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
                 className={cn(
-                  "pointer-events-auto flex items-start gap-3 rounded-xl border bg-white p-3.5 text-xs shadow-lg",
+                  "pointer-events-auto flex items-start gap-3 rounded-[8px] border bg-[#1B1919] p-3.5 text-xs shadow-2xl",
                   meta.border,
                 )}
               >
                 <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", meta.color)} aria-hidden="true" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-[#172338]">{toast.title}</p>
+                  <p className="font-semibold text-[#FAF7F7]">{toast.title}</p>
                   {toast.description && (
-                    <p className="mt-0.5 text-[11px] leading-relaxed text-[#52627A]">
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-[#B2ACAD]">
                       {toast.description}
                     </p>
                   )}

@@ -227,11 +227,11 @@ export function ExecutionLifecycleBar({
   };
 
   return (
-    <div className="space-y-3 rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-4">
+    <div className="space-y-3 rounded-xl border border-[#2D2929] bg-[#060606] p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-[#172338]">
+            <span className="text-xs font-semibold text-[#FAF7F7]">
               Decision &amp; Execution Lifecycle
             </span>
             <StatusPill label={plan.status} tone={getPlanStatusTone(plan.status)} />
@@ -239,8 +239,8 @@ export function ExecutionLifecycleBar({
               <StatusPill label="Simulated Execution" tone="warning" showDot={false} />
             )}
           </div>
-          <p className="mt-0.5 text-[11px] text-[#52627A]">
-            Selected: <span className="font-mono font-medium text-[#172338]">{plan.id}</span> (
+          <p className="mt-0.5 text-[11px] text-[#B2ACAD]">
+            Selected: <span className="font-mono font-medium text-[#FAF7F7]">{plan.id}</span> (
             {plan.objective}) • {formatUsd(plan.estimated_cost_usd)} • {plan.completion_hours}h
           </p>
         </div>
@@ -284,13 +284,13 @@ export function ExecutionLifecycleBar({
       {stalePlanError && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#E9A23B]/45 bg-[#E9A23B]/12 px-3.5 py-2.5 text-xs"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#FFC047]/45 bg-[#FFC047]/12 px-3.5 py-2.5 text-xs"
         >
           <div className="flex items-start gap-2 text-[#B87414]">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <div>
               <p className="font-semibold">Plan Stale (409 STALE_PLAN)</p>
-              <p className="text-[11px] text-[#172338]">{stalePlanError}</p>
+              <p className="text-[11px] text-[#FAF7F7]">{stalePlanError}</p>
             </div>
           </div>
           <Button type="button" variant="secondary" size="sm" onClick={onRegenerateRequested}>
@@ -305,15 +305,15 @@ export function ExecutionLifecycleBar({
           className={cn(
             "rounded-xl border p-3 text-[11px]",
             decisionResult
-              ? "border-[#1769AA]/35 bg-white"
-              : "border-[#DCE4EE] bg-white/70 text-[#8290A3]",
+              ? "border-[#FF4571]/35 bg-[#1B1919]"
+              : "border-[#2D2929] bg-[#1B1919]/70 text-[#8A8384]",
           )}
         >
-          <p className="font-semibold text-[#172338]">Step 1: Approval</p>
+          <p className="font-semibold text-[#FAF7F7]">Step 1: Approval</p>
           {decisionResult ? (
-            <div className="mt-1 space-y-0.5 text-[#52627A]">
+            <div className="mt-1 space-y-0.5 text-[#B2ACAD]">
               <p>
-                Status: <span className="font-medium text-[#172338]">{decisionResult.plan_status}</span>
+                Status: <span className="font-medium text-[#FAF7F7]">{decisionResult.plan_status}</span>
               </p>
               <p>
                 By: {decisionResult.approval.approver_name} ({decisionResult.approval.auth_mode})
@@ -331,19 +331,19 @@ export function ExecutionLifecycleBar({
           className={cn(
             "rounded-xl border p-3 text-[11px]",
             executeResult
-              ? "border-[#1769AA]/35 bg-white"
-              : "border-[#DCE4EE] bg-white/70 text-[#8290A3]",
+              ? "border-[#FF4571]/35 bg-[#1B1919]"
+              : "border-[#2D2929] bg-[#1B1919]/70 text-[#8A8384]",
           )}
         >
-          <p className="font-semibold text-[#172338]">Step 2: Execution</p>
+          <p className="font-semibold text-[#FAF7F7]">Step 2: Execution</p>
           {executeResult ? (
-            <div className="mt-1 space-y-1 text-[#52627A]">
+            <div className="mt-1 space-y-1 text-[#B2ACAD]">
               <p>
-                Status: <span className="font-medium text-[#172338]">{executeResult.plan_status}</span>{" "}
+                Status: <span className="font-medium text-[#FAF7F7]">{executeResult.plan_status}</span>{" "}
                 • {executeResult.executed_actions} ok, {executeResult.failed_actions} failed
               </p>
               {executeResult.updated_inventory.length > 0 && (
-                <p className="font-mono text-[10px] text-[#1769AA]">
+                <p className="font-mono text-[10px] text-[#FF4571]">
                   Updated {executeResult.updated_inventory.length} warehouse ATP record(s)
                 </p>
               )}
@@ -368,22 +368,22 @@ export function ExecutionLifecycleBar({
           className={cn(
             "rounded-xl border p-3 text-[11px]",
             verifyResult?.recovery_status === "VERIFIED"
-              ? "border-[#159B72]/40 bg-[#159B72]/5"
+              ? "border-[#61DF84]/40 bg-[#61DF84]/5"
               : verifyResult
-                ? "border-[#E45B6B]/40 bg-[#E45B6B]/5"
-                : "border-[#DCE4EE] bg-white/70 text-[#8290A3]",
+                ? "border-[#FF676F]/40 bg-[#FF676F]/5"
+                : "border-[#2D2929] bg-[#1B1919]/70 text-[#8A8384]",
           )}
         >
-          <p className="font-semibold text-[#172338]">Step 3: Closed-Loop Verification</p>
+          <p className="font-semibold text-[#FAF7F7]">Step 3: Closed-Loop Verification</p>
           {verifyResult ? (
-            <div className="mt-1 space-y-1 text-[#52627A]">
+            <div className="mt-1 space-y-1 text-[#B2ACAD]">
               <p className="flex items-center gap-1">
                 {verifyResult.recovery_status === "VERIFIED" ? (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#159B72]" aria-hidden="true" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#61DF84]" aria-hidden="true" />
                 ) : (
-                  <XCircle className="h-3.5 w-3.5 text-[#E45B6B]" aria-hidden="true" />
+                  <XCircle className="h-3.5 w-3.5 text-[#FF676F]" aria-hidden="true" />
                 )}
-                <span className="font-semibold text-[#172338]">
+                <span className="font-semibold text-[#FAF7F7]">
                   {verifyResult.recovery_status}
                 </span>
               </p>
@@ -410,33 +410,33 @@ export function ExecutionLifecycleBar({
           </DialogHeader>
 
           <div className="space-y-3 text-xs">
-            <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3 space-y-1">
+            <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3 space-y-1">
               <div className="flex justify-between">
-                <span className="text-[#52627A]">Strategy</span>
-                <span className="font-semibold text-[#172338]">{plan.objective}</span>
+                <span className="text-[#B2ACAD]">Strategy</span>
+                <span className="font-semibold text-[#FAF7F7]">{plan.objective}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#52627A]">Estimated Cost</span>
-                <span className="font-semibold tabular-nums text-[#172338]">
+                <span className="text-[#B2ACAD]">Estimated Cost</span>
+                <span className="font-semibold tabular-nums text-[#FAF7F7]">
                   {formatUsd(plan.estimated_cost_usd)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#52627A]">Approval Threshold</span>
-                <span className="tabular-nums text-[#52627A]">
+                <span className="text-[#B2ACAD]">Approval Threshold</span>
+                <span className="tabular-nums text-[#B2ACAD]">
                   {formatUsd(approvalThresholdUsd)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-[#52627A]">Orders Protected</span>
-                <span className="tabular-nums font-medium text-[#1769AA]">
+                <span className="text-[#B2ACAD]">Orders Protected</span>
+                <span className="tabular-nums font-medium text-[#FF4571]">
                   {plan.orders_protected_count} protected / {plan.orders_at_risk_count} at risk
                 </span>
               </div>
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="approver-name" className="text-[11px] font-medium text-[#52627A]">
+              <label htmlFor="approver-name" className="text-[11px] font-medium text-[#B2ACAD]">
                 Approver Name
               </label>
               <Input
@@ -447,7 +447,7 @@ export function ExecutionLifecycleBar({
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="approval-notes" className="text-[11px] font-medium text-[#52627A]">
+              <label htmlFor="approval-notes" className="text-[11px] font-medium text-[#B2ACAD]">
                 Decision Notes (Optional)
               </label>
               <Input
@@ -459,28 +459,28 @@ export function ExecutionLifecycleBar({
             </div>
 
             {needsOverride && (
-              <label className="flex items-start gap-2 rounded-lg border border-[#E9A23B]/45 bg-[#E9A23B]/10 p-2.5 text-[11px] cursor-pointer">
+              <label className="flex items-start gap-2 rounded-lg border border-[#FFC047]/45 bg-[#FFC047]/10 p-2.5 text-[11px] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={overrideConfirmed}
                   onChange={(e) => setOverrideConfirmed(e.target.checked)}
-                  className="mt-0.5 accent-[#1769AA]"
+                  className="mt-0.5 accent-[#FF4571]"
                 />
-                <span className="text-[#172338]">
+                <span className="text-[#FAF7F7]">
                   Confirm Manager Override (cost exceeds {formatUsd(approvalThresholdUsd)} or plan uses relaxed constraints)
                 </span>
               </label>
             )}
 
             {hasStaleInventory && (
-              <label className="flex items-start gap-2 rounded-lg border border-[#E45B6B]/40 bg-[#E45B6B]/10 p-2.5 text-[11px] cursor-pointer">
+              <label className="flex items-start gap-2 rounded-lg border border-[#FF676F]/40 bg-[#FF676F]/10 p-2.5 text-[11px] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={confirmStaleStock}
                   onChange={(e) => setConfirmStaleStock(e.target.checked)}
-                  className="mt-0.5 accent-[#1769AA]"
+                  className="mt-0.5 accent-[#FF4571]"
                 />
-                <span className="text-[#172338]">
+                <span className="text-[#FAF7F7]">
                   Confirm transfer using stale/unverified warehouse inventory (`confirm_stale_stock`)
                 </span>
               </label>
@@ -526,13 +526,13 @@ export function ExecutionLifecycleBar({
           </DialogHeader>
 
           <div className="space-y-3 text-xs">
-            <ul className="space-y-1.5 rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3 text-[11px]">
+            <ul className="space-y-1.5 rounded-xl border border-[#2D2929] bg-[#060606] p-3 text-[11px]">
               {plan.actions.map((a, idx) => (
                 <li key={idx} className="flex justify-between gap-2">
-                  <span className="font-mono text-[#172338]">
+                  <span className="font-mono text-[#FAF7F7]">
                     #{idx}: {a.action_type} ({a.source} → {a.dest})
                   </span>
-                  <span className="tabular-nums text-[#52627A]">
+                  <span className="tabular-nums text-[#B2ACAD]">
                     {formatQuantity(a.quantity)}
                   </span>
                 </li>
@@ -540,7 +540,7 @@ export function ExecutionLifecycleBar({
             </ul>
 
             <div className="space-y-1">
-              <label htmlFor="sim-fail-idx" className="text-[11px] font-medium text-[#52627A]">
+              <label htmlFor="sim-fail-idx" className="text-[11px] font-medium text-[#B2ACAD]">
                 Optional: Simulate Failure at Action Index (leave blank for normal run)
               </label>
               <Input
@@ -582,14 +582,14 @@ export function ExecutionLifecycleBar({
           </DialogHeader>
 
           <div className="space-y-3 text-xs">
-            <label className="flex items-start gap-2 rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3 text-[11px] cursor-pointer">
+            <label className="flex items-start gap-2 rounded-xl border border-[#2D2929] bg-[#060606] p-3 text-[11px] cursor-pointer">
               <input
                 type="checkbox"
                 checked={secondaryDisruption}
                 onChange={(e) => setSecondaryDisruption(e.target.checked)}
-                className="mt-0.5 accent-[#1769AA]"
+                className="mt-0.5 accent-[#FF4571]"
               />
-              <span className="text-[#172338]">
+              <span className="text-[#FAF7F7]">
                 Simulate secondary disruption during verification (triggers FAILED + replan_disruption_id)
               </span>
             </label>

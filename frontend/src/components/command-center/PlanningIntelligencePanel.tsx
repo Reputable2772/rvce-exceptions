@@ -41,7 +41,7 @@ export function PlanningIntelligencePanel() {
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#FF4571]">
               <TrendingUp className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
             <CardTitle>Proactive Planning &amp; Tracking Intelligence</CardTitle>
@@ -53,7 +53,7 @@ export function PlanningIntelligencePanel() {
         </div>
 
         <div className="flex items-center gap-1.5 text-xs">
-          <label htmlFor="planning-horizon-select" className="text-[11px] font-medium text-[#5F7390]">
+          <label htmlFor="planning-horizon-select" className="text-[11px] font-medium text-[#B2ACAD]">
             Horizon:
           </label>
           <select
@@ -61,7 +61,7 @@ export function PlanningIntelligencePanel() {
             aria-label="Planning horizon days"
             value={horizonDays}
             onChange={(e) => setHorizonDays(Number(e.target.value) as 14 | 28 | 56)}
-            className="h-8 rounded-lg border border-[#DCE6F2] bg-white px-2.5 text-xs font-medium text-[#102747]"
+            className="h-8 rounded-lg border border-[#2D2929] bg-[#1B1919] px-2.5 text-xs font-medium text-[#FAF7F7]"
           >
             <option value={14}>14 days</option>
             <option value={28}>28 days</option>
@@ -105,16 +105,16 @@ export function PlanningIntelligencePanel() {
                 onRetry={() => void tracking.refetch()}
               />
             ) : !tracking.data || tracking.data.shipments.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#8290A3]">No active shipments found.</p>
+              <p className="py-6 text-center text-xs text-[#8A8384]">No active shipments found.</p>
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {tracking.data.shipments.map((shp) => (
                   <div
                     key={shp.shipment_code}
-                    className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3 text-xs space-y-2"
+                    className="rounded-xl border border-[#2D2929] bg-[#060606] p-3 text-xs space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-[#172338]">
+                      <span className="font-mono font-bold text-[#FAF7F7]">
                         {shp.shipment_code} • {shp.po_number}
                       </span>
                       <StatusPill
@@ -128,34 +128,34 @@ export function PlanningIntelligencePanel() {
                         }
                       />
                     </div>
-                    <p className="text-[11px] text-[#52627A]">
+                    <p className="text-[11px] text-[#B2ACAD]">
                       {shp.supplier_name ?? shp.supplier_code ?? "Supplier"} → {shp.warehouse_code} ({formatQuantity(shp.quantity)})
                     </p>
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#5F7390]">
-                      <span>ETA: <strong className="font-mono text-[#102747]">{shp.expected_arrival}</strong></span>
+                    <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#B2ACAD]">
+                      <span>ETA: <strong className="font-mono text-[#FAF7F7]">{shp.expected_arrival}</strong></span>
                       {shp.delay_days > 0 && (
-                        <span className="font-semibold text-[#F2A23A]">+{shp.delay_days}d delay</span>
+                        <span className="font-semibold text-[#FFC047]">+{shp.delay_days}d delay</span>
                       )}
                       {shp.event_source === "SIMULATED" && (
-                        <span className="rounded bg-[#EAF2FB] px-1.5 py-0.5 font-medium text-[#0877D1]">
+                        <span className="rounded bg-[#232020] px-1.5 py-0.5 font-medium text-[#FF4571]">
                           Simulated Telemetry
                         </span>
                       )}
                     </div>
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[10px] text-[#8290A3]">
+                      <div className="flex justify-between text-[10px] text-[#8A8384]">
                         <span>{shp.carrier}</span>
                         <span className="tabular-nums">{shp.progress_pct}%</span>
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#DCE4EE]">
                         <div
-                          className="h-full rounded-full bg-[#1769AA]"
+                          className="h-full rounded-full bg-[#FF4571]"
                           style={{ width: `${Math.min(100, Math.max(0, shp.progress_pct))}%` }}
                         />
                       </div>
                     </div>
                     <div className="flex items-center justify-between pt-1">
-                      <span className="text-[10px] text-[#8290A3]">
+                      <span className="text-[10px] text-[#8A8384]">
                         {shp.telemetry_events_count} event{shp.telemetry_events_count === 1 ? "" : "s"}
                         {shp.last_event_at ? ` • ${formatTimestamp(shp.last_event_at)}` : ""}
                       </span>
@@ -163,7 +163,7 @@ export function PlanningIntelligencePanel() {
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-6 px-2 text-[11px] text-[#1769AA]"
+                        className="h-6 px-2 text-[11px] text-[#FF4571]"
                         onClick={() => setSelectedShipmentCode(shp.shipment_code)}
                       >
                         View Timeline
@@ -182,7 +182,7 @@ export function PlanningIntelligencePanel() {
                 aria-label="Forecast SKU"
                 value={forecastSku}
                 onChange={(e) => setForecastSku(e.target.value)}
-                className="h-8 rounded-lg border border-[#DCE4EE] bg-white px-2.5 text-xs text-[#172338]"
+                className="h-8 rounded-lg border border-[#2D2929] bg-[#1B1919] px-2.5 text-xs text-[#FAF7F7]"
               >
                 <option value="SKU-A4-WHT">SKU-A4-WHT</option>
                 <option value="SKU-LTR-GLS">SKU-LTR-GLS</option>
@@ -192,7 +192,7 @@ export function PlanningIntelligencePanel() {
                 aria-label="Forecast Warehouse"
                 value={forecastWarehouse}
                 onChange={(e) => setForecastWarehouse(e.target.value)}
-                className="h-8 rounded-lg border border-[#DCE4EE] bg-white px-2.5 text-xs text-[#172338]"
+                className="h-8 rounded-lg border border-[#2D2929] bg-[#1B1919] px-2.5 text-xs text-[#FAF7F7]"
               >
                 <option value="WH-SCR">WH-SCR (Scranton)</option>
                 <option value="WH-STM">WH-STM (Stamford)</option>
@@ -205,7 +205,7 @@ export function PlanningIntelligencePanel() {
                     tone="primary"
                     showDot={false}
                   />
-                  <span className="rounded-md border border-[#DCE6F2] bg-[#F8FBFF] px-2 py-1 text-[11px] font-medium text-[#102747] tabular-nums">
+                  <span className="rounded-md border border-[#2D2929] bg-[#232020] px-2 py-1 text-[11px] font-medium text-[#FAF7F7] tabular-nums">
                     {forecast.data.horizon_days}d Total:{" "}
                     <strong>{formatQuantity(forecast.data.summary.forecast_total_units)}</strong>
                   </span>
@@ -258,8 +258,8 @@ export function PlanningIntelligencePanel() {
                       type="monotone"
                       dataKey="predicted_units"
                       name="Predicted Demand (boxes)"
-                      stroke="#1769AA"
-                      fill="#1769AA"
+                      stroke="#FF4571"
+                      fill="#FF4571"
                       fillOpacity={0.2}
                     />
                   </AreaChart>
@@ -282,16 +282,16 @@ export function PlanningIntelligencePanel() {
                 onRetry={() => void shortages.refetch()}
               />
             ) : !shortages.data || shortages.data.predictions.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#8290A3]">No shortage predictions returned.</p>
+              <p className="py-6 text-center text-xs text-[#8A8384]">No shortage predictions returned.</p>
             ) : (
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                 {shortages.data.predictions.map((p) => (
                   <div
                     key={`${p.warehouse_code}-${p.sku}`}
-                    className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3 text-xs space-y-1.5"
+                    className="rounded-xl border border-[#2D2929] bg-[#060606] p-3 text-xs space-y-1.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-[#172338]">
+                      <span className="font-mono font-bold text-[#FAF7F7]">
                         {p.warehouse_code} • {p.sku}
                       </span>
                       <StatusPill
@@ -305,14 +305,14 @@ export function PlanningIntelligencePanel() {
                         }
                       />
                     </div>
-                    <p className="text-[11px] text-[#52627A] tabular-nums">
+                    <p className="text-[11px] text-[#B2ACAD] tabular-nums">
                       Projected shortage:{" "}
-                      <strong className="text-[#F05265]">
+                      <strong className="text-[#FF676F]">
                         {formatQuantity(p.projected_shortage_units)}
                       </strong>{" "}
                       • {p.days_of_supply.toFixed(1)} days of supply
                     </p>
-                    <p className="text-[10px] text-[#8290A3]">
+                    <p className="text-[10px] text-[#8A8384]">
                       {p.projected_stockout_date
                         ? `Stockout ETA: ${p.projected_stockout_date}`
                         : `No stockout within ${shortages.data.horizon_days}d horizon`}
@@ -337,15 +337,15 @@ export function PlanningIntelligencePanel() {
                 onRetry={() => void restock.refetch()}
               />
             ) : !restock.data || restock.data.recommendations.length === 0 ? (
-              <p className="py-6 text-center text-xs text-[#8290A3]">
+              <p className="py-6 text-center text-xs text-[#8A8384]">
                 No restock recommendations required for current stock levels.
               </p>
             ) : (
               <>
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0FA879]/30 bg-[#0FA879]/8 px-3.5 py-2.5 text-xs text-[#102747]">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#61DF84]/30 bg-[#61DF84]/8 px-3.5 py-2.5 text-xs text-[#FAF7F7]">
                   <div className="flex flex-wrap items-center gap-3">
                     <span className="inline-flex items-center gap-1.5">
-                      <Leaf className="h-4 w-4 text-[#0FA879]" aria-hidden="true" />
+                      <Leaf className="h-4 w-4 text-[#61DF84]" aria-hidden="true" />
                       <span>
                         SDG 12 Estimated Waste Avoided:{" "}
                         <strong>{formatQuantity(restock.data.summary.estimated_waste_avoided_units)}</strong>
@@ -358,12 +358,12 @@ export function PlanningIntelligencePanel() {
                     </span>
                     <span>•</span>
                     <span className="inline-flex items-center gap-1">
-                      <ShieldCheck className="h-3.5 w-3.5 text-[#0877D1]" aria-hidden="true" />
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#FF4571]" aria-hidden="true" />
                       SDG 9 Recovery Resilience:{" "}
                       <strong>{restock.data.recommendations.length} Advisory Plan(s)</strong>
                     </span>
                   </div>
-                  <span className="text-[10px] font-medium text-[#5F7390]">
+                  <span className="text-[10px] font-medium text-[#B2ACAD]">
                     Advisory estimates only (not measured telemetry) • {restock.data.horizon_days}d horizon
                   </span>
                 </div>
@@ -372,23 +372,23 @@ export function PlanningIntelligencePanel() {
                   {restock.data.recommendations.map((rec) => (
                     <div
                       key={rec.id}
-                      className="rounded-xl border border-[#DCE6F2] bg-[#F8FBFF] p-3.5 text-xs space-y-2"
+                      className="rounded-xl border border-[#2D2929] bg-[#232020] p-3.5 text-xs space-y-2"
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="font-mono font-bold text-[#102747]">{rec.sku}</span>
-                            <span className="text-[#5F7390]">•</span>
-                            <span className="font-mono font-semibold text-[#0877D1]">
+                            <span className="font-mono font-bold text-[#FAF7F7]">{rec.sku}</span>
+                            <span className="text-[#B2ACAD]">•</span>
+                            <span className="font-mono font-semibold text-[#FF4571]">
                               {rec.warehouse_code}
                             </span>
                             {rec.warehouse_name && (
-                              <span className="text-[11px] text-[#5F7390]">
+                              <span className="text-[11px] text-[#B2ACAD]">
                                 ({rec.warehouse_name})
                               </span>
                             )}
                           </div>
-                          <p className="mt-0.5 text-[11px] font-semibold text-[#5F7390]">
+                          <p className="mt-0.5 text-[11px] font-semibold text-[#B2ACAD]">
                             {rec.strategy.replace(/_/g, " ")}
                             {rec.source_warehouse_code
                               ? ` • From ${rec.source_warehouse_code}`
@@ -408,23 +408,23 @@ export function PlanningIntelligencePanel() {
                         />
                       </div>
 
-                      <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-[#DCE6F2] bg-white px-3 py-2">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-[#2D2929] bg-[#1B1919] px-3 py-2">
                         <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5F7390]">
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
                             Recommended Quantity
                           </p>
-                          <p className="text-base font-bold tabular-nums text-[#0877D1]">
+                          <p className="text-base font-bold tabular-nums text-[#FF4571]">
                             {typeof rec.recommended_order_qty === "number"
                               ? formatQuantity(rec.recommended_order_qty)
                               : "Unavailable"}
                           </p>
                         </div>
-                        <div className="text-right text-[10px] text-[#5F7390]">
+                        <div className="text-right text-[10px] text-[#B2ACAD]">
                           <p className="font-mono">{restock.data.horizon_days}d horizon</p>
                           {typeof rec.projected_shortage_units === "number" && (
                             <p>
                               Shortage covered:{" "}
-                              <strong className="text-[#0FA879]">
+                              <strong className="text-[#61DF84]">
                                 {formatQuantity(rec.projected_shortage_units)}
                               </strong>
                             </p>
@@ -435,7 +435,7 @@ export function PlanningIntelligencePanel() {
                         </div>
                       </div>
 
-                      <p className="text-[11px] leading-relaxed text-[#5F7390]">
+                      <p className="text-[11px] leading-relaxed text-[#B2ACAD]">
                         {rec.rationale || "No rationale provided."}
                       </p>
                     </div>

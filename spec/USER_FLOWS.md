@@ -1,14 +1,18 @@
 # User Flows & Screen Map
 
-> **Scope Note (12h Hackathon Build):** The **Backend / Engine Track** (`backend/`) is the immediate implementation target, delivering the complete end-to-end Node.js/TypeScript API, OpenAPI 3.1 spec, MQTT simulator, and 1-command CLI demo runner. The **Frontend Track** (`frontend/`) is intentionally deferred so its UI tasks can be split later; all views and API interactions below are locked so any React client plugs directly into `spec/CONTRACTS.md`.
+> **Scope Note:** The **Backend / Engine Track** (`backend/`) delivers the Node.js/TypeScript API, OpenAPI 3.1 spec, MQTT simulator, and 1-command CLI demo runner. The **Frontend Track** (`frontend/`) implements the 6-route **Onyx — Resilience** React UI directly against `spec/CONTRACTS.md`.
 
-## 1. Screen Map (API-Backed Views for Future Frontend Split + Current CLI/Swagger)
+## 1. Screen Map (API-Backed Onyx Frontend Views + CLI/Swagger)
 
 | Route / View | Track / Status | Purpose | Primary Actions |
 | --- | --- | --- | --- |
-| `/docs` (Swagger UI) & `scripts/demoRunner.ts` | **Active (12h Backend)** | Execute & verify the full email/PDF/MQTT → confirmation → HiGHS MILP → approval → execution → verification pipeline | Trigger seeded/custom disruption, confirm ambiguous extractions, inspect blast radius, run What-If simulation, approve, execute & verify |
-| `/` (Recovery Command Center) | **Frontend Track** | Single-screen operational cockpit for disruption triage, shipment visibility, proactive planning, and solver comparison | Paste email / upload PDF / toggle MQTT event, confirm uncertain fields, inspect Blast-Radius Map, slide What-If delay (`2–14d`), compare `0–3` plans & *"Why This Plan?"*, approve/execute/verify, view **Shipments** (origin/destination, expected vs. revised ETA, delay alerts, simulated timeline, last update), **Demand Forecast**, **Shortage Risk**, and **Complete Restocking Recommendations** (SKU, warehouse, boxes, supplier/source, cost, expected shortage reduction, rationale, horizon) |
-| `/audit` (Audit, Efficiency, Reliability & SDG) | **Frontend Track** | Execution governance, distributor efficiency, observed supplier reliability, explicit SDG alignment, and baseline comparison | Inspect **Distributor Efficiency Intelligence** (`GET /api/v1/analytics/distributor-efficiency`), **Observed Supplier Reliability & Trends** (`GET /api/v1/analytics/supplier-reliability`), **Explicit SDG 9/12/13 Alignment** (`GET /api/v1/analytics/sdg-alignment` separating Measured Outcomes vs. Estimates), `AuditLog` timeline, inventory freshness, and Manual vs. MILP deltas |
+| `/docs` (Swagger UI) & `scripts/demoRunner.ts` | **Active (Backend)** | Execute & verify the full email/PDF/MQTT → confirmation → HiGHS MILP → approval → execution → verification pipeline | Trigger seeded/custom disruption, confirm ambiguous extractions, inspect blast radius, run What-If simulation, approve, execute & verify |
+| `/` (Command Center) | **Active (Frontend)** | Executive operational overview | Inspect active disruption banner, Physical/Reserved/ATP/Disruption KPIs, customer order SLA exposure, and jump to operational workspaces |
+| `/incidents` (Incident Workspace) | **Active (Frontend)** | End-to-end disruption recovery cockpit | Paste email / upload PDF / select preset, confirm uncertain fields, trace Blast-Radius Graph, slide What-If delay (`2–14d`), compare `0–3` plans & *"Why This Plan?"*, approve/execute/verify, inspect Mission Timeline |
+| `/shipments` (Shipment Tracking) | **Active (Frontend)** | Live shipment & MQTT telemetry visibility | Inspect OpenStreetMap network overlay, simulated MQTT event stream, and chronological shipment timeline drawer |
+| `/inventory` (Inventory & Forecasting) | **Active (Frontend)** | Warehouse ATP & proactive planning | Review Physical/Reserved/ATP/Shortfall KPIs, inventory freshness, **Demand Forecast**, **Shortage Risk**, and **Restocking Recommendations** |
+| `/suppliers` (Supplier Intelligence) | **Active (Frontend)** | Supplier reliability & expedite terms | Inspect observed supplier reliability scores, expedite lead times/surcharges, and active disruption exposure |
+| `/audit` (Audit & Sustainability) | **Active (Frontend)** | Execution governance, distributor efficiency, SDG estimates & baseline | Inspect **Manual vs. MILP Baseline**, **SDG 9/12/13 Impact Breakdown** (Measured vs. Estimates), **Distributor Efficiency**, Warehouse/Supplier charts, and append-only `AuditLog` timeline |
 
 ## 2. Hero User Flow (End-to-End: Email/PDF/MQTT to Verified Recovery)
 - **Persona:** Michael Scott / Operations Manager at **Dunder Mifflin Paper Distribution** (`DEMO_MODE=true` zero-login persona; explicitly disabled when `DEMO_MODE=false`).

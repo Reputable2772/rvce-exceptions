@@ -1,20 +1,15 @@
 import {
-  Activity,
-  Compass,
-  FileBarChart2,
-  GitBranch,
-  KeyRound,
-  MapPin,
-  Network,
-  RefreshCw,
+  Boxes,
+  Factory,
+  FileCheck2,
+  LayoutDashboard,
   RotateCcw,
   Search,
-  ShoppingCart,
-  SlidersHorizontal,
-  Sparkles,
+  ShieldAlert,
+  Truck,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
@@ -22,31 +17,24 @@ import { cn } from "@/lib/utils";
 export interface CommandPaletteAction {
   id: string;
   label: string;
-  category: "Navigation" | "Sections" | "Operations";
+  category: "Navigation" | "Operations";
   keywords: string;
-  icon: typeof Network;
+  icon: typeof LayoutDashboard;
   run: () => void;
 }
 
 interface CommandPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  demoMode?: boolean;
-  onRefresh: () => void;
-  onOpenTokenModal: () => void;
-  onOpenResetModal: () => void;
+  onOpenResetConfirm: () => void;
 }
 
 export function CommandPalette({
   open,
   onOpenChange,
-  demoMode,
-  onRefresh,
-  onOpenTokenModal,
-  onOpenResetModal,
+  onOpenResetConfirm,
 }: CommandPaletteProps) {
   const navigate = useNavigate();
-  const location = useLocation();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -68,136 +56,81 @@ export function CommandPalette({
     }
   }, [open]);
 
-  const jumpToSection = (sectionId: string) => {
-    if (location.pathname !== "/") {
-      navigate("/");
-      window.setTimeout(() => {
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 150);
-    } else {
-      document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  };
-
-  const actions = useMemo<CommandPaletteAction[]>(() => {
-    const base: CommandPaletteAction[] = [
+  const actions = useMemo<CommandPaletteAction[]>(
+    () => [
       {
         id: "nav-home",
-        label: "Go to Recovery Command Center (/)",
+        label: "Command Center (/)",
         category: "Navigation",
         keywords: "home command center dashboard overview",
-        icon: Network,
+        icon: LayoutDashboard,
         run: () => navigate("/"),
       },
       {
-        id: "nav-audit",
-        label: "Go to Audit, Reliability & Baseline (/audit)",
+        id: "nav-incidents",
+        label: "Incident Workspace (/incidents)",
         category: "Navigation",
-        keywords: "audit analytics reliability baseline timeline",
-        icon: FileBarChart2,
+        keywords: "incident workspace intake confirmation recovery plan what-if approval",
+        icon: ShieldAlert,
+        run: () => navigate("/incidents"),
+      },
+      {
+        id: "nav-shipments",
+        label: "Shipment Tracking (/shipments)",
+        category: "Navigation",
+        keywords: "shipments mqtt telemetry map tracking",
+        icon: Truck,
+        run: () => navigate("/shipments"),
+      },
+      {
+        id: "nav-inventory",
+        label: "Inventory & Forecasting (/inventory)",
+        category: "Navigation",
+        keywords: "inventory atp forecast shortage restock",
+        icon: Boxes,
+        run: () => navigate("/inventory"),
+      },
+      {
+        id: "nav-suppliers",
+        label: "Supplier Intelligence (/suppliers)",
+        category: "Navigation",
+        keywords: "suppliers reliability expedite score",
+        icon: Factory,
+        run: () => navigate("/suppliers"),
+      },
+      {
+        id: "nav-audit",
+        label: "Audit & Sustainability (/audit)",
+        category: "Navigation",
+        keywords: "audit sustainability sdg distributor efficiency timeline",
+        icon: FileCheck2,
         run: () => navigate("/audit"),
       },
       {
-        id: "sec-intake",
-        label: "Jump to Disruption Intake (Email / PDF / Presets)",
-        category: "Sections",
-        keywords: "ingest email pdf disruption confirm",
-        icon: Sparkles,
-        run: () => jumpToSection("section-incident-intake"),
-      },
-      {
-        id: "sec-graph",
-        label: "Jump to Interactive Blast-Radius Graph",
-        category: "Sections",
-        keywords: "graph trace nodes edges dependency",
-        icon: GitBranch,
-        run: () => jumpToSection("section-blast-radius"),
-      },
-      {
-        id: "sec-customers",
-        label: "Jump to Customer Impact Spotlight",
-        category: "Sections",
-        keywords: "customer orders risk protected ord",
-        icon: ShoppingCart,
-        run: () => jumpToSection("section-customer-spotlight"),
-      },
-      {
-        id: "sec-map",
-        label: "Jump to OpenStreetMap Supply Network Map",
-        category: "Sections",
-        keywords: "map geo openstreetmap suppliers warehouses",
-        icon: MapPin,
-        run: () => jumpToSection("section-network-map"),
-      },
-      {
-        id: "sec-whatif",
-        label: "Jump to What-If Delay Simulator",
-        category: "Sections",
-        keywords: "simulate what-if delay slider sensitivity",
-        icon: SlidersHorizontal,
-        run: () => jumpToSection("section-what-if"),
-      },
-      {
-        id: "sec-plans",
-        label: "Jump to Recovery Decision Arena & Scatter Plot",
-        category: "Sections",
-        keywords: "plans milp cheapest fastest approve execute verify scatter",
-        icon: Compass,
-        run: () => jumpToSection("section-recovery-arena"),
-      },
-      {
-        id: "sec-timeline",
-        label: "Jump to Recovery Mission Timeline",
-        category: "Sections",
-        keywords: "timeline stages lifecycle verification",
-        icon: Activity,
-        run: () => jumpToSection("section-mission-timeline"),
-      },
-      {
-        id: "op-refresh",
-        label: "Refresh Backend Health & Operational State",
-        category: "Operations",
-        keywords: "refresh reload health overview",
-        icon: RefreshCw,
-        run: onRefresh,
-      },
-    ];
-
-    if (demoMode) {
-      base.push({
         id: "op-reset",
-        label: "Reset Seeded Dunder Mifflin Demo State",
+        label: "Reset Demo Scenario",
         category: "Operations",
-        keywords: "reset demo seed restore",
+        keywords: "reset demo seed dunder mifflin",
         icon: RotateCcw,
-        run: onOpenResetModal,
-      });
-    } else {
-      base.push({
-        id: "op-token",
-        label: "Configure X-Demo-Token Session Key",
-        category: "Operations",
-        keywords: "token auth key settings",
-        icon: KeyRound,
-        run: onOpenTokenModal,
-      });
-    }
-
-    return base;
-  }, [demoMode, location.pathname, navigate, onOpenResetModal, onOpenTokenModal, onRefresh]);
+        run: onOpenResetConfirm,
+      },
+    ],
+    [navigate, onOpenResetConfirm],
+  );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return actions;
     return actions.filter(
-      (a) =>
-        a.label.toLowerCase().includes(q) ||
-        a.category.toLowerCase().includes(q) ||
-        a.keywords.toLowerCase().includes(q),
+      (a) => a.label.toLowerCase().includes(q) || a.keywords.toLowerCase().includes(q),
     );
   }, [actions, query]);
 
-  const executeItem = (action: CommandPaletteAction | undefined) => {
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query]);
+
+  const execute = (action: CommandPaletteAction | undefined) => {
     if (!action) return;
     onOpenChange(false);
     action.run();
@@ -206,50 +139,38 @@ export function CommandPalette({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg p-0 overflow-hidden">
-        <div className="sr-only">
-          <DialogTitle>Command Palette</DialogTitle>
-          <DialogDescription>
-            Quickly navigate routes, jump to operational sections, or run Control Tower actions.
-          </DialogDescription>
-        </div>
-
-        <div className="flex items-center gap-2 border-b border-[#DCE6F2] px-4 py-3">
-          <Search className="h-4 w-4 text-[#0877D1] shrink-0" aria-hidden="true" />
+        <DialogTitle className="sr-only">Quick Command Palette</DialogTitle>
+        <DialogDescription className="sr-only">
+          Jump to any Resilience view or trigger operational actions.
+        </DialogDescription>
+        <div className="flex items-center gap-2.5 border-b border-[#2D2929] px-4 py-3">
+          <Search className="h-4 w-4 text-[#B2ACAD]" aria-hidden="true" />
           <Input
-            autoFocus
             aria-label="Command palette search"
-            placeholder="Type a command, section, or route..."
             value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setActiveIndex(0);
-            }}
+            onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") {
                 e.preventDefault();
-                setActiveIndex((i) => (filtered.length ? (i + 1) % filtered.length : 0));
+                setActiveIndex((prev) => (prev + 1) % Math.max(1, filtered.length));
               } else if (e.key === "ArrowUp") {
                 e.preventDefault();
-                setActiveIndex((i) =>
-                  filtered.length ? (i - 1 + filtered.length) % filtered.length : 0,
+                setActiveIndex(
+                  (prev) => (prev - 1 + Math.max(1, filtered.length)) % Math.max(1, filtered.length),
                 );
               } else if (e.key === "Enter") {
                 e.preventDefault();
-                executeItem(filtered[activeIndex]);
+                execute(filtered[activeIndex]);
               }
             }}
-            className="border-0 bg-transparent px-0 shadow-none focus-visible:outline-none"
+            placeholder="Jump to workspace, tracking, inventory, or audit..."
+            className="border-0 bg-transparent px-0 focus-visible:ring-0"
+            autoFocus
           />
-          <kbd className="rounded border border-[#DCE6F2] bg-[#F8FBFF] px-1.5 py-0.5 font-mono text-[10px] text-[#5F7390]">
-            ESC
-          </kbd>
         </div>
-
-        <div className="max-h-80 overflow-y-auto p-2" role="listbox" aria-label="Command options">
+        <div className="max-h-72 overflow-y-auto p-2 space-y-1">
           {filtered.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#8798AD]">
-              No matching commands found.
-            </p>
+            <p className="py-6 text-center text-xs text-[#B2ACAD]">No matching commands.</p>
           ) : (
             filtered.map((item, idx) => {
               const Icon = item.icon;
@@ -258,39 +179,25 @@ export function CommandPalette({
                 <button
                   key={item.id}
                   type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  onMouseEnter={() => setActiveIndex(idx)}
-                  onClick={() => executeItem(item)}
+                  onClick={() => execute(item)}
                   className={cn(
-                    "flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-xs transition-colors cursor-pointer",
+                    "flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-xs transition-colors cursor-pointer",
                     isSelected
-                      ? "bg-[#E4F1FF] text-[#0877D1] font-semibold"
-                      : "text-[#102747] hover:bg-[#F8FBFF]",
+                      ? "bg-[#461921] text-[#FAF7F7] border border-[#FF4571]/60"
+                      : "text-[#B2ACAD] hover:bg-[#232020] hover:text-[#FAF7F7] border border-transparent",
                   )}
                 >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <Icon
-                      className={cn(
-                        "h-3.5 w-3.5 shrink-0",
-                        isSelected ? "text-[#0877D1]" : "text-[#5F7390]",
-                      )}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate">{item.label}</span>
+                  <span className="flex items-center gap-2.5 font-medium">
+                    <Icon className="h-4 w-4 text-[#FF4571]" aria-hidden="true" />
+                    {item.label}
                   </span>
-                  <span className="shrink-0 rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-medium text-[#5F7390] border border-[#DCE6F2]/70">
+                  <span className="text-[10px] uppercase tracking-wider text-[#8A8384]">
                     {item.category}
                   </span>
                 </button>
               );
             })
           )}
-        </div>
-
-        <div className="flex items-center justify-between border-t border-[#DCE6F2] bg-[#F8FBFF] px-4 py-2 text-[10px] text-[#5F7390]">
-          <span>↑↓ Navigate • ↵ Execute</span>
-          <span>Ctrl+K / ⌘K</span>
         </div>
       </DialogContent>
     </Dialog>

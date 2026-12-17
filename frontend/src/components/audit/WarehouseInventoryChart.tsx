@@ -57,7 +57,7 @@ export function WarehouseInventoryChart({
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#FF4571]">
             <Warehouse className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
           <div>
@@ -86,7 +86,7 @@ export function WarehouseInventoryChart({
             onRetry={onRetry}
           />
         ) : !warehouses || warehouses.length === 0 ? (
-          <div className="py-12 text-center text-xs text-[#8290A3]">
+          <div className="py-12 text-center text-xs text-[#8A8384]">
             No warehouse inventory records returned.
           </div>
         ) : (
@@ -107,9 +107,9 @@ export function WarehouseInventoryChart({
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px" }} />
-                  <Bar dataKey="ATP" name="Available to Promise (boxes)" stackId="a" fill="#1769AA" />
-                  <Bar dataKey="Reserved" name="Reserved (boxes)" stackId="a" fill="#E45B6B" />
-                  <Bar dataKey="SafetyBuffer" name="Safety Buffer (boxes)" stackId="a" fill="#E9A23B" />
+                  <Bar dataKey="ATP" name="Available to Promise (boxes)" stackId="a" fill="#FF4571" />
+                  <Bar dataKey="Reserved" name="Reserved (boxes)" stackId="a" fill="#FF676F" />
+                  <Bar dataKey="SafetyBuffer" name="Safety Buffer (boxes)" stackId="a" fill="#FFC047" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -120,21 +120,21 @@ export function WarehouseInventoryChart({
                 return (
                   <div
                     key={`${w.warehouse_code}-${w.sku ?? "all"}`}
-                    className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-2.5 space-y-1"
+                    className="rounded-xl border border-[#2D2929] bg-[#060606] p-2.5 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-semibold text-[#172338]">
+                      <span className="font-mono font-semibold text-[#FAF7F7]">
                         {w.warehouse_code}
                       </span>
                       <StatusPill label={health.label} tone={health.tone} />
                     </div>
-                    <p className="text-[#52627A] tabular-nums">
+                    <p className="text-[#B2ACAD] tabular-nums">
                       Physical: {formatQuantity(w.physical)} • ATP:{" "}
-                      <strong className="text-[#1769AA]">
+                      <strong className="text-[#FF4571]">
                         {formatQuantity(w.available_to_promise)}
                       </strong>
                     </p>
-                    <p className="font-mono text-[10px] text-[#8290A3]">
+                    <p className="font-mono text-[10px] text-[#8A8384]">
                       {w.stock_source} • {formatTimestamp(w.last_verified_at)}
                     </p>
                   </div>
