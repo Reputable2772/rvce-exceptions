@@ -1,0 +1,16 @@
+# Node.js
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local SQLite & env
+*.db
+*.sqlite
+*.sqlite3
+.env
+
+# OS / Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

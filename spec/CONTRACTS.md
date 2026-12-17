@@ -1,0 +1,413 @@
+# Shared Contracts & Mock Fixtures
+
+> **Contract-Lock Rule:** Never silently alter any route, payload field, status code, or schema below. Update this file + Zod schemas (`backend/src/schemas/`) first and notify the team (including the future Frontend split) before implementing changes.
+
+## 1. Executable Schema Location
+- **Shared API Schemas:** `backend/src/schemas/` (Zod schemas; Fastify + `fastify-type-provider-zod` + `@fastify/swagger` exposes live OpenAPI 3.1 at `/openapi.json` and Swagger UI at `/docs`).
+- **Database Schema:** `backend/src/db/` (PostgreSQL-compatible SQLite via `node:sqlite` locally, swappable to `pg` via `DATABASE_URL`).
+- **Seed Fixtures:** `backend/src/db/seed.ts` (idempotent Dunder Mifflin dataset shared by unit tests, `/docs`, and `scripts/demoRunner.ts`).
+
+### Unified Error Response (`4xx` / `5xx`)
+All API errors return this envelope:
+```json
+{
+  "error": {
+    "code": "SOLVER_INFEASIBLE",
+    "message": "No strict recovery plan satisfies budget_cap=$1,000.00 with full deadline compliance.",
+    "details": {
+      "disruption_id": "dis_01JFX9K2M4",
+      "budget_cap_usd": 1000.0,
+      "blocking_constraints": ["min_transfer_plus_expedite_cost=1855.00 > budget_cap=1000.00"]
+    }
+  }
+}
+```
+Standard error `code` enum: `VALIDATION_ERROR`, `NOT_FOUND`, `EXTRACTION_FAILED`, `CONFIRMATION_REQUIRED`, `STALE_INVENTORY_CONFIRMATION_REQUIRED`, `STALE_PLAN`, `DUPLICATE_IDEMPOTENCY_KEY`, `SOLVER_INFEASIBLE`, `APPROVAL_OVERRIDE_REQUIRED`, `INVALID_STATE_TRANSITION`, `MALFORMED_EVENT`, `UNAUTHORIZED_NON_DEMO`, `INTERNAL_ERROR`.
+
+---
+
+## 2. API / Event Contracts
+
+### `GET /api/v1/health`
+- **Owner:** `backend-infra` | **Consumer:** Monitoring, CLI Demo Runner, Future Frontend
+- **Response (`200`):**
+```json
+{
+  "status": "ok",
+  "demo_mode": true,
+  "components": {
+    "database": "up",
+    "milp_solver": "up",
+    "llm_provider": "gemini-2.5-flash",
+    "mqtt_simulator": "ready"
+  }
+}
+```
+*(Never exposes `GEMINI_API_KEY`, `DATABASE_URL`, or secrets.)*
+
+### `POST /api/v1/disruptions/ingest`
+- **Owner:** `backend-infra` + `ai-solver` | **Consumer:** Swagger `/docs`, CLI Demo Runner, Future Frontend `/`
+- **Request (`application/json` or `multipart/form-data` with optional `file` `.pdf`):**
+```json
+{
+  "source_type": "EMAIL",
+  "raw_text": "From: dispatch@hammermill-millworks.com\nSubject: URGENT Delay Notice - PO-2026-104\nHi Dunder Mifflin Scranton team,\nDue to rail freight congestion in Erie, Purchase Order PO-2026-104 for 1,000 boxes of SKU-A4-WHT (8.5x11 Copy Paper) originally scheduled for 2026-12-20 will now arrive on 2026-12-25 (5 days late).",
+  "preset_key": null
+}
+```
+*(When `preset_key: "dunder_mifflin_5d"` is passed, backend loads the canonical seeded email fixture. Passing `preset_key: "dunder_mifflin_ambiguous"` loads an ambiguous message lacking PO/quantity to exercise the confirmation gate.)*
+- **Response (`201`):**
+```json
+{
+  "disruption": {
+    "id": "dis_01JFX9K2M4",
+    "source_type": "EMAIL",
+    "extraction_mode": "LLM",
+    "raw_payload": "From: dispatch@hammermill-millworks.com...",
+    "supplier_id": "SUP-01",
+    "supplier_name": "Hammermill Millworks",
+    "po_number": "PO-2026-104",
+    "sku": "SKU-A4-WHT",
+    "warehouse_code": "WH-SCR",
+    "affected_qty": 1000,
+    "original_delivery": "2026-12-20",
+    "revised_delivery": "2026-12-25",
+    "delay_days": 5,
+    "reason": "Rail freight congestion in Erie",
+    "requires_confirmation": false,
+    "field_confidences": {
+      "supplier_id": 0.99,
+      "po_number": 0.99,
+      "sku": 0.98,
+      "affected_qty": 0.97,
+      "original_delivery": 0.96,
+      "revised_delivery": 0.96
+    },
+    "validation_errors": [],
+    "status": "ANALYZED"
+  },
+  "impact_summary": {
+    "warehouse_code": "WH-SCR",
+    "physical_stock": 300,
+    "reserved_stock": 200,
+    "safety_buffer_qty": 0,
+    "available_to_promise": 100,
+    "last_verified_at": "2026-12-17T12:00:00Z",
+    "stock_source": "ERP_SYNC",
+    "is_stale": false,
+    "total_demand_before_revised_eta": 900,
+    "net_shortfall_boxes": 800,
+    "affected_orders_count": 3,
+    "safe_orders_count": 1
+  },
+  "affected_orders": [
+    {"order_number": "ORD-8801", "customer_name": "Lackawanna County Schools", "sku": "SKU-A4-WHT", "quantity": 350, "delivery_deadline": "2026-12-22", "priority": "CRITICAL", "risk_status": "AT_RISK", "shortfall_boxes": 250},
+    {"order_number": "ORD-8802", "customer_name": "Prince Family Printing", "sku": "SKU-A4-WHT", "quantity": 300, "delivery_deadline": "2026-12-23", "priority": "HIGH", "risk_status": "AT_RISK", "shortfall_boxes": 300},
+    {"order_number": "ORD-8803", "customer_name": "Apex Legal Partners", "sku": "SKU-A4-WHT", "quantity": 250, "delivery_deadline": "2026-12-24", "priority": "HIGH", "risk_status": "AT_RISK", "shortfall_boxes": 250},
+    {"order_number": "ORD-8804", "customer_name": "Dunmore Municipal Office", "sku": "SKU-A4-WHT", "quantity": 200, "delivery_deadline": "2026-12-27", "priority": "MEDIUM", "risk_status": "SAFE", "shortfall_boxes": 0}
+  ],
+  "blast_radius": {
+    "nodes": [
+      {"id": "SUP-01", "type": "SUPPLIER", "label": "Hammermill Millworks", "status": "DISRUPTED"},
+      {"id": "PO-2026-104", "type": "PURCHASE_ORDER", "label": "PO-2026-104 (1,000 boxes)", "status": "DELAYED"},
+      {"id": "SKU-A4-WHT", "type": "PRODUCT", "label": "8.5x11 Copy Paper", "status": "AT_RISK"},
+      {"id": "WH-SCR", "type": "WAREHOUSE", "label": "Scranton Hub (ATP: 100)", "status": "SHORTAGE"},
+      {"id": "ORD-8801", "type": "CUSTOMER_ORDER", "label": "Lackawanna County Schools (350)", "status": "AT_RISK"},
+      {"id": "ORD-8802", "type": "CUSTOMER_ORDER", "label": "Prince Family Printing (300)", "status": "AT_RISK"},
+      {"id": "ORD-8803", "type": "CUSTOMER_ORDER", "label": "Apex Legal Partners (250)", "status": "AT_RISK"},
+      {"id": "ORD-8804", "type": "CUSTOMER_ORDER", "label": "Dunmore Municipal Office (200)", "status": "SAFE"}
+    ],
+    "edges": [
+      {"source": "SUP-01", "target": "PO-2026-104", "label": "+5d delay"},
+      {"source": "PO-2026-104", "target": "SKU-A4-WHT", "label": "1,000 boxes"},
+      {"source": "SKU-A4-WHT", "target": "WH-SCR", "label": "Shortfall: 800"},
+      {"source": "WH-SCR", "target": "ORD-8801", "label": "Due Dec 22 (CRITICAL)"},
+      {"source": "WH-SCR", "target": "ORD-8802", "label": "Due Dec 23 (HIGH)"},
+      {"source": "WH-SCR", "target": "ORD-8803", "label": "Due Dec 24 (HIGH)"},
+      {"source": "WH-SCR", "target": "ORD-8804", "label": "Due Dec 27 (MEDIUM)"}
+    ]
+  }
+}
+```
+*(If any critical field has confidence `< 0.80` or fails DB lookup, `status` is `"NEEDS_CONFIRMATION"`, `requires_confirmation` is `true`, `impact_summary`/`blast_radius` are `null`, and planning is blocked until confirmed.)*
+
+### `POST /api/v1/disruptions/{disruption_id}/confirm`
+- **Owner:** `backend-infra` | **Consumer:** Confirmation Gate UI, CLI Demo Runner
+- **Request:**
+```json
+{
+  "supplier_id": "SUP-01",
+  "po_number": "PO-2026-104",
+  "sku": "SKU-A4-WHT",
+  "affected_qty": 1000,
+  "original_delivery": "2026-12-20",
+  "revised_delivery": "2026-12-25",
+  "confirmed_by": "Michael Scott"
+}
+```
+- **Response (`200`):** Validates fields against DB, sets `status: "ANALYZED"`, and returns full `disruption` + `impact_summary` + `affected_orders` + `blast_radius`.
+
+### `GET /api/v1/disruptions/{disruption_id}/blast-radius`
+- **Owner:** `backend-infra` | **Consumer:** Future Frontend React Flow Canvas, CLI Demo Runner
+- **Response (`200`):** Returns `impact_summary`, `affected_orders`, `blast_radius` (`nodes`, `edges`), plus `network_inventory` array (`warehouse_code`, `physical`, `reserved`, `safety_buffer_qty`, `available_to_promise`, `last_verified_at`, `stock_source`, `is_stale`) across `WH-SCR`, `WH-STM`, `WH-NSH`.
+
+### `POST /api/v1/disruptions/{disruption_id}/plans/generate`
+- **Owner:** `ai-solver` + `backend-infra` | **Consumer:** CLI Demo Runner, Future Frontend `/`
+- **Request (`application/json`, optional):**
+```json
+{
+  "budget_cap_usd": null,
+  "allow_relaxed": false,
+  "include_baseline_comparison": true
+}
+```
+- **Response (`200`):**
+```json
+{
+  "disruption_id": "dis_01JFX9K2M4",
+  "delay_days": 5,
+  "snapshot_hash": "sha256:9b7c4d21e8...",
+  "feasible_count": 3,
+  "blocking_constraints": [],
+  "approval_threshold_usd": 2500.0,
+  "plans": [
+    {
+      "id": "pln_cheap_01",
+      "objective": "CHEAPEST",
+      "estimated_cost_usd": 1855.0,
+      "completion_hours": 28,
+      "orders_protected_count": 3,
+      "orders_at_risk_count": 1,
+      "protected_order_numbers": ["ORD-8801", "ORD-8802", "ORD-8804"],
+      "at_risk_order_numbers": ["ORD-8803"],
+      "constraint_status": "VALIDATED",
+      "is_relaxed": false,
+      "relaxed_constraints": [],
+      "requires_manager_override": false,
+      "status": "PROPOSED",
+      "actions": [
+        {"action_type": "WAREHOUSE_TRANSFER", "sku": "SKU-A4-WHT", "quantity": 450, "source": "WH-STM", "dest": "WH-SCR", "cost_usd": 1080.0, "eta_hours": 18},
+        {"action_type": "WAREHOUSE_TRANSFER", "sku": "SKU-A4-WHT", "quantity": 250, "source": "WH-NSH", "dest": "WH-SCR", "cost_usd": 775.0, "eta_hours": 28}
+      ],
+      "why_explanation": "Transfers 450 ATP boxes from Stamford (WH-STM, $1,080, 18h) and 250 ATP boxes from Nashua (WH-NSH, $775, 28h) plus 100 local ATP boxes at Scranton (800 total). Protects ORD-8801, ORD-8802, and ORD-8804; ORD-8803 remains 100 boxes short."
+    },
+    {
+      "id": "pln_fast_02",
+      "objective": "FASTEST",
+      "estimated_cost_usd": 4055.0,
+      "completion_hours": 20,
+      "orders_protected_count": 4,
+      "orders_at_risk_count": 0,
+      "protected_order_numbers": ["ORD-8801", "ORD-8802", "ORD-8803", "ORD-8804"],
+      "at_risk_order_numbers": [],
+      "constraint_status": "VALIDATED",
+      "is_relaxed": false,
+      "relaxed_constraints": [],
+      "requires_manager_override": true,
+      "status": "PENDING_OVERRIDE",
+      "actions": [
+        {"action_type": "WAREHOUSE_TRANSFER", "sku": "SKU-A4-WHT", "quantity": 450, "source": "WH-STM", "dest": "WH-SCR", "cost_usd": 1080.0, "eta_hours": 18},
+        {"action_type": "ALT_SUPPLIER_PO", "sku": "SKU-A4-WHT", "quantity": 350, "source": "SUP-02", "dest": "WH-SCR", "cost_usd": 2975.0, "eta_hours": 20}
+      ],
+      "why_explanation": "Completes 800-box recovery in 20h by pairing 450 boxes from WH-STM (18h, $1,080) with 350 hotshot boxes from Georgia-Pacific Direct (SUP-02, 20h, $2,975). Protects 4/4 orders; exceeds $2,500 approval limit."
+    },
+    {
+      "id": "pln_protect_03",
+      "objective": "CUSTOMER_PROTECTION",
+      "estimated_cost_usd": 2705.0,
+      "completion_hours": 28,
+      "orders_protected_count": 4,
+      "orders_at_risk_count": 0,
+      "protected_order_numbers": ["ORD-8801", "ORD-8802", "ORD-8803", "ORD-8804"],
+      "at_risk_order_numbers": [],
+      "constraint_status": "VALIDATED",
+      "is_relaxed": false,
+      "relaxed_constraints": [],
+      "requires_manager_override": true,
+      "status": "PENDING_OVERRIDE",
+      "actions": [
+        {"action_type": "WAREHOUSE_TRANSFER", "sku": "SKU-A4-WHT", "quantity": 450, "source": "WH-STM", "dest": "WH-SCR", "cost_usd": 1080.0, "eta_hours": 18},
+        {"action_type": "WAREHOUSE_TRANSFER", "sku": "SKU-A4-WHT", "quantity": 250, "source": "WH-NSH", "dest": "WH-SCR", "cost_usd": 775.0, "eta_hours": 28},
+        {"action_type": "ALT_SUPPLIER_PO", "sku": "SKU-A4-WHT", "quantity": 100, "source": "SUP-02", "dest": "WH-SCR", "cost_usd": 850.0, "eta_hours": 20}
+      ],
+      "why_explanation": "Protects 4/4 orders (avoiding $3,550 in SLA penalties) at $2,705 by exhausting 700 network ATP boxes first and expediting only the 100-box MOQ from SUP-02. Requires manager override ($2,705 > $2,500)."
+    }
+  ],
+  "baseline_comparison": {
+    "manual_naive_expedite_cost_usd": 6800.0,
+    "manual_orders_protected_count": 3,
+    "manual_completion_hours": 48,
+    "manual_additional_actions_count": 5,
+    "recommended_plan_cost_usd": 2705.0,
+    "recommended_orders_protected_count": 4,
+    "recommended_completion_hours": 28,
+    "recommended_additional_actions_count": 3,
+    "estimated_savings_usd": 4095.0,
+    "sla_penalties_avoided_usd": 3550.0
+  }
+}
+```
+*(Never fabricates 3 plans: returns `0..3` actual feasible plans. Returns `422 CONFIRMATION_REQUIRED` if disruption is unconfirmed, or `422 SOLVER_INFEASIBLE` with `blocking_constraints` if `feasible_count == 0`.)*
+
+### `POST /api/v1/disruptions/{disruption_id}/simulate` (Stateless What-If Simulator)
+- **Owner:** `ai-solver` | **Consumer:** Live Demo Slider, Future Frontend `/`
+- **Request:**
+```json
+{
+  "delay_days": 7,
+  "budget_cap_usd": null,
+  "allow_relaxed": false
+}
+```
+- **Response (`200`):** Same structure as `impact_summary` + `affected_orders` + `plans` + `baseline_comparison` computed statelessly without DB mutation, plus:
+```json
+{
+  "diff_from_baseline": {
+    "original_delay_days": 5,
+    "simulated_delay_days": 7,
+    "newly_at_risk_orders": ["ORD-8804"],
+    "shortfall_delta_boxes": 200,
+    "min_feasible_cost_delta_usd": 1700.0,
+    "protected_count_delta": 0
+  }
+}
+```
+
+### `POST /api/v1/plans/{plan_id}/decision`
+- **Owner:** `backend-infra` | **Consumer:** Manager Approval Bar
+- **Request:**
+```json
+{
+  "idempotency_key": "dec-pln_protect_03-001",
+  "decision": "APPROVE",
+  "approver_name": "Michael Scott",
+  "override_confirmed": true,
+  "confirm_stale_stock": false,
+  "notes": "Approve $2,705 Customer Protection plan to save Lackawanna Schools & Apex Legal."
+}
+```
+- **Response (`200`):**
+```json
+{
+  "plan_id": "pln_protect_03",
+  "plan_status": "APPROVED",
+  "revalidation_status": "VALIDATED",
+  "idempotent_replay": false,
+  "approval": {
+    "id": "apr_01JFX9M8Q1",
+    "approver_name": "Michael Scott",
+    "decision": "APPROVE",
+    "override_applied": true,
+    "auth_mode": "DEMO_SIMULATED",
+    "decided_at": "2026-12-17T13:05:12Z"
+  }
+}
+```
+*(Revalidates `snapshot_hash` & hard constraints against live DB: returns `409 STALE_PLAN` if inventory/orders mutated; `422 APPROVAL_OVERRIDE_REQUIRED` if override needed; `422 STALE_INVENTORY_CONFIRMATION_REQUIRED` if stale stock used without `confirm_stale_stock: true`.)*
+
+### `POST /api/v1/plans/{plan_id}/execute`
+- **Owner:** `backend-infra` | **Consumer:** Execution Step
+- **Request:**
+```json
+{
+  "idempotency_key": "exec-pln_protect_03-001",
+  "simulate_execution": true,
+  "simulate_failure_action_index": null
+}
+```
+- **Response (`200`):**
+```json
+{
+  "plan_id": "pln_protect_03",
+  "plan_status": "EXECUTING",
+  "is_simulated": true,
+  "idempotent_replay": false,
+  "executed_actions": 3,
+  "failed_actions": 0,
+  "replan_disruption_id": null,
+  "updated_inventory": [
+    {"warehouse_code": "WH-SCR", "sku": "SKU-A4-WHT", "physical": 1100, "reserved": 1100, "available_to_promise": 0},
+    {"warehouse_code": "WH-STM", "sku": "SKU-A4-WHT", "physical": 100, "reserved": 100, "available_to_promise": 0},
+    {"warehouse_code": "WH-NSH", "sku": "SKU-A4-WHT", "physical": 150, "reserved": 150, "available_to_promise": 0}
+  ],
+  "audit_log_id": "aud_01JFX9N2R9"
+}
+```
+*(When `simulate_failure_action_index` is set, transitions to `PARTIALLY_EXECUTED` or `FAILED`, spawns a child `DisruptionEvent` in `replan_disruption_id`, and runs fresh impact analysis.)*
+
+### `POST /api/v1/plans/{plan_id}/verify`
+- **Owner:** `backend-infra` | **Consumer:** Closed-Loop Recovery Verification Step
+- **Request:** `{"simulate_delivery_confirmation": true, "secondary_disruption": false}`
+- **Response (`200`):**
+```json
+{
+  "plan_id": "pln_protect_03",
+  "plan_status": "VERIFIED",
+  "recovery_status": "VERIFIED",
+  "is_simulated": true,
+  "protected_orders": ["ORD-8801", "ORD-8802", "ORD-8803", "ORD-8804"],
+  "still_at_risk_orders": [],
+  "replan_disruption_id": null,
+  "audit_log_id": "aud_01JFX9P5T2"
+}
+```
+*(Requires plan in `EXECUTING` or `PARTIALLY_EXECUTED`. If `secondary_disruption: true` or carrier check fails, returns `plan_status: "FAILED"` and triggers `replan_disruption_id`.)*
+
+### `POST /api/v1/mqtt/simulate` & `GET /api/v1/mqtt/events`
+- **Owner:** `networks-qa` + `backend-infra` | **Consumer:** Networks Domain Demo, Future Frontend MQTT Ticker
+- **Request (`POST /api/v1/mqtt/simulate`):**
+```json
+{
+  "event_id": "mqtt-shp104-20261217-001",
+  "topic": "dunder-mifflin/shipments/SHP-104/telemetry",
+  "shipment_code": "SHP-104",
+  "po_number": "PO-2026-104",
+  "event_type": "DELAY_ALERT",
+  "event_source": "SIMULATED",
+  "event_timestamp": "2026-12-17T12:45:00Z",
+  "delay_days": 5,
+  "buffered_offline": true,
+  "reason": "Erie rail siding delay - buffered 42m during carrier dead-zone",
+  "trigger_ingest": true
+}
+```
+- **Response (`201` on new, `200` on `DUPLICATE`):** Returns `mqtt_event` (`event_id`, `processing_status`: `"PROCESSED" | "DUPLICATE" | "OUT_OF_ORDER"`, `event_source`, `buffered_offline`) + optional `disruption` payload. `GET /api/v1/mqtt/events` returns recent telemetry ordered descending by `event_timestamp`.
+
+### `GET /api/v1/overview`, `GET /api/v1/audit-logs` & `POST /api/v1/demo/reset`
+- **Owner:** `backend-infra` | **Consumer:** Future Frontend `/audit`, Command Center Header, Repeatable CLI Demo Runner
+- **`GET /api/v1/overview` (`200`):** Returns `warehouses` ATP inventory matrix (with `last_verified_at`, `stock_source`, `safety_buffer_qty`, `is_stale`), `suppliers` with calculated `reliability_score`, `active_disruptions`, and `customer_orders`.
+- **`GET /api/v1/audit-logs` (`200`):** Returns append-only `audit_logs` list (`actor`, `entity_type`, `entity_id`, `action`, `previous_state`, `new_state`, `created_at`).
+- **`POST /api/v1/demo/reset` (`200` when `DEMO_MODE=true`, `403` otherwise):** Resets seeded Dunder Mifflin state idempotently for deterministic repeatable CLI demo runs.
+
+---
+
+## 3. Realistic Demo Seed & Mock Fixtures (`backend/src/db/seed.ts`)
+
+> Shared across database seeding, unit/integration tests, `DEMO_MODE=true`, and future frontend MSW mocks.
+
+- **Warehouses (3):**
+  - `WH-SCR` — Scranton Hub (Scranton, PA)
+  - `WH-STM` — Stamford Annex (Stamford, CT) — transfer lane to `WH-SCR`: `$2.40/box`, `18h`
+  - `WH-NSH` — Nashua Depot (Nashua, NH) — transfer lane to `WH-SCR`: `$3.10/box`, `28h`
+- **Suppliers (5):**
+  - `SUP-01` — Hammermill Millworks (`reliability_score: 0.86`, primary PO supplier)
+  - `SUP-02` — Georgia-Pacific Direct (`reliability_score: 0.95`, expedite lead `20h`, surcharge `$8.50/box`, MOQ `100`, max `600`)
+  - `SUP-03` — Boise Cascade Paper (`reliability_score: 0.91`, expedite lead `48h`, surcharge `$6.00/box`, MOQ `200`, max `800`)
+  - `SUP-04` — Mohawk Fine Papers (`reliability_score: 0.89`, specialty stock)
+  - `SUP-05` — Domtar Bulk (`reliability_score: 0.82`, bulk reserve)
+- **Products (3):**
+  - `SKU-A4-WHT` — Dunder Mifflin 8.5x11 Copy Paper 20lb Case (`$42.00/box`)
+  - `SKU-LTR-GLS` — Glossy Brochure Stock Case (`$68.00/box`)
+  - `SKU-LGL-CRM` — Legal Cream Bond Case (`$54.00/box`)
+- **Initial Inventory for `SKU-A4-WHT` (`last_verified_at: "2026-12-17T12:00:00Z"`, `stock_source: "ERP_SYNC"`, `safety_buffer_qty: 0`, `is_stale: false`):**
+  - `WH-SCR`: `physical=300, reserved=200, ATP=100`
+  - `WH-STM`: `physical=550, reserved=100, ATP=450`
+  - `WH-NSH`: `physical=400, reserved=150, ATP=250`
+- **Purchase Order & Shipment:**
+  - `PO-2026-104`: `SUP-01` → `WH-SCR`, `1,000` boxes `SKU-A4-WHT`, `expected_delivery: "2026-12-20"`
+  - `SHP-104`: linked to `PO-2026-104`, carrier `"Keystone Regional Freight"`
+- **Customer Orders (`WH-SCR`, `SKU-A4-WHT`):**
+  - `ORD-8801` Lackawanna County Schools: `350` boxes, due `2026-12-22`, `CRITICAL` (`weight=100`, `penalty=$1,800`)
+  - `ORD-8802` Prince Family Printing: `300` boxes, due `2026-12-23`, `HIGH` (`weight=70`, `penalty=$950`)
+  - `ORD-8803` Apex Legal Partners: `250` boxes, due `2026-12-24`, `HIGH` (`weight=65`, `penalty=$800`)
+  - `ORD-8804` Dunmore Municipal Office: `200` boxes, due `2026-12-27`, `MEDIUM` (`weight=30`, `penalty=$350`)
