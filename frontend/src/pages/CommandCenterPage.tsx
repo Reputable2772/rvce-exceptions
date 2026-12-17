@@ -255,28 +255,43 @@ export function CommandCenterPage() {
         </Suspense>
       </motion.section>
 
-      {/* Row 4: Telemetry, Simulator, Recovery Plans & Inventory in One Row (stacks on narrow screens) */}
+      {/* Row 4: What-If Simulator & Recovery Plans */}
       <motion.section
         variants={ITEM_VARIANTS}
-        className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-4 items-start"
+        className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-start"
       >
-        <MqttTelemetryTicker />
-        <WhatIfSimulatorPanel
-          disruption={selectedDisruption}
-          simulationResult={simulationResult}
-          onSimulationChange={setSimulationResult}
-        />
-        <RecoveryPlansWorkspace
-          disruption={selectedDisruption}
-          hasStaleInventory={hasStaleInventory}
-          onSelectReplanDisruption={handleSelectReplanDisruption}
-        />
-        <InventoryImpactTable
-          items={resolvedInventory}
-          isLoading={overviewLoading && !blastRadiusData}
-          error={!resolvedInventory ? overviewError : null}
-          onRetry={() => void refetchOverview()}
-        />
+        <div className="xl:col-span-5 min-w-0">
+          <WhatIfSimulatorPanel
+            disruption={selectedDisruption}
+            simulationResult={simulationResult}
+            onSimulationChange={setSimulationResult}
+          />
+        </div>
+        <div className="xl:col-span-7 min-w-0">
+          <RecoveryPlansWorkspace
+            disruption={selectedDisruption}
+            hasStaleInventory={hasStaleInventory}
+            onSelectReplanDisruption={handleSelectReplanDisruption}
+          />
+        </div>
+      </motion.section>
+
+      {/* Row 5: Live Telemetry & Inventory ATP */}
+      <motion.section
+        variants={ITEM_VARIANTS}
+        className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-start"
+      >
+        <div className="xl:col-span-5 min-w-0">
+          <MqttTelemetryTicker />
+        </div>
+        <div className="xl:col-span-7 min-w-0">
+          <InventoryImpactTable
+            items={resolvedInventory}
+            isLoading={overviewLoading && !blastRadiusData}
+            error={!resolvedInventory ? overviewError : null}
+            onRetry={() => void refetchOverview()}
+          />
+        </div>
       </motion.section>
 
       {/* Row 5: Proactive Planning & Tracking Intelligence */}

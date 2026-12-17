@@ -215,8 +215,8 @@ export function WhatIfSimulatorPanel({
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-1 gap-4 rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-4 md:grid-cols-12">
-              <div className="space-y-2 md:col-span-6">
+            <div className="space-y-4 rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-4">
+              <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-[#172338]">
                     Simulated Delay Duration:{" "}
@@ -243,36 +243,38 @@ export function WhatIfSimulatorPanel({
                 </div>
               </div>
 
-              <div className="space-y-1.5 md:col-span-3">
-                <label htmlFor="sim-budget-cap" className="text-[11px] font-medium text-[#52627A]">
-                  Budget Cap (USD, Optional)
-                </label>
-                <Input
-                  id="sim-budget-cap"
-                  type="number"
-                  min={0}
-                  step={100}
-                  placeholder="No cap"
-                  value={budgetCapInput}
-                  onChange={(e) => setBudgetCapInput(e.target.value)}
-                />
-              </div>
-
-              <div className="flex flex-col justify-between md:col-span-3">
-                <label className="flex items-center gap-2 text-[11px] font-medium text-[#172338] cursor-pointer pt-5">
-                  <input
-                    type="checkbox"
-                    checked={allowRelaxed}
-                    onChange={(e) => setAllowRelaxed(e.target.checked)}
-                    className="accent-[#1769AA]"
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 items-end">
+                <div className="space-y-1.5">
+                  <label htmlFor="sim-budget-cap" className="text-[11px] font-medium text-[#52627A]">
+                    Budget Cap (USD, Optional)
+                  </label>
+                  <Input
+                    id="sim-budget-cap"
+                    type="number"
+                    min={0}
+                    step={100}
+                    placeholder="No cap"
+                    value={budgetCapInput}
+                    onChange={(e) => setBudgetCapInput(e.target.value)}
                   />
-                  Allow relaxed constraints
-                </label>
-                {lastSimulatedAt && (
-                  <span className="text-[10px] font-mono text-[#8290A3]">
-                    Last run: {formatTimestamp(lastSimulatedAt)}
-                  </span>
-                )}
+                </div>
+
+                <div className="flex flex-col justify-between gap-1.5">
+                  <label className="flex items-center gap-2 text-[11px] font-medium text-[#172338] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={allowRelaxed}
+                      onChange={(e) => setAllowRelaxed(e.target.checked)}
+                      className="accent-[#1769AA]"
+                    />
+                    Allow relaxed constraints
+                  </label>
+                  {lastSimulatedAt && (
+                    <span className="text-[10px] font-mono text-[#8290A3]">
+                      Last run: {formatTimestamp(lastSimulatedAt)}
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -299,7 +301,7 @@ export function WhatIfSimulatorPanel({
 
             {simulationResult && diff && (
               <div className="space-y-3">
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB]/70 p-3">
                     <p className="text-[10px] font-semibold uppercase tracking-wider text-[#52627A]">
                       Shortfall Delta

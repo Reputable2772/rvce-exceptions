@@ -284,7 +284,7 @@ export function RecoveryPlansWorkspace({
                 "grid grid-cols-1 gap-4",
                 plansResult.plans.length === 1 && "md:grid-cols-1",
                 plansResult.plans.length === 2 && "md:grid-cols-2",
-                plansResult.plans.length >= 3 && "xl:grid-cols-3",
+                plansResult.plans.length >= 3 && "md:grid-cols-2 2xl:grid-cols-3",
               )}
             >
               {plansResult.plans.map((plan) => {
@@ -297,16 +297,16 @@ export function RecoveryPlansWorkspace({
                   <div
                     key={plan.id}
                     className={cn(
-                      "flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-150",
+                      "min-w-0 flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-150",
                       isSelected
                         ? "border-[#1769AA] bg-[#E5F2FC]/35 shadow-[0_4px_14px_rgba(23,105,170,0.1)]"
                         : "border-[#DCE4EE] bg-white hover:border-[#1769AA]/45 hover:shadow-sm",
                     )}
                   >
                     <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="font-mono text-[10px] text-[#8290A3]">{plan.id}</p>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate font-mono text-[10px] text-[#8290A3]">{plan.id}</p>
                           <h3 className="text-sm font-bold text-[#172338]">
                             {plan.objective.replace(/_/g, " ")}
                           </h3>
@@ -379,7 +379,7 @@ export function RecoveryPlansWorkspace({
                       </p>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between gap-2 pt-2.5 border-t border-[#E6EBF2]">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#E6EBF2]">
                       <Button
                         type="button"
                         variant="ghost"
