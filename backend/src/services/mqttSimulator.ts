@@ -40,20 +40,113 @@ function rowToMqttRecord(
   };
 }
 
+async function quarantineMalformedEvent(
+  db: DbAdapter,
+  rawPayload: unknown,
+  detailReason: string,
+): Promise<void> {
+  try {
+    const obj =
+      rawPayload && typeof rawPayload === "object" && !Array.isArray(rawPayload)
+        ? (rawPayload as Record<string, unknown>)
+        : {};
+    const receivedAt = new Date().toISOString();
+    const id = `mqt_${randomUUID().slice(0, 10)}`;
+    const candidateEventId =
+      typeof obj.event_id === "string" && obj.event_id.trim().length > 0
+        ? obj.event_id.trim()
+        : `malformed-${randomUUID().slice(0, 8)}`;
+    const existing = await db.get<{ id: string }>(
+      "SELECT id FROM mqtt_events WHERE event_id = ?",
+      [candidateEventId],
+    );
+    const eventId = existing
+      ? `${candidateEventId}-malformed-${randomUUID().slice(0, 6)}`
+      : candidateEventId;
+
+    const topic =
+      typeof obj.topic === "string" && obj.topic.trim().length > 0
+        ? obj.topic.trim()
+        : "dunder-mifflin/shipments/malformed";
+    const shipmentCode =
+      typeof obj.shipment_code === "string" && obj.shipment_code.trim().length > 0
+        ? obj.shipment_code.trim()
+        : "UNKNOWN";
+    const poNumber =
+      typeof obj.po_number === "string" && obj.po_number.trim().length > 0
+        ? obj.po_number.trim()
+        : "UNKNOWN";
+    const eventType =
+      typeof obj.event_type === "string" && obj.event_type.trim().length > 0
+        ? obj.event_type.trim()
+        : "MALFORMED";
+    const eventSource =
+      obj.event_source === "EXTERNAL" ? "EXTERNAL" : "SIMULATED";
+    const eventTimestamp =
+      typeof obj.event_timestamp === "string" && !Number.isNaN(Date.parse(obj.event_timestamp))
+        ? obj.event_timestamp
+        : receivedAt;
+
+    await db.transaction(async (tx) => {
+      await tx.run(
+        `INSERT INTO mqtt_events (
+          id, event_id, topic, shipment_code, po_number, event_type,
+          event_source, event_timestamp, delay_days, buffered_offline,
+          processing_status, reason, received_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id,
+          eventId,
+          topic,
+          shipmentCode,
+          poNumber,
+          eventType,
+          eventSource,
+          eventTimestamp,
+          0,
+          0,
+          "MALFORMED",
+          detailReason,
+          receivedAt,
+        ],
+      );
+      await tx.run(
+        `INSERT INTO audit_logs (id, actor, entity_type, entity_id, action, previous_state, new_state, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          `aud_${randomUUID().slice(0, 10)}`,
+          "mqtt-simulator",
+          "mqtt_event",
+          id,
+          "MQTT_MALFORMED_QUARANTINED",
+          null,
+          JSON.stringify({ event_id: eventId, reason: detailReason }),
+          receivedAt,
+        ],
+      );
+    });
+  } catch {
+    // Quarantine logging must never crash or mask 422 MALFORMED_EVENT.
+  }
+}
+
 export async function processMqttTelemetry(
   db: DbAdapter,
   rawPayload: unknown,
 ): Promise<ProcessMqttResult> {
   const parsed = MqttSimulateRequestSchema.safeParse(rawPayload);
   if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
+    await quarantineMalformedEvent(db, rawPayload, issues.join("; ") || "Schema validation failed");
     throw new ApiError(422, "MALFORMED_EVENT", "Malformed MQTT telemetry payload", {
-      issues: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`),
+      issues,
     });
   }
 
   const req = parsed.data;
   const eventMs = Date.parse(req.event_timestamp);
   if (Number.isNaN(eventMs)) {
+    await quarantineMalformedEvent(db, rawPayload, `Invalid ISO-8601 event_timestamp: ${req.event_timestamp}`);
     throw new ApiError(422, "MALFORMED_EVENT", "Invalid ISO-8601 event_timestamp", {
       event_timestamp: req.event_timestamp,
     });

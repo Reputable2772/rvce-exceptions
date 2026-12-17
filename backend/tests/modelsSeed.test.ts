@@ -3,7 +3,10 @@ import {
   computeAvailableToPromise,
   computeInventoryStale,
   createDb,
+  lockClause,
+  toPostgresParams,
   type DbAdapter,
+  type DbExecutor,
 } from "../src/db/client.js";
 import { seedDatabase } from "../src/db/seed.js";
 
@@ -85,5 +88,13 @@ describe("T-06 DB schema, ATP/freshness invariants & seed --reset", () => {
       "SELECT reserved_quantity FROM inventory WHERE warehouse_id = 'WH-SCR' AND product_id = 'SKU-A4-WHT'",
     );
     expect(resetInv?.reserved_quantity).toBe(200);
+
+    // Postgres SQL helper portability checks
+    expect(
+      toPostgresParams("SELECT * FROM inventory WHERE warehouse_id = ? AND product_id = ?"),
+    ).toBe("SELECT * FROM inventory WHERE warehouse_id = $1 AND product_id = $2");
+    expect(lockClause({ dialect: "sqlite" } as DbExecutor)).toBe("");
+    expect(lockClause({ dialect: "postgres" } as DbExecutor)).toBe(" FOR UPDATE");
+    expect(lockClause({ dialect: "postgres" } as DbExecutor, "i")).toBe(" FOR UPDATE OF i");
   });
 });

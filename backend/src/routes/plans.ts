@@ -4,6 +4,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import {
   computeAvailableToPromise,
+  lockClause,
   type DbAdapter,
   type DbExecutor,
 } from "../db/client.js";
@@ -64,119 +65,158 @@ export function registerPlanRoutes(app: FastifyInstance, db: DbAdapter): void {
       const { planId } = request.params;
       const body = request.body;
 
-      const existingApproval = await db.get<Record<string, unknown>>(
-        "SELECT * FROM approvals WHERE idempotency_key = ?",
-        [body.idempotency_key],
-      );
-      if (existingApproval) {
-        const planRow = await db.get<{ status: string }>(
-          "SELECT status FROM recovery_plans WHERE id = ?",
-          [String(existingApproval.plan_id)],
+      type DecisionResult =
+        | {
+            staleError: {
+              expected_snapshot_hash: string;
+              current_snapshot_hash: string;
+            };
+          }
+        | {
+            staleError?: undefined;
+            payload: z.infer<typeof PlanDecisionResponseSchema>;
+          };
+
+      const txResult = await db.transaction<DecisionResult>(async (tx) => {
+        const existingApproval = await tx.get<Record<string, unknown>>(
+          `SELECT * FROM approvals WHERE idempotency_key = ?${lockClause(tx)}`,
+          [body.idempotency_key],
         );
-        return {
-          plan_id: String(existingApproval.plan_id),
-          plan_status: (planRow?.status ?? "APPROVED") as "APPROVED" | "REJECTED",
-          revalidation_status:
-            String(existingApproval.decision) === "APPROVE"
-              ? ("VALIDATED" as const)
-              : ("REJECTED" as const),
-          idempotent_replay: true,
-          approval: {
-            id: String(existingApproval.id),
-            approver_name: String(existingApproval.approver_name),
-            decision: String(existingApproval.decision) as "APPROVE" | "REJECT",
-            override_applied: Boolean(existingApproval.override_applied),
-            auth_mode: "DEMO_SIMULATED" as const,
-            decided_at: String(existingApproval.decided_at),
-          },
-        };
-      }
+        if (existingApproval) {
+          const existingPlanId = String(existingApproval.plan_id);
+          const existingDecision = String(existingApproval.decision);
+          if (existingPlanId !== planId || existingDecision !== body.decision) {
+            throw new ApiError(
+              409,
+              "DUPLICATE_IDEMPOTENCY_KEY",
+              "Idempotency key has already been used for a different plan or decision.",
+              {
+                idempotency_key: body.idempotency_key,
+                existing_plan_id: existingPlanId,
+                existing_decision: existingDecision,
+              },
+            );
+          }
+          const planRow = await tx.get<{ status: string }>(
+            "SELECT status FROM recovery_plans WHERE id = ?",
+            [existingPlanId],
+          );
+          return {
+            payload: {
+              plan_id: existingPlanId,
+              plan_status: (planRow?.status ?? "APPROVED") as "APPROVED" | "REJECTED",
+              revalidation_status:
+                existingDecision === "APPROVE"
+                  ? ("VALIDATED" as const)
+                  : ("REJECTED" as const),
+              idempotent_replay: true,
+              approval: {
+                id: String(existingApproval.id),
+                approver_name: String(existingApproval.approver_name),
+                decision: existingDecision as "APPROVE" | "REJECT",
+                override_applied: Boolean(existingApproval.override_applied),
+                auth_mode: "DEMO_SIMULATED" as const,
+                decided_at: String(existingApproval.decided_at),
+              },
+            },
+          };
+        }
 
-      const plan = await db.get<Record<string, unknown>>(
-        "SELECT * FROM recovery_plans WHERE id = ?",
-        [planId],
-      );
-      if (!plan) {
-        throw new ApiError(404, "NOT_FOUND", `Recovery plan ${planId} not found`);
-      }
-
-      const status = String(plan.status);
-      if (status !== "PROPOSED" && status !== "PENDING_OVERRIDE") {
-        throw new ApiError(
-          422,
-          "INVALID_STATE_TRANSITION",
-          `Plan ${planId} is in state ${status} and cannot be decided.`,
-          { plan_id: planId, current_status: status },
+        const plan = await tx.get<Record<string, unknown>>(
+          `SELECT * FROM recovery_plans WHERE id = ?${lockClause(tx)}`,
+          [planId],
         );
-      }
+        if (!plan) {
+          throw new ApiError(404, "NOT_FOUND", `Recovery plan ${planId} not found`);
+        }
 
-      const disruption = await db.get<Record<string, unknown>>(
-        "SELECT * FROM disruption_events WHERE id = ?",
-        [String(plan.disruption_id)],
-      );
-      if (!disruption) {
-        throw new ApiError(404, "NOT_FOUND", "Parent disruption not found");
-      }
+        const status = String(plan.status);
+        if (status !== "PROPOSED" && status !== "PENDING_OVERRIDE") {
+          throw new ApiError(
+            422,
+            "INVALID_STATE_TRANSITION",
+            `Plan ${planId} is in state ${status} and cannot be decided.`,
+            { plan_id: planId, current_status: status },
+          );
+        }
 
-      const currentImpact = await analyzeImpact(db, {
-        poNumber: String(disruption.po_id),
-        sku: String(disruption.product_id),
-        delayDays: Number(disruption.delay_days ?? 0),
-        affectedQty: disruption.affected_qty !== null ? Number(disruption.affected_qty) : null,
-        originalDelivery: disruption.original_delivery
-          ? String(disruption.original_delivery)
-          : null,
-      });
-
-      if (currentImpact.snapshot_hash !== String(plan.snapshot_hash)) {
-        await db.run("UPDATE recovery_plans SET status = 'STALE' WHERE id = ?", [planId]);
-        throw new ApiError(
-          409,
-          "STALE_PLAN",
-          "Operational inventory or order state changed since this plan was generated; regenerate plans.",
-          {
-            plan_id: planId,
-            expected_snapshot_hash: String(plan.snapshot_hash),
-            current_snapshot_hash: currentImpact.snapshot_hash,
-          },
+        const disruption = await tx.get<Record<string, unknown>>(
+          "SELECT * FROM disruption_events WHERE id = ?",
+          [String(plan.disruption_id)],
         );
-      }
+        if (!disruption) {
+          throw new ApiError(404, "NOT_FOUND", "Parent disruption not found");
+        }
 
-      const actions = await db.all<{ source_warehouse_id: string | null }>(
-        "SELECT source_warehouse_id FROM recovery_actions WHERE plan_id = ?",
-        [planId],
-      );
-      const usesStaleSource = actions.some((a) => {
-        if (!a.source_warehouse_id) return false;
-        const inv = currentImpact.network_inventory.find(
-          (n) => n.warehouse_code === a.source_warehouse_id,
+        const po = disruption.po_id
+          ? await tx.get<{ po_number: string }>("SELECT po_number FROM purchase_orders WHERE id = ?", [
+              String(disruption.po_id),
+            ])
+          : undefined;
+        const prod = disruption.product_id
+          ? await tx.get<{ sku: string }>("SELECT sku FROM products WHERE id = ?", [
+              String(disruption.product_id),
+            ])
+          : undefined;
+
+        const currentImpact = await analyzeImpact(tx, {
+          poNumber: po?.po_number ?? String(disruption.po_id),
+          sku: prod?.sku ?? String(disruption.product_id),
+          delayDays: Number(disruption.delay_days ?? 0),
+          affectedQty: disruption.affected_qty !== null ? Number(disruption.affected_qty) : null,
+          originalDelivery: disruption.original_delivery
+            ? String(disruption.original_delivery)
+            : null,
+          lockForUpdate: true,
+        });
+
+        if (currentImpact.snapshot_hash !== String(plan.snapshot_hash)) {
+          await tx.run("UPDATE recovery_plans SET status = 'STALE' WHERE id = ?", [planId]);
+          return {
+            staleError: {
+              expected_snapshot_hash: String(plan.snapshot_hash),
+              current_snapshot_hash: currentImpact.snapshot_hash,
+            },
+          };
+        }
+
+        const actions = await tx.all<{ warehouse_code: string | null }>(
+          `SELECT w.code AS warehouse_code
+           FROM recovery_actions ra
+           LEFT JOIN warehouses w ON w.id = ra.source_warehouse_id
+           WHERE ra.plan_id = ?`,
+          [planId],
         );
-        return inv?.is_stale ?? false;
-      });
-      if (body.decision === "APPROVE" && usesStaleSource && !body.confirm_stale_stock) {
-        throw new ApiError(
-          422,
-          "STALE_INVENTORY_CONFIRMATION_REQUIRED",
-          "Plan transfers stock from a stale/unverified warehouse; set confirm_stale_stock=true to proceed.",
-          { plan_id: planId },
-        );
-      }
+        const usesStaleSource = actions.some((a) => {
+          if (!a.warehouse_code) return false;
+          const inv = currentImpact.network_inventory.find(
+            (n) => n.warehouse_code === a.warehouse_code,
+          );
+          return inv?.is_stale ?? false;
+        });
+        if (body.decision === "APPROVE" && usesStaleSource && !body.confirm_stale_stock) {
+          throw new ApiError(
+            422,
+            "STALE_INVENTORY_CONFIRMATION_REQUIRED",
+            "Plan transfers stock from a stale/unverified warehouse; set confirm_stale_stock=true to proceed.",
+            { plan_id: planId },
+          );
+        }
 
-      const requiresOverride = Boolean(plan.requires_manager_override);
-      if (body.decision === "APPROVE" && requiresOverride && !body.override_confirmed) {
-        throw new ApiError(
-          422,
-          "APPROVAL_OVERRIDE_REQUIRED",
-          "Plan exceeds $2,500.00 threshold or uses relaxed constraints; override_confirmed=true is required.",
-          { plan_id: planId, estimated_cost_usd: Number(plan.estimated_cost_usd) },
-        );
-      }
+        const requiresOverride = Boolean(plan.requires_manager_override);
+        if (body.decision === "APPROVE" && requiresOverride && !body.override_confirmed) {
+          throw new ApiError(
+            422,
+            "APPROVAL_OVERRIDE_REQUIRED",
+            "Plan exceeds $2,500.00 threshold or uses relaxed constraints; override_confirmed=true is required.",
+            { plan_id: planId, estimated_cost_usd: Number(plan.estimated_cost_usd) },
+          );
+        }
 
-      const nextStatus = body.decision === "APPROVE" ? "APPROVED" : "REJECTED";
-      const approvalId = `apr_${randomUUID().slice(0, 10)}`;
-      const decidedAt = new Date().toISOString();
+        const nextStatus = body.decision === "APPROVE" ? "APPROVED" : "REJECTED";
+        const approvalId = `apr_${randomUUID().slice(0, 10)}`;
+        const decidedAt = new Date().toISOString();
 
-      await db.transaction(async (tx) => {
         await tx.run(
           `INSERT INTO approvals (id, plan_id, idempotency_key, approver_name, decision, override_applied, auth_mode, notes, decided_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -201,23 +241,39 @@ export function registerPlanRoutes(app: FastifyInstance, db: DbAdapter): void {
           previousState: { status },
           newState: { status: nextStatus, auth_mode: "DEMO_SIMULATED" },
         });
+
+        return {
+          payload: {
+            plan_id: planId,
+            plan_status: nextStatus as "APPROVED" | "REJECTED",
+            revalidation_status:
+              body.decision === "APPROVE" ? ("VALIDATED" as const) : ("REJECTED" as const),
+            idempotent_replay: false,
+            approval: {
+              id: approvalId,
+              approver_name: body.approver_name,
+              decision: body.decision,
+              override_applied: requiresOverride && body.override_confirmed,
+              auth_mode: "DEMO_SIMULATED" as const,
+              decided_at: decidedAt,
+            },
+          },
+        };
       });
 
-      return {
-        plan_id: planId,
-        plan_status: nextStatus as "APPROVED" | "REJECTED",
-        revalidation_status:
-          body.decision === "APPROVE" ? ("VALIDATED" as const) : ("REJECTED" as const),
-        idempotent_replay: false,
-        approval: {
-          id: approvalId,
-          approver_name: body.approver_name,
-          decision: body.decision,
-          override_applied: requiresOverride && body.override_confirmed,
-          auth_mode: "DEMO_SIMULATED" as const,
-          decided_at: decidedAt,
-        },
-      };
+      if (txResult.staleError) {
+        throw new ApiError(
+          409,
+          "STALE_PLAN",
+          "Operational inventory or order state changed since this plan was generated; regenerate plans.",
+          {
+            plan_id: planId,
+            ...txResult.staleError,
+          },
+        );
+      }
+
+      return txResult.payload;
     },
   );
 
@@ -235,50 +291,121 @@ export function registerPlanRoutes(app: FastifyInstance, db: DbAdapter): void {
       const { planId } = request.params;
       const body = request.body;
 
-      const existingIdem = await db.get<{ response_payload: string }>(
-        "SELECT response_payload FROM idempotency_records WHERE idempotency_key = ?",
-        [body.idempotency_key],
-      );
-      if (existingIdem) {
-        const cached = JSON.parse(existingIdem.response_payload) as Record<string, unknown>;
-        return {
-          ...(cached as z.infer<typeof PlanExecuteResponseSchema>),
-          idempotent_replay: true,
-        };
-      }
+      type ExecuteTxResult =
+        | {
+            staleError: {
+              warehouse_id: string;
+              required_atp: number;
+              available_atp: number;
+            };
+          }
+        | {
+            staleError?: undefined;
+            payload: z.infer<typeof PlanExecuteResponseSchema>;
+          };
 
-      const plan = await db.get<Record<string, unknown>>(
-        "SELECT * FROM recovery_plans WHERE id = ?",
-        [planId],
-      );
-      if (!plan) {
-        throw new ApiError(404, "NOT_FOUND", `Recovery plan ${planId} not found`);
-      }
-      if (String(plan.status) !== "APPROVED") {
-        throw new ApiError(
-          422,
-          "INVALID_STATE_TRANSITION",
-          `Plan ${planId} must be APPROVED before execution (current: ${String(plan.status)}).`,
-          { plan_id: planId, current_status: String(plan.status) },
+      const txResult = await db.transaction<ExecuteTxResult>(async (tx) => {
+        const existingIdem = await tx.get<{
+          operation: string;
+          entity_id: string;
+          response_payload: string;
+        }>(
+          `SELECT operation, entity_id, response_payload FROM idempotency_records WHERE idempotency_key = ?${lockClause(tx)}`,
+          [body.idempotency_key],
         );
-      }
+        if (existingIdem) {
+          if (existingIdem.entity_id !== planId || existingIdem.operation !== "PLAN_EXECUTE") {
+            throw new ApiError(
+              409,
+              "DUPLICATE_IDEMPOTENCY_KEY",
+              "Idempotency key has already been used for a different plan or operation.",
+              {
+                idempotency_key: body.idempotency_key,
+                existing_entity_id: existingIdem.entity_id,
+                existing_operation: existingIdem.operation,
+              },
+            );
+          }
+          const cached = JSON.parse(existingIdem.response_payload) as Record<string, unknown>;
+          return {
+            payload: {
+              ...(cached as z.infer<typeof PlanExecuteResponseSchema>),
+              idempotent_replay: true,
+            },
+          };
+        }
 
-      const actions = await db.all<Record<string, unknown>>(
-        "SELECT * FROM recovery_actions WHERE plan_id = ? ORDER BY action_index ASC",
-        [planId],
-      );
+        const plan = await tx.get<Record<string, unknown>>(
+          `SELECT * FROM recovery_plans WHERE id = ?${lockClause(tx)}`,
+          [planId],
+        );
+        if (!plan) {
+          throw new ApiError(404, "NOT_FOUND", `Recovery plan ${planId} not found`);
+        }
+        if (String(plan.status) !== "APPROVED") {
+          throw new ApiError(
+            422,
+            "INVALID_STATE_TRANSITION",
+            `Plan ${planId} must be APPROVED before execution (current: ${String(plan.status)}).`,
+            { plan_id: planId, current_status: String(plan.status) },
+          );
+        }
 
-      let executedCount = 0;
-      let failedCount = 0;
-      let replanDisruptionId: string | null = null;
-      let auditLogId = "";
+        const actions = await tx.all<Record<string, unknown>>(
+          `SELECT * FROM recovery_actions WHERE plan_id = ? ORDER BY action_index ASC${lockClause(tx)}`,
+          [planId],
+        );
 
-      const destWarehouseId = actions[0]?.dest_warehouse_id
-        ? String(actions[0].dest_warehouse_id)
-        : "WH-SCR";
-      const productId = actions[0]?.product_id ? String(actions[0].product_id) : "SKU-A4-WHT";
+        // Pre-validate source ATP under lock before mutating inventory
+        for (let idx = 0; idx < actions.length; idx += 1) {
+          if (
+            body.simulate_failure_action_index !== null &&
+            body.simulate_failure_action_index !== undefined &&
+            body.simulate_failure_action_index === idx
+          ) {
+            continue;
+          }
+          const act = actions[idx];
+          if (String(act.action_type) === "WAREHOUSE_TRANSFER" && act.source_warehouse_id) {
+            const qty = Number(act.quantity);
+            const srcInv = await tx.get<{
+              physical_quantity: number;
+              reserved_quantity: number;
+              safety_buffer_qty: number;
+              last_verified_at: string;
+              stock_source: string;
+              is_stale: number;
+            }>(
+              `SELECT physical_quantity, reserved_quantity, safety_buffer_qty,
+                      last_verified_at, stock_source, is_stale
+               FROM inventory
+               WHERE warehouse_id = ? AND product_id = ?${lockClause(tx)}`,
+              [String(act.source_warehouse_id), String(act.product_id)],
+            );
+            const availableAtp = srcInv ? computeAvailableToPromise(srcInv) : 0;
+            if (!srcInv || availableAtp < qty) {
+              await tx.run("UPDATE recovery_plans SET status = 'STALE' WHERE id = ?", [planId]);
+              return {
+                staleError: {
+                  warehouse_id: String(act.source_warehouse_id),
+                  required_atp: qty,
+                  available_atp: availableAtp,
+                },
+              };
+            }
+          }
+        }
 
-      await db.transaction(async (tx) => {
+        let executedCount = 0;
+        let failedCount = 0;
+        let replanDisruptionId: string | null = null;
+        let auditLogId = "";
+
+        const destWarehouseId = actions[0]?.dest_warehouse_id
+          ? String(actions[0].dest_warehouse_id)
+          : "WH-SCR";
+        const productId = actions[0]?.product_id ? String(actions[0].product_id) : "SKU-A4-WHT";
+
         for (let idx = 0; idx < actions.length; idx += 1) {
           const act = actions[idx];
           if (
@@ -316,17 +443,55 @@ export function registerPlanRoutes(app: FastifyInstance, db: DbAdapter): void {
           ]);
         }
 
-        // Reserve newly available dest stock for protected orders
+        // Reserve newly available destination stock only up to protected order demand while preserving safety buffers
         const protectedNums = JSON.parse(String(plan.protected_order_numbers ?? "[]")) as string[];
         if (protectedNums.length > 0 && failedCount === 0) {
-          const destInv = await tx.get<{ physical_quantity: number; reserved_quantity: number }>(
-            "SELECT physical_quantity, reserved_quantity FROM inventory WHERE warehouse_id = ? AND product_id = ?",
+          const placeholders = protectedNums.map(() => "?").join(", ");
+          const protectedItems = await tx.all<{
+            item_id: string;
+            quantity: number;
+            allocated_qty: number;
+          }>(
+            `SELECT coi.id AS item_id, coi.quantity, coi.allocated_qty
+             FROM customer_orders co
+             JOIN customer_order_items coi ON coi.order_id = co.id
+             WHERE co.order_number IN (${placeholders}) AND coi.product_id = ?${lockClause(tx, "coi")}`,
+            [...protectedNums, productId],
+          );
+
+          let newlyAllocatedUnits = 0;
+          for (const item of protectedItems) {
+            const unallocated = Math.max(0, item.quantity - item.allocated_qty);
+            newlyAllocatedUnits += unallocated;
+            if (unallocated > 0) {
+              await tx.run("UPDATE customer_order_items SET allocated_qty = ? WHERE id = ?", [
+                item.quantity,
+                item.item_id,
+              ]);
+            }
+          }
+
+          const destInv = await tx.get<{
+            physical_quantity: number;
+            reserved_quantity: number;
+            safety_buffer_qty: number;
+          }>(
+            `SELECT physical_quantity, reserved_quantity, safety_buffer_qty
+             FROM inventory WHERE warehouse_id = ? AND product_id = ?${lockClause(tx)}`,
             [destWarehouseId, productId],
           );
-          if (destInv) {
+          if (destInv && newlyAllocatedUnits > 0) {
+            const maxReservable = Math.max(
+              destInv.reserved_quantity,
+              destInv.physical_quantity - destInv.safety_buffer_qty,
+            );
+            const nextReserved = Math.min(
+              maxReservable,
+              destInv.reserved_quantity + newlyAllocatedUnits,
+            );
             await tx.run(
               "UPDATE inventory SET reserved_quantity = ? WHERE warehouse_id = ? AND product_id = ?",
-              [destInv.physical_quantity, destWarehouseId, productId],
+              [nextReserved, destWarehouseId, productId],
             );
           }
         }
@@ -392,66 +557,80 @@ export function registerPlanRoutes(app: FastifyInstance, db: DbAdapter): void {
             is_simulated: body.simulate_execution,
           },
         });
+
+        const invRows = await tx.all<{
+          warehouse_code: string;
+          sku: string;
+          physical_quantity: number;
+          reserved_quantity: number;
+          safety_buffer_qty: number;
+          last_verified_at: string;
+          stock_source: string;
+          is_stale: number;
+        }>(
+          `SELECT w.code AS warehouse_code, p.sku, i.physical_quantity, i.reserved_quantity,
+                  i.safety_buffer_qty, i.last_verified_at, i.stock_source, i.is_stale
+           FROM inventory i
+           JOIN warehouses w ON w.id = i.warehouse_id
+           JOIN products p ON p.id = i.product_id
+           WHERE p.sku = ? OR p.id = ?
+           ORDER BY w.code ASC`,
+          [productId, productId],
+        );
+
+        const finalStatus =
+          failedCount === 0
+            ? ("EXECUTING" as const)
+            : executedCount > 0
+              ? ("PARTIALLY_EXECUTED" as const)
+              : ("FAILED" as const);
+
+        const responsePayload: z.infer<typeof PlanExecuteResponseSchema> = {
+          plan_id: planId,
+          plan_status: finalStatus,
+          is_simulated: body.simulate_execution,
+          idempotent_replay: false,
+          executed_actions: executedCount,
+          failed_actions: failedCount,
+          replan_disruption_id: replanDisruptionId,
+          updated_inventory: invRows.map((row) => ({
+            warehouse_code: row.warehouse_code,
+            sku: row.sku,
+            physical: row.physical_quantity,
+            reserved: row.reserved_quantity,
+            safety_buffer_qty: row.safety_buffer_qty,
+            available_to_promise: computeAvailableToPromise(row),
+          })),
+          audit_log_id: auditLogId,
+        };
+
+        await tx.run(
+          "INSERT INTO idempotency_records (idempotency_key, operation, entity_id, response_payload, created_at) VALUES (?, ?, ?, ?, ?)",
+          [
+            body.idempotency_key,
+            "PLAN_EXECUTE",
+            planId,
+            JSON.stringify(responsePayload),
+            new Date().toISOString(),
+          ],
+        );
+
+        return { payload: responsePayload };
       });
 
-      const invRows = await db.all<{
-        warehouse_code: string;
-        sku: string;
-        physical_quantity: number;
-        reserved_quantity: number;
-        safety_buffer_qty: number;
-        last_verified_at: string;
-        stock_source: string;
-        is_stale: number;
-      }>(
-        `SELECT w.code AS warehouse_code, p.sku, i.physical_quantity, i.reserved_quantity,
-                i.safety_buffer_qty, i.last_verified_at, i.stock_source, i.is_stale
-         FROM inventory i
-         JOIN warehouses w ON w.id = i.warehouse_id
-         JOIN products p ON p.id = i.product_id
-         WHERE p.sku = ?
-         ORDER BY w.code ASC`,
-        [productId],
-      );
+      if (txResult.staleError) {
+        throw new ApiError(
+          409,
+          "STALE_PLAN",
+          "Insufficient source warehouse ATP during execution revalidation; regenerate recovery plans.",
+          {
+            plan_id: planId,
+            ...txResult.staleError,
+          },
+        );
+      }
 
-      const finalStatus =
-        failedCount === 0
-          ? ("EXECUTING" as const)
-          : executedCount > 0
-            ? ("PARTIALLY_EXECUTED" as const)
-            : ("FAILED" as const);
-
-      const responsePayload = {
-        plan_id: planId,
-        plan_status: finalStatus,
-        is_simulated: body.simulate_execution,
-        idempotent_replay: false,
-        executed_actions: executedCount,
-        failed_actions: failedCount,
-        replan_disruption_id: replanDisruptionId,
-        updated_inventory: invRows.map((row) => ({
-          warehouse_code: row.warehouse_code,
-          sku: row.sku,
-          physical: row.physical_quantity,
-          reserved: row.reserved_quantity,
-          safety_buffer_qty: row.safety_buffer_qty,
-          available_to_promise: computeAvailableToPromise(row),
-        })),
-        audit_log_id: auditLogId,
-      };
-
-      await db.run(
-        "INSERT INTO idempotency_records (idempotency_key, operation, entity_id, response_payload, created_at) VALUES (?, ?, ?, ?, ?)",
-        [
-          body.idempotency_key,
-          "PLAN_EXECUTE",
-          planId,
-          JSON.stringify(responsePayload),
-          new Date().toISOString(),
-        ],
-      );
-
-      return responsePayload;
+      return txResult.payload;
     },
   );
 

@@ -96,14 +96,25 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
       }>("SELECT * FROM suppliers ORDER BY code ASC");
 
       const disRows = await db.all<Record<string, unknown>>(
-        "SELECT * FROM disruption_events ORDER BY created_at DESC LIMIT 25",
+        `SELECT d.*,
+                s.code AS joined_supplier_code,
+                s.name AS joined_supplier_name,
+                po.po_number AS joined_po_number,
+                p.sku AS joined_sku,
+                w.code AS joined_warehouse_code
+         FROM disruption_events d
+         LEFT JOIN suppliers s ON s.id = d.supplier_id
+         LEFT JOIN purchase_orders po ON po.id = d.po_id
+         LEFT JOIN products p ON p.id = d.product_id
+         LEFT JOIN warehouses w ON w.id = po.dest_warehouse_id
+         ORDER BY d.created_at DESC LIMIT 25`,
       );
 
       const orderRows = await db.all<{
         id: string;
         order_number: string;
         customer_name: string;
-        warehouse_id: string;
+        warehouse_code: string;
         sku: string;
         quantity: number;
         allocated_qty: number;
@@ -111,9 +122,10 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
         priority: string;
         status: string;
       }>(
-        `SELECT co.id, co.order_number, co.customer_name, co.warehouse_id, p.sku,
+        `SELECT co.id, co.order_number, co.customer_name, w.code AS warehouse_code, p.sku,
                 coi.quantity, coi.allocated_qty, co.delivery_deadline, co.priority, co.status
          FROM customer_orders co
+         JOIN warehouses w ON w.id = co.warehouse_id
          JOIN customer_order_items coi ON coi.order_id = co.id
          JOIN products p ON p.id = coi.product_id
          ORDER BY co.order_number ASC`,
@@ -147,14 +159,25 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
             lng: geo.lng ?? null,
           };
         }),
-        active_disruptions: disRows.map((row) => mapDisruptionRow(row, null, null)),
+        active_disruptions: disRows.map((row) =>
+          mapDisruptionRow(
+            {
+              ...row,
+              supplier_id: row.joined_supplier_code ?? row.supplier_id,
+              po_id: row.joined_po_number ?? row.po_id,
+              product_id: row.joined_sku ?? row.product_id,
+            },
+            row.joined_supplier_name ? String(row.joined_supplier_name) : null,
+            row.joined_warehouse_code ? String(row.joined_warehouse_code) : null,
+          ),
+        ),
         customer_orders: orderRows.map((o) => {
           const geo = resolveGeoLocation(o.order_number);
           return {
             id: o.id,
             order_number: o.order_number,
             customer_name: o.customer_name,
-            warehouse_code: o.warehouse_id,
+            warehouse_code: o.warehouse_code,
             sku: o.sku,
             quantity: o.quantity,
             allocated_qty: o.allocated_qty,

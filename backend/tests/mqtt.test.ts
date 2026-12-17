@@ -84,14 +84,20 @@ describe("T-05 MQTT telemetry simulator reliability", () => {
     );
     expect(shipment?.status).toBe("DELAYED");
 
-    // Malformed payload rejected cleanly with MALFORMED_EVENT
+    // Malformed payload rejected cleanly with MALFORMED_EVENT AND quarantined in mqtt_events + audit_logs
     await expect(
       processMqttTelemetry(db, { topic: "", event_timestamp: "not-a-date" }),
     ).rejects.toMatchObject({ code: "MALFORMED_EVENT" } satisfies Partial<ApiError>);
 
     const events = await listMqttEvents(db);
-    expect(events).toHaveLength(7);
+    expect(events).toHaveLength(8);
     expect(events.filter((ev) => ev.shipment_code === "SHP-104")).toHaveLength(2);
+    const malformedEvents = events.filter((ev) => ev.processing_status === "MALFORMED");
+    expect(malformedEvents).toHaveLength(1);
+    const auditQuarantine = await db.get<{ cnt: number }>(
+      "SELECT COUNT(*) AS cnt FROM audit_logs WHERE action = 'MQTT_MALFORMED_QUARANTINED'",
+    );
+    expect(auditQuarantine?.cnt).toBe(1);
     mqttBus.off("dunder-mifflin/shipments/SHP-104/telemetry", listener);
   });
 });

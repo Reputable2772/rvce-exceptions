@@ -1,0 +1,10 @@
+.git
+.gitignore
+.env
+node_modules
+frontend
+dunder_mifflin.db
+dunder_mifflin.db-wal
+dunder_mifflin.db-shm
+dist
+spec

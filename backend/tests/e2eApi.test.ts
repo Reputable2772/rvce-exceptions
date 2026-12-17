@@ -186,4 +186,157 @@ describe("T-09 full API acceptance flow", () => {
     const child = await db!.get<{ parent_disruption_id: string }>("SELECT parent_disruption_id FROM disruption_events WHERE id=?", [executed.json().replan_disruption_id]);
     expect(child?.parent_disruption_id).toBe(id);
   });
+
+  it("13. rejects cross-plan DUPLICATE_IDEMPOTENCY_KEY and resolves overview/MQTT PO suppliers dynamically", async () => {
+    await start();
+    const id = await ingestCanonical();
+    const generated = await generatePlan(id);
+    const plans = generated.json().plans as Array<{ id: string }>;
+    expect(plans.length).toBeGreaterThanOrEqual(2);
+
+    const decKey = "shared-decision-key-13";
+    const approveFirst = await inject({
+      method: "POST",
+      url: `/api/v1/plans/${plans[0].id}/decision`,
+      payload: {
+        idempotency_key: decKey,
+        decision: "APPROVE",
+        approver_name: "Michael Scott",
+        override_confirmed: true,
+        confirm_stale_stock: true,
+      },
+    });
+    expect(approveFirst.statusCode).toBe(200);
+
+    const dupDecision = await inject({
+      method: "POST",
+      url: `/api/v1/plans/${plans[1].id}/decision`,
+      payload: {
+        idempotency_key: decKey,
+        decision: "APPROVE",
+        approver_name: "Michael Scott",
+        override_confirmed: true,
+        confirm_stale_stock: true,
+      },
+    });
+    expect(dupDecision.statusCode).toBe(409);
+    expect(dupDecision.json().error.code).toBe("DUPLICATE_IDEMPOTENCY_KEY");
+
+    const execKey = "shared-execute-key-13";
+    const execFirst = await inject({
+      method: "POST",
+      url: `/api/v1/plans/${plans[0].id}/execute`,
+      payload: { idempotency_key: execKey, simulate_execution: true },
+    });
+    expect(execFirst.statusCode).toBe(200);
+
+    const dupExec = await inject({
+      method: "POST",
+      url: `/api/v1/plans/${plans[1].id}/execute`,
+      payload: { idempotency_key: execKey, simulate_execution: true },
+    });
+    expect(dupExec.statusCode).toBe(409);
+    expect(dupExec.json().error.code).toBe("DUPLICATE_IDEMPOTENCY_KEY");
+
+    // MQTT trigger_ingest on non-SUP-01 PO (PO-2026-105 belongs to SUP-02)
+    const mqttRes = await inject({
+      method: "POST",
+      url: "/api/v1/mqtt/simulate",
+      payload: {
+        event_id: "mqtt-po105-sup02-test",
+        topic: "dunder-mifflin/shipments/SHP-105/telemetry",
+        shipment_code: "SHP-105",
+        po_number: "PO-2026-105",
+        event_type: "DELAY_ALERT",
+        event_source: "SIMULATED",
+        event_timestamp: "2026-12-17T18:00:00Z",
+        delay_days: 2,
+        buffered_offline: false,
+        reason: "Georgia weather delay",
+        trigger_ingest: true,
+      },
+    });
+    expect(mqttRes.statusCode).toBe(201);
+    expect(mqttRes.json().disruption.disruption.supplier_id).toBe("SUP-02");
+    expect(mqttRes.json().disruption.disruption.status).toBe("ANALYZED");
+
+    // Overview active_disruptions carries joined supplier_name and warehouse_code
+    const overviewRes = await inject({ method: "GET", url: "/api/v1/overview" });
+    expect(overviewRes.statusCode).toBe(200);
+    const active = overviewRes.json().active_disruptions as Array<{
+      po_number: string | null;
+      supplier_name: string | null;
+      warehouse_code: string | null;
+    }>;
+    const po105Dis = active.find((d) => d.po_number === "PO-2026-105");
+    expect(po105Dis?.supplier_name).toBe("Georgia-Pacific Direct");
+    expect(po105Dis?.warehouse_code).toBe("WH-STM");
+  });
+
+  it("14. preserves destination safety buffer on execute and rejects stale source ATP under lock", async () => {
+    await start();
+    const id = await ingestCanonical();
+    const generated = await generatePlan(id);
+    const cheapest = (generated.json().plans as Array<{ id: string; objective: string }>).find(
+      (p) => p.objective === "CHEAPEST",
+    )!;
+
+    // Drain WH-STM ATP AFTER approval so execute catches insufficient ATP safely
+    await inject({
+      method: "POST",
+      url: `/api/v1/plans/${cheapest.id}/decision`,
+      payload: {
+        idempotency_key: "approve-drain-14",
+        decision: "APPROVE",
+        approver_name: "Michael Scott",
+        override_confirmed: true,
+        confirm_stale_stock: true,
+      },
+    });
+    await db!.run(
+      "UPDATE inventory SET reserved_quantity = physical_quantity WHERE warehouse_id='WH-STM' AND product_id='SKU-A4-WHT'",
+    );
+    const drainedExec = await inject({
+      method: "POST",
+      url: `/api/v1/plans/${cheapest.id}/execute`,
+      payload: { idempotency_key: "exec-drain-14", simulate_execution: true },
+    });
+    expect(drainedExec.statusCode).toBe(409);
+    expect(drainedExec.json().error.code).toBe("STALE_PLAN");
+    expect(
+      (await db!.get<{ status: string }>("SELECT status FROM recovery_plans WHERE id=?", [cheapest.id]))?.status,
+    ).toBe("STALE");
+
+    // Reset and test destination safety_buffer_qty preservation on clean execution
+    await seedDatabase(db!, { reset: true });
+    await db!.run(
+      "UPDATE inventory SET safety_buffer_qty = 25, physical_quantity = 325 WHERE warehouse_id='WH-SCR' AND product_id='SKU-A4-WHT'",
+    );
+    const id2 = await ingestCanonical();
+    const gen2 = await generatePlan(id2);
+    const plan2 = (gen2.json().plans as Array<{ id: string; objective: string }>).find(
+      (p) => p.objective === "CUSTOMER_PROTECTION",
+    )!;
+    await inject({
+      method: "POST",
+      url: `/api/v1/plans/${plan2.id}/decision`,
+      payload: {
+        idempotency_key: "approve-buffer-14",
+        decision: "APPROVE",
+        approver_name: "Michael Scott",
+        override_confirmed: true,
+        confirm_stale_stock: true,
+      },
+    });
+    const exec2 = await inject({
+      method: "POST",
+      url: `/api/v1/plans/${plan2.id}/execute`,
+      payload: { idempotency_key: "exec-buffer-14", simulate_execution: true },
+    });
+    expect(exec2.statusCode).toBe(200);
+    const scrAfter = (exec2.json().updated_inventory as Array<{ warehouse_code: string; physical: number; reserved: number }>).find(
+      (i) => i.warehouse_code === "WH-SCR",
+    )!;
+    expect(scrAfter.physical - scrAfter.reserved).toBeGreaterThanOrEqual(25);
+  });
 });

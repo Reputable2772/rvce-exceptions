@@ -27,9 +27,16 @@ export interface DbAdapter extends DbExecutor {
   close(): Promise<void>;
 }
 
-function toPostgresParams(sql: string): string {
+export function toPostgresParams(sql: string): string {
   let idx = 0;
   return sql.replace(/\?/g, () => `$${++idx}`);
+}
+
+export function lockClause(executor: DbExecutor, tableAlias?: string): string {
+  if (executor.dialect !== "postgres") {
+    return "";
+  }
+  return tableAlias ? ` FOR UPDATE OF ${tableAlias}` : " FOR UPDATE";
 }
 
 function normalizeSqlitePath(databaseUrl: string): string {

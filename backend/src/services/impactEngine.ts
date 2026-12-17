@@ -2,7 +2,8 @@ import {
   computeAvailableToPromise,
   computeInventoryStale,
   computeSnapshotHash,
-  type DbAdapter,
+  lockClause,
+  type DbExecutor,
 } from "../db/client.js";
 import { ApiError } from "../schemas/common.js";
 import type {
@@ -66,7 +67,7 @@ export interface ImpactAnalysisResult {
 }
 
 export async function analyzeImpact(
-  db: DbAdapter,
+  db: DbExecutor,
   params: {
     poNumber: string;
     sku: string;
@@ -74,6 +75,7 @@ export async function analyzeImpact(
     affectedQty?: number | null;
     originalDelivery?: string | null;
     nowMs?: number;
+    lockForUpdate?: boolean;
   },
 ): Promise<ImpactAnalysisResult> {
   const po = await db.get<{
@@ -129,7 +131,7 @@ export async function analyzeImpact(
      FROM inventory i
      JOIN warehouses w ON w.id = i.warehouse_id
      WHERE i.product_id = ?
-     ORDER BY w.code ASC`,
+     ORDER BY w.code ASC${params.lockForUpdate ? lockClause(db, "i") : ""}`,
     [product.id],
   );
 
@@ -177,7 +179,7 @@ export async function analyzeImpact(
      FROM customer_orders co
      JOIN customer_order_items coi ON coi.order_id = co.id
      WHERE co.warehouse_id = ? AND coi.product_id = ? AND co.status != 'PROTECTED'
-     ORDER BY co.priority_weight DESC, co.delivery_deadline ASC, co.order_number ASC`,
+     ORDER BY co.priority_weight DESC, co.delivery_deadline ASC, co.order_number ASC${params.lockForUpdate ? lockClause(db, "co") : ""}`,
     [po.dest_warehouse_id, product.id],
   );
 
