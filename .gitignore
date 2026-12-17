@@ -5,6 +5,7 @@ dist/
 
 # Local SQLite & env
 *.db
+*.db-*
 *.sqlite
 *.sqlite3
 .env

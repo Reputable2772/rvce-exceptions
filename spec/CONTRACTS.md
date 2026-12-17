@@ -373,6 +373,138 @@ Standard error `code` enum: `VALIDATION_ERROR`, `NOT_FOUND`, `EXTRACTION_FAILED`
 ```
 - **Response (`201` on new, `200` on `DUPLICATE`):** Returns `mqtt_event` (`event_id`, `processing_status`: `"PROCESSED" | "DUPLICATE" | "OUT_OF_ORDER"`, `event_source`, `buffered_offline`) + optional `disruption` payload. `GET /api/v1/mqtt/events` returns recent telemetry ordered descending by `event_timestamp`.
 
+### `GET /api/v1/tracking/shipments` & `GET /api/v1/tracking/shipments/{shipment_code}`
+- **Owner:** `networks-qa` + `backend-infra` | **Consumer:** Live Shipment Tracking Panel, Future Frontend Ticker
+- **Scope authority:** Full field-level contract and health rules live in `PLAN.md` §3.1 (authoritative).
+- **`GET /api/v1/tracking/shipments`** optional query: `status`, `carrier`, `limit` (`1–100`, default `50`).
+  - **Response (`200`):** `generated_at`, `summary` (`total`, `dispatched`, `in_transit`, `delayed`, `arrived`, `at_risk`), and `shipments[]` (`shipment_code`, `po_number`, `supplier_code`, `supplier_name`, `carrier`, `warehouse_code`, `sku`, `quantity`, `status`, `health`: `"ON_TRACK" | "AT_RISK" | "DELAYED" | "ARRIVED"`, `expected_arrival`, `last_event_at`, `delay_days`, `event_source`, `buffered_offline`, `progress_pct`, `telemetry_events_count`, `latest_event`).
+- **`GET /api/v1/tracking/shipments/{shipment_code}`**
+  - **Response (`200`):** `{ shipment, timeline[] }` where `timeline` is ordered ascending by `event_timestamp` and includes `event_id`, `event_type`, `event_source`, `event_timestamp`, `received_at`, `processing_status`, `delay_days`, `buffered_offline`, `reason`.
+  - **`404 NOT_FOUND`** if the shipment code does not exist.
+
+### `GET /api/v1/forecasts/demand`
+- **Owner:** `ai-solver` + `backend-infra` | **Consumer:** Demand Forecast Panel, Restock Planner
+- **Scope authority:** `PLAN.md` §3.2 (authoritative).
+- **Query:** `sku` (required), `warehouse_code` (required), `horizon_days` (`7–56`, default `28`).
+- **Response (`200`):**
+```json
+{
+  "generated_at": "2026-12-17T13:30:00.000Z",
+  "sku": "SKU-A4-WHT",
+  "product_name": "Dunder Mifflin 8.5x11 Copy Paper 20lb Case",
+  "warehouse_code": "WH-SCR",
+  "warehouse_name": "Scranton Hub",
+  "horizon_days": 28,
+  "granularity": "WEEK",
+  "method": "WEIGHTED_TREND_ENSEMBLE_V1",
+  "confidence": 0.86,
+  "history_weeks": 12,
+  "trend": { "direction": "RISING", "slope_units_per_week": 13.2, "change_pct": 18.4 },
+  "summary": {
+    "forecast_total_units": 1490,
+    "avg_weekly_units": 372.5,
+    "committed_orders_units": 1100,
+    "forecast_vs_committed_delta": 390
+  },
+  "points": [
+    { "week_start": "2026-12-14", "predicted_units": 360, "lower_bound_units": 300, "upper_bound_units": 420 }
+  ],
+  "drivers": ["12 weeks of observed demand history"]
+}
+```
+  - `method`: `"WEIGHTED_TREND_ENSEMBLE_V1" | "ORDER_BACKLOG_FALLBACK_V1"`.
+  - **`404 NOT_FOUND`** for unknown SKU or warehouse code.
+
+### `GET /api/v1/shortage-predictions`
+- **Owner:** `ai-solver` + `backend-infra` | **Consumer:** Shortage Risk Panel, Restock Planner
+- **Scope authority:** `PLAN.md` §3.3 (authoritative).
+- **Query:** `warehouse_code?`, `sku?`, `horizon_days?` (`7–56`, default `28`), `min_risk?` (`LOW | MEDIUM | HIGH | CRITICAL`).
+- **Response (`200`):**
+```json
+{
+  "generated_at": "2026-12-17T13:30:00.000Z",
+  "horizon_days": 28,
+  "risk_counts": { "critical": 1, "high": 0, "medium": 0, "low": 1, "none": 3 },
+  "predictions": [
+    {
+      "sku": "SKU-A4-WHT",
+      "product_name": "Dunder Mifflin 8.5x11 Copy Paper 20lb Case",
+      "warehouse_code": "WH-SCR",
+      "warehouse_name": "Scranton Hub",
+      "risk_level": "CRITICAL",
+      "available_to_promise": 100,
+      "safety_buffer_qty": 0,
+      "expected_inbound_units": 1000,
+      "forecast_demand_units": 1490,
+      "committed_demand_units": 1100,
+      "projected_shortage_units": 390,
+      "projected_stockout_date": "2026-12-19",
+      "days_of_supply": 2.1,
+      "reorder_point_units": 250,
+      "confidence": 0.86,
+      "is_stale": false,
+      "drivers": ["ATP 100 plus 1000 inbound below 1490 projected demand + 0 safety buffer"]
+    }
+  ]
+}
+```
+
+### `GET /api/v1/restock-recommendations`
+- **Owner:** `ai-solver` + `backend-infra` | **Consumer:** Restock Action Panel, SDG Impact Summary
+- **Scope authority:** `PLAN.md` §3.4 (authoritative).
+- **Query:** `warehouse_code?`, `sku?`, `horizon_days?` (`7–56`, default `28`), `budget_cap_usd?`, `include_no_risk?`, `limit?` (`1–50`, default `10`).
+- **Response (`200`):**
+```json
+{
+  "generated_at": "2026-12-17T13:30:00.000Z",
+  "horizon_days": 28,
+  "budget_cap_usd": 2500,
+  "summary": {
+    "recommendation_count": 1,
+    "total_estimated_cost_usd": 1080,
+    "total_shortage_units": 390,
+    "at_risk_skus": ["SKU-A4-WHT"],
+    "within_budget": true,
+    "estimated_waste_avoided_units": 390,
+    "estimated_co2_kg": 31.2
+  },
+  "recommendations": [
+    {
+      "id": "rec_wh_scr_sku_a4_wht_1",
+      "warehouse_code": "WH-SCR",
+      "warehouse_name": "Scranton Hub",
+      "sku": "SKU-A4-WHT",
+      "product_name": "Dunder Mifflin 8.5x11 Copy Paper 20lb Case",
+      "risk_level": "CRITICAL",
+      "days_of_supply": 2.1,
+      "projected_stockout_date": "2026-12-19",
+      "projected_shortage_units": 390,
+      "recommended_order_qty": 450,
+      "reorder_point_units": 250,
+      "strategy": "INTER_WAREHOUSE_TRANSFER",
+      "source_warehouse_code": "WH-STM",
+      "supplier_code": null,
+      "supplier_name": null,
+      "unit_cost_usd": 2.4,
+      "estimated_cost_usd": 1080,
+      "expected_lead_hours": 18,
+      "expected_delivery_date": "2026-12-18",
+      "transport_mode": "TRUCK_TRANSFER",
+      "estimated_co2_kg": 31.2,
+      "lowest_co2_option": true,
+      "rationale": "Transfer 450 units from WH-STM (450 ATP) in 18h for $1,080; arrives before the 2026-12-19 stockout.",
+      "sdg": {
+        "sdg_12_waste_avoided_units": 390,
+        "sdg_13_co2_kg_estimate": 31.2,
+        "sdg_9_api_integrable": true
+      }
+    }
+  ]
+}
+```
+  - `strategy`: `"INTER_WAREHOUSE_TRANSFER" | "EXPEDITE_SUPPLIER" | "STANDARD_REORDER"`.
+  - Recommendations are advisory and never mutate inventory.
+
 ### `GET /api/v1/overview`, `GET /api/v1/audit-logs` & `POST /api/v1/demo/reset`
 - **Owner:** `backend-infra` | **Consumer:** Future Frontend `/audit`, Command Center Header, Repeatable CLI Demo Runner
 - **`GET /api/v1/overview` (`200`):** Returns `warehouses` ATP inventory matrix (with `last_verified_at`, `stock_source`, `safety_buffer_qty`, `is_stale`), `suppliers` with calculated `reliability_score`, `active_disruptions`, and `customer_orders`.
@@ -411,3 +543,4 @@ Standard error `code` enum: `VALIDATION_ERROR`, `NOT_FOUND`, `EXTRACTION_FAILED`
   - `ORD-8802` Prince Family Printing: `300` boxes, due `2026-12-23`, `HIGH` (`weight=70`, `penalty=$950`)
   - `ORD-8803` Apex Legal Partners: `250` boxes, due `2026-12-24`, `HIGH` (`weight=65`, `penalty=$800`)
   - `ORD-8804` Dunmore Municipal Office: `200` boxes, due `2026-12-27`, `MEDIUM` (`weight=30`, `penalty=$350`)
+- **Demand History (`demand_history`, `SKU-A4-WHT`):** 12 weekly observations (`2026-09-28` → `2026-12-14`) for `WH-SCR`, `WH-STM`, and `WH-NSH` (`source: "SEED_DEMO"`; 36 rows total). Inserted with the seed and cleared/restored by `POST /api/v1/demo/reset`. See `PLAN.md` §4.1 for DDL.
