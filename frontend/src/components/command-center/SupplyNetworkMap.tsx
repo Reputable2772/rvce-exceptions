@@ -1,5 +1,7 @@
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { Box, Compass, MapPin, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   AffectedOrder,
   BlastRadiusGraph,
@@ -15,28 +17,13 @@ const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
   "scranton, pa": { lat: 41.409, lng: -75.6624 },
   "stamford, ct": { lat: 41.0534, lng: -73.5387 },
   "nashua, nh": { lat: 42.7654, lng: -71.4676 },
-  "new york, ny": { lat: 40.7128, lng: -74.006 },
-  "chicago, il": { lat: 41.8781, lng: -87.6298 },
-  "dallas, tx": { lat: 32.7767, lng: -96.797 },
-};
-
-/**
- * Frontend fallback coordinates used when the backend API omits lat/lng or city fields.
- * Clearly badged as "Demo Locations (Mock)" in the UI.
- */
-const MOCK_ENTITY_COORDINATES: Record<string, { lat: number; lng: number; city: string }> = {
-  "WH-SCR": { lat: 41.409, lng: -75.6624, city: "Scranton, PA" },
-  "WH-STM": { lat: 41.0534, lng: -73.5387, city: "Stamford, CT" },
-  "WH-NSH": { lat: 42.7654, lng: -71.4676, city: "Nashua, NH" },
-  "SUP-01": { lat: 42.1292, lng: -80.0851, city: "Erie, PA" },
-  "SUP-02": { lat: 39.9612, lng: -82.9988, city: "Columbus, OH" },
-  "SUP-03": { lat: 43.0731, lng: -76.1474, city: "Syracuse, NY" },
-  "SUP-04": { lat: 42.7742, lng: -73.7001, city: "Cohoes, NY" },
-  "SUP-05": { lat: 40.4406, lng: -79.9959, city: "Pittsburgh, PA" },
-  "ORD-8801": { lat: 41.52, lng: -75.55, city: "Lackawanna, PA" },
-  "ORD-8802": { lat: 41.32, lng: -75.78, city: "Scranton West, PA" },
-  "ORD-8803": { lat: 41.2459, lng: -75.8813, city: "Wilkes-Barre, PA" },
-  "ORD-8804": { lat: 41.4198, lng: -75.6324, city: "Dunmore, PA" },
+  "erie, pa": { lat: 42.1292, lng: -80.0851 },
+  "atlanta, ga": { lat: 33.749, lng: -84.388 },
+  "boise, id": { lat: 43.615, lng: -116.2023 },
+  "cohoes, ny": { lat: 42.7742, lng: -73.7001 },
+  "fort mill, sc": { lat: 35.0074, lng: -80.9451 },
+  "dunmore, pa": { lat: 41.4198, lng: -75.6324 },
+  "clarks summit, pa": { lat: 41.4884, lng: -75.7085 },
 };
 
 interface GeoEntity {
@@ -47,7 +34,6 @@ interface GeoEntity {
   status: string;
   lat: number;
   lng: number;
-  isMocked: boolean;
 }
 
 interface SupplyNetworkMapProps {
@@ -60,22 +46,24 @@ interface SupplyNetworkMapProps {
 }
 
 function extractCoordinates(
-  id: string,
   record: Record<string, unknown>,
-): { lat: number; lng: number; isMocked: boolean; city?: string } | null {
+): { lat: number; lng: number; city?: string } | null {
   const lat = record.latitude ?? record.lat;
   const lng = record.longitude ?? record.lng;
-  if (typeof lat === "number" && typeof lng === "number" && !Number.isNaN(lat) && !Number.isNaN(lng)) {
-    return { lat, lng, isMocked: false };
-  }
   const cityRaw = record.city ?? record.location;
-  if (typeof cityRaw === "string") {
-    const match = CITY_COORDINATES[cityRaw.trim().toLowerCase()];
-    if (match) return { ...match, isMocked: false, city: cityRaw };
+  const city = typeof cityRaw === "string" ? cityRaw : undefined;
+
+  if (
+    typeof lat === "number" &&
+    typeof lng === "number" &&
+    !Number.isNaN(lat) &&
+    !Number.isNaN(lng)
+  ) {
+    return { lat, lng, city };
   }
-  const mock = MOCK_ENTITY_COORDINATES[id];
-  if (mock) {
-    return { lat: mock.lat, lng: mock.lng, isMocked: true, city: mock.city };
+  if (city) {
+    const match = CITY_COORDINATES[city.trim().toLowerCase()];
+    if (match) return { ...match, city };
   }
   return null;
 }
@@ -90,6 +78,12 @@ function getRouteColor(status: string): string {
   return "#0877D1";
 }
 
+function getKindLabel(kind: GeoEntity["kind"]): string {
+  if (kind === "SUPPLIER") return "Supplier";
+  if (kind === "WAREHOUSE") return "Warehouse";
+  return "Customer Order";
+}
+
 export function SupplyNetworkMap({
   warehouses = [],
   suppliers = [],
@@ -98,8 +92,11 @@ export function SupplyNetworkMap({
   selectedNodeId,
   onSelectNodeId,
 }: SupplyNetworkMapProps) {
-  const [zoom, setZoom] = useState(1);
   const [tilted3d, setTilted3d] = useState(false);
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapInstanceRef = useRef<L.Map | null>(null);
+  const layerGroupRef = useRef<L.LayerGroup | null>(null);
+  const hasFittedRef = useRef(false);
 
   const nodeStatusMap = useMemo(
     () => new Map((graph?.nodes ?? []).map((n) => [n.id, n.status])),
@@ -112,10 +109,7 @@ export function SupplyNetworkMap({
 
     for (const w of warehouses) {
       if (seen.has(w.warehouse_code)) continue;
-      const coords = extractCoordinates(
-        w.warehouse_code,
-        w as unknown as Record<string, unknown>,
-      );
+      const coords = extractCoordinates(w as unknown as Record<string, unknown>);
       if (coords) {
         seen.add(w.warehouse_code);
         list.push({
@@ -130,7 +124,7 @@ export function SupplyNetworkMap({
 
     for (const s of suppliers) {
       if (seen.has(s.code)) continue;
-      const coords = extractCoordinates(s.code, s as unknown as Record<string, unknown>);
+      const coords = extractCoordinates(s as unknown as Record<string, unknown>);
       if (coords) {
         seen.add(s.code);
         list.push({
@@ -145,7 +139,7 @@ export function SupplyNetworkMap({
 
     for (const o of orders) {
       if (seen.has(o.order_number)) continue;
-      const coords = extractCoordinates(o.order_number, o as unknown as Record<string, unknown>);
+      const coords = extractCoordinates(o as unknown as Record<string, unknown>);
       if (coords) {
         seen.add(o.order_number);
         list.push({
@@ -161,12 +155,10 @@ export function SupplyNetworkMap({
     return list;
   }, [warehouses, suppliers, orders, nodeStatusMap]);
 
-  const usingMockLocations = geoEntities.some((g) => g.isMocked);
   const geoMap = useMemo(() => new Map(geoEntities.map((g) => [g.id, g])), [geoEntities]);
 
   const linkedRoutes = useMemo(() => {
     if (graph && graph.edges.length > 0) {
-      // Collapse multi-hop supplier -> PO -> SKU -> WH into geo-drawable links if intermediate nodes lack coords
       const directRoutes: Array<{ id: string; from: GeoEntity; to: GeoEntity; color: string }> = [];
       graph.edges.forEach((e, idx) => {
         const from = geoMap.get(e.source);
@@ -181,7 +173,6 @@ export function SupplyNetworkMap({
         }
       });
 
-      // Also bridge SUP -> WH when connected via PO/SKU in the graph
       const supplierNodes = graph.nodes.filter((n) => n.type === "SUPPLIER");
       const warehouseNodes = graph.nodes.filter((n) => n.type === "WAREHOUSE");
       if (directRoutes.length > 0 || (supplierNodes.length > 0 && warehouseNodes.length > 0)) {
@@ -203,7 +194,6 @@ export function SupplyNetworkMap({
       return directRoutes;
     }
 
-    // Default inter-hub lines when overview warehouses are loaded before a disruption is selected
     const scr = geoMap.get("WH-SCR");
     const stm = geoMap.get("WH-STM");
     const nsh = geoMap.get("WH-NSH");
@@ -213,25 +203,114 @@ export function SupplyNetworkMap({
     return defaults;
   }, [graph, geoMap]);
 
-  const projectedPoints = useMemo(() => {
-    if (geoEntities.length === 0) return new Map<string, { x: number; y: number }>();
-    const lats = geoEntities.map((g) => g.lat);
-    const lngs = geoEntities.map((g) => g.lng);
-    const minLat = Math.min(...lats);
-    const maxLat = Math.max(...lats);
-    const minLng = Math.min(...lngs);
-    const maxLng = Math.max(...lngs);
-    const latSpan = Math.max(0.5, maxLat - minLat);
-    const lngSpan = Math.max(0.5, maxLng - minLng);
-
-    const map = new Map<string, { x: number; y: number }>();
-    for (const g of geoEntities) {
-      const x = 90 + ((g.lng - minLng) / lngSpan) * 620;
-      const y = 240 - ((g.lat - minLat) / latSpan) * 180;
-      map.set(g.id, { x, y });
-    }
-    return map;
+  const fitBounds = useCallback(() => {
+    const map = mapInstanceRef.current;
+    if (!map || geoEntities.length === 0) return;
+    const bounds = L.latLngBounds(geoEntities.map((g) => [g.lat, g.lng] as [number, number]));
+    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 11 });
   }, [geoEntities]);
+
+  useEffect(() => {
+    const container = mapContainerRef.current;
+    if (!container || geoEntities.length === 0 || mapInstanceRef.current) return;
+
+    try {
+      const map = L.map(container, {
+        zoomControl: false,
+        attributionControl: true,
+        center: [41.409, -75.6624],
+        zoom: 5,
+      });
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 18,
+      }).addTo(map);
+
+      const group = L.layerGroup().addTo(map);
+      mapInstanceRef.current = map;
+      layerGroupRef.current = group;
+    } catch {
+      // Non-DOM test environments (e.g., minimal jsdom) may omit layout primitives
+    }
+
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+        layerGroupRef.current = null;
+        hasFittedRef.current = false;
+      }
+    };
+  }, [geoEntities.length > 0]);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const group = layerGroupRef.current;
+    if (!map || !group) return;
+
+    group.clearLayers();
+
+    for (const r of linkedRoutes) {
+      const midLat = (r.from.lat + r.to.lat) / 2 + Math.abs(r.from.lng - r.to.lng) * 0.08;
+      const midLng = (r.from.lng + r.to.lng) / 2;
+      L.polyline(
+        [
+          [r.from.lat, r.from.lng],
+          [midLat, midLng],
+          [r.to.lat, r.to.lng],
+        ],
+        {
+          color: r.color,
+          weight: 2.5,
+          opacity: 0.85,
+          dashArray: "6 6",
+          className: "dm-traced-edge",
+        },
+      ).addTo(group);
+    }
+
+    for (const g of geoEntities) {
+      const color = getRouteColor(g.status);
+      const isSelected = selectedNodeId === g.id;
+      const marker = L.circleMarker([g.lat, g.lng], {
+        radius: isSelected ? 10 : 7,
+        color,
+        fillColor: "#FFFFFF",
+        fillOpacity: 1,
+        weight: isSelected ? 3.5 : 2.5,
+      });
+
+      marker.bindTooltip(
+        `<div style="font-size:11px;line-height:1.35">
+          <strong>${g.label}</strong><br/>
+          <span style="color:#5F7390">${getKindLabel(g.kind)} • ${g.city ?? g.id}</span><br/>
+          <span style="color:${color};font-weight:600">${g.status}</span>
+        </div>`,
+        { direction: "top", offset: [0, -6] },
+      );
+
+      marker.on("click", () => {
+        onSelectNodeId?.(g.id);
+      });
+
+      marker.addTo(group);
+    }
+
+    if (!hasFittedRef.current && geoEntities.length > 0) {
+      fitBounds();
+      hasFittedRef.current = true;
+    }
+  }, [geoEntities, linkedRoutes, selectedNodeId, onSelectNodeId, fitBounds]);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    const timer = window.setTimeout(() => {
+      map.invalidateSize();
+    }, 310);
+    return () => window.clearTimeout(timer);
+  }, [tilted3d]);
 
   return (
     <Card>
@@ -244,18 +323,14 @@ export function SupplyNetworkMap({
             <CardTitle>Supply Network Map</CardTitle>
             {geoEntities.length > 0 && (
               <StatusPill
-                label={
-                  usingMockLocations
-                    ? `${geoEntities.length} Nodes (Mock Locations)`
-                    : `${geoEntities.length} Geo Nodes`
-                }
-                tone={usingMockLocations ? "warning" : "primary"}
+                label={`${geoEntities.length} OpenStreetMap Nodes`}
+                tone="primary"
                 showDot={false}
               />
             )}
           </div>
           <CardDescription>
-            Geographic visualization of suppliers, warehouses, and customers linked by backend relationships.
+            Live OpenStreetMap geographic view of suppliers, warehouses, and customer orders linked by backend relationships.
           </CardDescription>
         </div>
 
@@ -265,7 +340,7 @@ export function SupplyNetworkMap({
             variant="outline"
             size="sm"
             aria-label="Zoom out map"
-            onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.15).toFixed(2))))}
+            onClick={() => mapInstanceRef.current?.zoomOut()}
             disabled={geoEntities.length === 0}
           >
             <ZoomOut className="h-3.5 w-3.5" />
@@ -275,7 +350,7 @@ export function SupplyNetworkMap({
             variant="outline"
             size="sm"
             aria-label="Zoom in map"
-            onClick={() => setZoom((z) => Math.min(2, Number((z + 0.15).toFixed(2))))}
+            onClick={() => mapInstanceRef.current?.zoomIn()}
             disabled={geoEntities.length === 0}
           >
             <ZoomIn className="h-3.5 w-3.5" />
@@ -284,7 +359,7 @@ export function SupplyNetworkMap({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => setZoom(1)}
+            onClick={fitBounds}
             disabled={geoEntities.length === 0}
           >
             <Maximize2 className="h-3 w-3" aria-hidden="true" />
@@ -309,83 +384,25 @@ export function SupplyNetworkMap({
             <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#DCE6F2] bg-white text-[#8798AD] shadow-2xs">
               <MapPin className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="mt-3 text-xs font-semibold text-[#102747]">Waiting for network entities</p>
+            <p className="mt-3 text-xs font-semibold text-[#102747]">Location data unavailable</p>
             <p className="mt-1 max-w-md text-[11px] text-[#5F7390]">
-              Connect to the backend overview endpoint to plot warehouses, suppliers, and customer nodes.
+              Connect to the backend overview endpoint with geographic coordinates (lat, lng, city) to plot the OpenStreetMap network.
             </p>
           </div>
         ) : (
           <div className="overflow-hidden rounded-xl border border-[#DCE6F2] bg-[#F8FBFF]">
             <div
-              className="transition-transform duration-300 ease-out"
+              className="relative z-0 transition-transform duration-300 ease-out"
               style={{
-                transform: tilted3d
-                  ? `perspective(950px) rotateX(22deg) scale(${zoom})`
-                  : `scale(${zoom})`,
+                transform: tilted3d ? "perspective(950px) rotateX(18deg)" : "none",
                 transformOrigin: "center center",
               }}
             >
-              <svg viewBox="0 0 800 300" className="h-[260px] sm:h-[300px] w-full">
-                <defs>
-                  <pattern id="map-grid" width="40" height="40" patternUnits="userSpaceOnUse">
-                    <path
-                      d="M 40 0 L 0 0 0 40"
-                      fill="none"
-                      stroke="#DCE6F2"
-                      strokeWidth="0.75"
-                    />
-                  </pattern>
-                </defs>
-                <rect width="800" height="300" fill="url(#map-grid)" />
-
-                {linkedRoutes.map((r) => {
-                  const p1 = projectedPoints.get(r.from.id);
-                  const p2 = projectedPoints.get(r.to.id);
-                  if (!p1 || !p2) return null;
-                  const cx = (p1.x + p2.x) / 2;
-                  const cy = Math.min(p1.y, p2.y) - 35;
-                  return (
-                    <path
-                      key={r.id}
-                      d={`M ${p1.x} ${p1.y} Q ${cx} ${cy} ${p2.x} ${p2.y}`}
-                      fill="none"
-                      stroke={r.color}
-                      strokeWidth={2}
-                      className="dm-traced-edge"
-                    />
-                  );
-                })}
-
-                {geoEntities.map((g) => {
-                  const pt = projectedPoints.get(g.id);
-                  if (!pt) return null;
-                  const color = getRouteColor(g.status);
-                  const isSelected = selectedNodeId === g.id;
-                  return (
-                    <g
-                      key={g.id}
-                      transform={`translate(${pt.x}, ${pt.y})`}
-                      onClick={() => onSelectNodeId?.(g.id)}
-                      className="cursor-pointer"
-                    >
-                      <circle
-                        r={isSelected ? 11 : 8}
-                        fill="#FFFFFF"
-                        stroke={color}
-                        strokeWidth={isSelected ? 3 : 2.5}
-                      />
-                      <circle r={3.5} fill={color} />
-                      <text
-                        y={-12}
-                        textAnchor="middle"
-                        className="fill-[#102747] text-[10px] font-semibold"
-                      >
-                        {g.label}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
+              <div
+                ref={mapContainerRef}
+                aria-label="OpenStreetMap Supply Network"
+                className="h-[300px] sm:h-[360px] w-full bg-[#EAF2FB]"
+              />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DCE6F2] bg-white px-4 py-2 text-[10px] text-[#5F7390]">
               <div className="flex items-center gap-3">
@@ -399,7 +416,7 @@ export function SupplyNetworkMap({
                   <span className="h-2 w-2 rounded-full bg-[#F05265]" /> At Risk
                 </span>
               </div>
-              <span>Click any marker to inspect node details</span>
+              <span>Click any marker to inspect node details • Tiles © OpenStreetMap</span>
             </div>
           </div>
         )}
