@@ -5,6 +5,7 @@ export interface SeedResult {
   warehouses_seeded: number;
   suppliers_seeded: number;
   orders_seeded: number;
+  demand_history_seeded: number;
 }
 
 export const CANONICAL_5D_EMAIL =
@@ -41,10 +42,12 @@ export async function seedDatabase(
       if (Number(existing?.cnt ?? 0) > 0) {
         const sup = await tx.get<{ cnt: number }>("SELECT COUNT(*) AS cnt FROM suppliers");
         const ord = await tx.get<{ cnt: number }>("SELECT COUNT(*) AS cnt FROM customer_orders");
+        const hist = await tx.get<{ cnt: number }>("SELECT COUNT(*) AS cnt FROM demand_history");
         return {
           warehouses_seeded: Number(existing?.cnt ?? 0),
           suppliers_seeded: Number(sup?.cnt ?? 0),
           orders_seeded: Number(ord?.cnt ?? 0),
+          demand_history_seeded: Number(hist?.cnt ?? 0),
         };
       }
     }
@@ -117,6 +120,45 @@ export async function seedDatabase(
       );
     }
 
+    // 12 weeks of observed demand (week beginning Monday) for the canonical copy-paper SKU.
+    // WH-SCR trends up, WH-STM is stable/growing, WH-NSH grows modestly.
+    const demandHistory: Record<string, readonly number[]> = {
+      "WH-SCR": [210, 240, 230, 260, 250, 280, 300, 290, 320, 310, 340, 360],
+      "WH-STM": [180, 175, 190, 200, 195, 205, 210, 220, 215, 225, 230, 240],
+      "WH-NSH": [120, 130, 125, 140, 135, 150, 145, 155, 150, 160, 165, 170],
+    };
+    const historyWeeks = [
+      "2026-09-28",
+      "2026-10-05",
+      "2026-10-12",
+      "2026-10-19",
+      "2026-10-26",
+      "2026-11-02",
+      "2026-11-09",
+      "2026-11-16",
+      "2026-11-23",
+      "2026-11-30",
+      "2026-12-07",
+      "2026-12-14",
+    ];
+    let demandHistorySeeded = 0;
+    for (const [warehouseCode, quantities] of Object.entries(demandHistory)) {
+      for (let i = 0; i < historyWeeks.length; i += 1) {
+        await tx.run(
+          "INSERT INTO demand_history (id, warehouse_id, product_id, week_start, quantity, source) VALUES (?, ?, ?, ?, ?, ?)",
+          [
+            `DH-${warehouseCode}-A4-${i + 1}`,
+            warehouseCode,
+            "SKU-A4-WHT",
+            historyWeeks[i],
+            quantities[i],
+            "SEED_DEMO",
+          ],
+        );
+        demandHistorySeeded += 1;
+      }
+    }
+
     await tx.run(
       "INSERT INTO purchase_orders (id, po_number, supplier_id, dest_warehouse_id, status, expected_delivery, revised_delivery) VALUES (?, ?, ?, ?, ?, ?, ?)",
       ["PO-2026-104", "PO-2026-104", "SUP-01", "WH-SCR", "IN_TRANSIT", "2026-12-20", null],
@@ -163,6 +205,7 @@ export async function seedDatabase(
       warehouses_seeded: warehouses.length,
       suppliers_seeded: suppliers.length,
       orders_seeded: customerOrders.length,
+      demand_history_seeded: demandHistorySeeded,
     };
   });
 }

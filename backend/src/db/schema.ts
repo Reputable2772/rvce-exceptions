@@ -182,6 +182,15 @@ export const SCHEMA_TABLES_SQL: readonly string[] = [
     new_state TEXT NOT NULL,
     created_at TEXT NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS demand_history (
+    id TEXT PRIMARY KEY,
+    warehouse_id TEXT NOT NULL REFERENCES warehouses(id),
+    product_id TEXT NOT NULL REFERENCES products(id),
+    week_start TEXT NOT NULL,
+    quantity INTEGER NOT NULL CHECK (quantity >= 0),
+    source TEXT NOT NULL DEFAULT 'SEED_DEMO',
+    UNIQUE (warehouse_id, product_id, week_start)
+  )`,
   `CREATE TABLE IF NOT EXISTS idempotency_records (
     idempotency_key TEXT PRIMARY KEY,
     operation TEXT NOT NULL,
@@ -193,6 +202,7 @@ export const SCHEMA_TABLES_SQL: readonly string[] = [
 
 export const ALL_TABLE_NAMES_DELETE_ORDER: readonly string[] = [
   "idempotency_records",
+  "demand_history",
   "audit_logs",
   "approvals",
   "recovery_actions",

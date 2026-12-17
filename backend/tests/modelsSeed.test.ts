@@ -24,6 +24,7 @@ describe("T-06 DB schema, ATP/freshness invariants & seed --reset", () => {
       warehouses_seeded: 3,
       suppliers_seeded: 5,
       orders_seeded: 4,
+      demand_history_seeded: 36,
     });
 
     // Second seed without reset stays idempotent

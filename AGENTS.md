@@ -8,8 +8,9 @@ Shared rules for **N = 3** concurrent agents (OpenCode / Antigravity, native Win
 - **Pre-Phase-2 Spikes:** Smoke-test `highs` MILP solver, `@google/genai` structured JSON extraction, `unpdf`, `node:sqlite`, and `mqtt` simulator inside `nix develop`.
 
 ## 2. Specs, Contracts & Scope Split
-- Read `spec/ARCHITECTURE.md`, `spec/USER_FLOWS.md`, `spec/CONTRACTS.md`, and `TASKS.md` before coding.
-- **Skip Non-Goals:** Follow `spec/ARCHITECTURE.md` §7 strictly (no auth/OAuth, no full ERP CRUD, no image OCR/VLM, no live GPS/VRP, no multi-agent LLM loops).
+- Read `PLAN.md`, `spec/ARCHITECTURE.md`, `spec/USER_FLOWS.md`, `spec/CONTRACTS.md`, and `TASKS.md` before coding.
+- **`PLAN.md` takes precedence:** `PLAN.md` is the authoritative scope document for demand forecasting, shortage prediction, restock recommendations, and real-time shipment tracking. Where `spec/` or this file conflicts with `PLAN.md`, follow `PLAN.md`. Its new read-only endpoints (`/tracking`, `/forecasts`, `/shortage-predictions`, `/restock-recommendations`) and the `demand_history` table are approved additions; existing contracts and safety gates must not regress.
+- **Skip Non-Goals:** Follow `spec/ARCHITECTURE.md` §7 and `PLAN.md` §1.2 strictly (no auth/OAuth, no full ERP CRUD, no image OCR/VLM, no live GPS/VRP, no multi-agent LLM loops).
 - **Deferred Frontend Split:** `backend/` (`/docs`, `/openapi.json`, `scripts/demoRunner.ts`) is the active 12h target. `frontend/` is deferred to a separate task split—do not scaffold or edit `frontend/` until frontend tasks are created.
 - **Contract Lock:** Never modify `spec/CONTRACTS.md`, API routes, payloads, error codes, or DB schemas on your own—stop and ask the human first. Build against `spec/CONTRACTS.md` §3 Dunder Mifflin fixtures immediately (`Mock-First`).
 
@@ -27,8 +28,8 @@ Shared rules for **N = 3** concurrent agents (OpenCode / Antigravity, native Win
 - **Work directly on `main`** (no feature branches). Run `git pull --rebase` before starting work and before pushing.
 - **3-Agent Lane Ownership** (edit **only** your lane's `Owned Paths`; verify with `git diff --name-only` before pushing):
   1. `backend-infra` — `flake.nix`, `flake.lock`, `package.json`, `package-lock.json`, `tsconfig.json`, `justfile`, `TASKS.md`, `.env.example`, `backend/src/server.ts`, `backend/src/routes/`, `backend/src/db/`, `backend/src/schemas/`
-  2. `ai-solver` — `backend/src/services/llmExtractor.ts`, `backend/src/services/explainer.ts`, `backend/src/services/impactEngine.ts`, `backend/src/services/solver.ts`
-  3. `networks-qa` — `backend/src/services/mqttSimulator.ts`, `backend/tests/`, `scripts/demoRunner.ts`
+  2. `ai-solver` — `backend/src/services/llmExtractor.ts`, `backend/src/services/explainer.ts`, `backend/src/services/impactEngine.ts`, `backend/src/services/solver.ts`, `backend/src/services/forecastService.ts`, `backend/src/services/shortagePredictor.ts`, `backend/src/services/restockRecommender.ts`
+  3. `networks-qa` — `backend/src/services/mqttSimulator.ts`, `backend/src/services/trackingService.ts`, `backend/tests/`, `scripts/demoRunner.ts`
 - **`agent-bridge` Live Board** (do not edit `TASKS.md` during active multi-agent implementation):
   - **Session start:** Call `identify(agent_name="<harness>", session_label="<role>", context="rvce-exceptions")` (if missing, `create_context(name="rvce-exceptions")` first), then `agent_status()`, `list_tasks()`, `get_memory()`, and `read_messages()`.
   - **Claiming work:** Pick only unblocked tasks for your lane (`Depends On` all `done`, `Owned Paths` free). Call `update_task(id="<task_id>", status="in_progress", notes="Claimed by <role>")` and `broadcast(content="...")`.

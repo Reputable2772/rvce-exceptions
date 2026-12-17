@@ -14,6 +14,7 @@ import { registerDraftRoutes } from "./routes/drafts.js";
 import { registerDisruptionRoutes } from "./routes/disruptions.js";
 import { registerMqttRoutes } from "./routes/mqtt.js";
 import { registerOverviewRoutes } from "./routes/overview.js";
+import { registerPlanningRoutes } from "./routes/planning.js";
 import { registerPlanRoutes } from "./routes/plans.js";
 import { ApiError } from "./schemas/common.js";
 
@@ -98,6 +99,7 @@ export async function buildApp(
   registerPlanRoutes(app, db);
   registerOverviewRoutes(app, db);
   registerDraftRoutes(app, db);
+  registerPlanningRoutes(app, db);
 
   return app;
 }

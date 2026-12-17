@@ -11,7 +11,7 @@
     "dev": "node --experimental-sqlite --import tsx --watch backend/src/server.ts",
     "start": "node --experimental-sqlite --import tsx backend/src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-sqlite ./node_modules/vitest/vitest.mjs run",
+    "test": "node --experimental-sqlite ./node_modules/vitest/vitest.mjs run backend/tests",
     "verify": "npm run typecheck && npm test",
     "seed": "node --experimental-sqlite --import tsx backend/src/db/seed.ts",
     "demo": "node --experimental-sqlite --import tsx scripts/demoRunner.ts",
