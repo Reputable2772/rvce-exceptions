@@ -277,16 +277,6 @@ export function AppShell({ children }: AppShellProps) {
                     className="hidden sm:inline-flex"
                     tooltip="Live HiGHS MILP WebAssembly smoke check executed by /api/v1/health."
                   />
-                  <StatusPill
-                    label={health?.demo_mode ? "Demo Mode" : "Auth Required"}
-                    tone={health?.demo_mode ? "warning" : "neutral"}
-                    className="hidden xl:inline-flex"
-                    tooltip={
-                      health?.demo_mode
-                        ? "DEMO_MODE=true: Zero-login operational mode active."
-                        : "DEMO_MODE=false: X-Demo-Token header required for state-changing routes."
-                    }
-                  />
                 </>
               )}
 

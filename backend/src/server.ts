@@ -9,6 +9,8 @@ import {
   validatorCompiler,
 } from "fastify-type-provider-zod";
 import highs from "highs";
+import { readFileSync, existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { getDb, type DbAdapter } from "./db/client.js";
 import { registerDraftRoutes } from "./routes/drafts.js";
 import { registerDisruptionRoutes } from "./routes/disruptions.js";
@@ -17,6 +19,36 @@ import { registerOverviewRoutes } from "./routes/overview.js";
 import { registerPlanningRoutes } from "./routes/planning.js";
 import { registerPlanRoutes } from "./routes/plans.js";
 import { ApiError } from "./schemas/common.js";
+
+function loadDotenv(): void {
+  try {
+    const envPath = resolve(process.cwd(), ".env");
+    if (existsSync(envPath)) {
+      const lines = readFileSync(envPath, "utf8").split(/\r?\n/);
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#")) continue;
+        const eqIdx = trimmed.indexOf("=");
+        if (eqIdx === -1) continue;
+        const key = trimmed.slice(0, eqIdx).trim();
+        let value = trimmed.slice(eqIdx + 1).trim();
+        if (
+          (value.startsWith('"') && value.endsWith('"')) ||
+          (value.startsWith("'") && value.endsWith("'"))
+        ) {
+          value = value.slice(1, -1);
+        }
+        if (process.env[key] === undefined) {
+          process.env[key] = value;
+        }
+      }
+    }
+  } catch {
+    // Dotenv loading is best-effort; env vars may be set externally.
+  }
+}
+
+loadDotenv();
 
 function isDemoMode(): boolean {
   const raw = (process.env.DEMO_MODE ?? "true").trim().toLowerCase();
