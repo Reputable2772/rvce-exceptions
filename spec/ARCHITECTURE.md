@@ -23,7 +23,7 @@ All inventory-mutating actions run inside ACID DB transactions separating **Phys
 
 | Entity / Table | Key Fields & Relations | State Transitions |
 | --- | --- | --- |
-| `suppliers` | `id`, `code`, `name`, `reliability_score` (`0.0–1.0`), `expedite_lead_hours`, `expedite_surcharge_usd`, `expedite_moq`, `expedite_max_qty` | Static / updated on PO completion (`reliability_score` recalculated) |
+| `suppliers` | `id`, `code`, `name`, `reliability_score` (`0.0–1.0`), `expedite_lead_hours`, `expedite_surcharge_usd`, `expedite_moq`, `expedite_max_qty` | Configured baseline vendor score; observed on-time rate, delay frequency, and avg delay duration derived live from `purchase_orders`, `disruption_events`, `mqtt_events`, and `recovery_actions` |
 | `products` | `id`, `sku`, `name`, `unit`, `unit_cost_usd` | Active catalog |
 | `warehouses` | `id`, `code`, `name`, `location` | Active hubs (`WH-SCR`, `WH-STM`, `WH-NSH`) |
 | `inventory` | `id`, `warehouse_id` (FK), `product_id` (FK), `physical_quantity`, `reserved_quantity`, `safety_buffer_qty`, `last_verified_at`, `stock_source`, `is_stale` (computed `available_to_promise = max(0, physical - reserved - safety_buffer_qty)`) | Transactional `reserve` / `transfer_out` / `transfer_in` (invariant: `reserved <= physical`) |
@@ -68,23 +68,29 @@ All inventory-mutating actions run inside ACID DB transactions separating **Phys
   - Simulated execution results carry `is_simulated: true`. If an execution action fails or a secondary disruption arrives, the system sets the affected action/plan to `FAILED` or `PARTIALLY_EXECUTED`, spawns a linked child `DisruptionEvent` (`parent_disruption_id`), and triggers fresh impact analysis + re-planning.
 - **H. Dynamic Baseline Comparison:**
   - `baseline_comparison` is calculated live from identical scenario inputs (naive single-supplier hotshot expedite cost, manual triage completion hours, orders protected without solver, and action count) — never hardcoded.
-- **I. Demo Security:**
-  - Zero-login operation (`Michael Scott` persona) is permitted **only** when `DEMO_MODE=true`. When `DEMO_MODE=false`, state-changing endpoints require `X-Demo-Token` matching `DEMO_API_TOKEN` (otherwise `401 UNAUTHORIZED_NON_DEMO`). Never expose `GEMINI_API_KEY` or `DATABASE_URL` in API responses or logs, and label all simulated approvals `auth_mode: "DEMO_SIMULATED"`.
+- **I. Demo Persona & Secret Hygiene:**
+  - Zero-login operation (`Michael Scott` persona) is enabled across the platform with no auth/token gates (`X-Demo-Token` removed). `DEMO_MODE=true` toggles deterministic regex/template fallbacks instead of live Gemini API calls. Never expose `GEMINI_API_KEY` or `DATABASE_URL` in API responses or logs, and label all simulated approvals `auth_mode: "DEMO_SIMULATED"`.
+- **J. Observed Analytics, Non-Fabrication & SDG Transparency:**
+  - **Supplier reliability non-fabrication:** `GET /api/v1/analytics/supplier-reliability` derives historical performance strictly from real `purchase_orders`, `disruption_events`, `mqtt_events`, and `recovery_actions`. It never manufactures historical records from `suppliers.reliability_score`, returns `null` when a supplier has `0` POs or `0` delays, and sets `trend_available: false` (`trend_points: []`) when fewer than `2` dated observation periods exist.
+  - **Measured vs. Estimated separation:** `GET /api/v1/analytics/sdg-alignment` and `GET /api/v1/analytics/distributor-efficiency` explicitly separate **measured outcomes** (DB-verified recovery plans, executed actions, inventory freshness, fulfilled/protected orders) from **estimates** (comparative CO₂ emission factors `0.08 / 0.12 / 0.35 kg CO₂/box`, projected waste avoided, proposed plan metrics).
+  - **Simulated shipment telemetry:** Shipment tracking surfaces `origin_label`, `destination_label`, `expected_arrival`, `revised_arrival`, `active_delay_alerts`, `latest_delay_reason`, and `last_event_at`, while labeling MQTT simulator events as `event_source: "SIMULATED"` and noting external carrier API integration as a separate enhancement.
 
 ## 6. Data & Directory Ownership
 
 | Area | Path | Owner Role |
 | --- | --- | --- |
-| Reproducible Dev Environment | `flake.nix`, `flake.lock`, `package.json`, `package-lock.json`, `tsconfig.json`, `justfile`, `.env.example`, `TASKS.md` | `backend-infra` |
+| Reproducible Dev Environment | `flake.nix`, `flake.lock`, `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `justfile`, `.env.example` | `backend-infra` |
 | Spec & Contracts | `spec/USER_FLOWS.md`, `spec/ARCHITECTURE.md`, `spec/CONTRACTS.md` | Shared Lock |
-| Fastify App & Routes | `backend/src/server.ts`, `backend/src/routes/` | `backend-infra` |
+| Fastify App & Routes | `backend/src/server.ts`, `backend/src/routes/` (`disruptions.ts`, `plans.ts`, `drafts.ts`, `mqtt.ts`, `overview.ts`, `planning.ts`, `analytics.ts`) | `backend-infra` |
 | DB Schema, Repository & Seed Data | `backend/src/db/` | `backend-infra` |
-| Zod Contracts & OpenAPI | `backend/src/schemas/` | `backend-infra` |
+| Zod Contracts & OpenAPI | `backend/src/schemas/` (`common.ts`, `disruptions.ts`, `plans.ts`, `mqtt.ts`, `overview.ts`, `planning.ts`, `analytics.ts`) | `backend-infra` |
 | AI Extraction & Explanation | `backend/src/services/llmExtractor.ts`, `backend/src/services/explainer.ts` | `ai-solver` |
 | Impact & HiGHS MILP Solver | `backend/src/services/impactEngine.ts`, `backend/src/services/solver.ts` | `ai-solver` |
-| MQTT Telemetry Simulator | `backend/src/services/mqttSimulator.ts` | `networks-qa` |
+| Forecasting, Shortages & Restock | `backend/src/services/forecastService.ts`, `backend/src/services/shortagePredictor.ts`, `backend/src/services/restockRecommender.ts` | `ai-solver` |
+| Analytics & SDG Intelligence | `backend/src/services/analyticsService.ts` | `backend-infra` |
+| MQTT Simulator & Shipment Tracking | `backend/src/services/mqttSimulator.ts`, `backend/src/services/trackingService.ts` | `networks-qa` |
 | Demo Runner & Test Suite | `backend/tests/`, `scripts/demoRunner.ts` | `networks-qa` |
-| Web UI (Split Later) | `frontend/` *(deferred — separate task split)* | Frontend Engineer (Phase 2) |
+| Web UI (Control Tower & Audit) | `frontend/` (`frontend/src/**`, `frontend/package.json`) | `frontend` |
 
 ## 7. Explicit Non-Goals (Do Not Build)
 - [ ] No real user signup, OAuth, password reset, or multi-tenant RBAC login screens.

@@ -22,7 +22,7 @@ All API errors return this envelope:
   }
 }
 ```
-Standard error `code` enum: `VALIDATION_ERROR`, `NOT_FOUND`, `EXTRACTION_FAILED`, `CONFIRMATION_REQUIRED`, `STALE_INVENTORY_CONFIRMATION_REQUIRED`, `STALE_PLAN`, `DUPLICATE_IDEMPOTENCY_KEY`, `SOLVER_INFEASIBLE`, `APPROVAL_OVERRIDE_REQUIRED`, `INVALID_STATE_TRANSITION`, `MALFORMED_EVENT`, `UNAUTHORIZED_NON_DEMO`, `INTERNAL_ERROR`.
+Standard error `code` enum: `VALIDATION_ERROR`, `NOT_FOUND`, `EXTRACTION_FAILED`, `CONFIRMATION_REQUIRED`, `STALE_INVENTORY_CONFIRMATION_REQUIRED`, `STALE_PLAN`, `DUPLICATE_IDEMPOTENCY_KEY`, `SOLVER_INFEASIBLE`, `APPROVAL_OVERRIDE_REQUIRED`, `INVALID_STATE_TRANSITION`, `MALFORMED_EVENT`, `INTERNAL_ERROR`.
 
 ---
 
@@ -374,17 +374,16 @@ Standard error `code` enum: `VALIDATION_ERROR`, `NOT_FOUND`, `EXTRACTION_FAILED`
 - **Response (`201` on new, `200` on `DUPLICATE`):** Returns `mqtt_event` (`event_id`, `processing_status`: `"PROCESSED" | "DUPLICATE" | "OUT_OF_ORDER"`, `event_source`, `buffered_offline`) + optional `disruption` payload. `GET /api/v1/mqtt/events` returns recent telemetry ordered descending by `event_timestamp`.
 
 ### `GET /api/v1/tracking/shipments` & `GET /api/v1/tracking/shipments/{shipment_code}`
-- **Owner:** `networks-qa` + `backend-infra` | **Consumer:** Live Shipment Tracking Panel, Future Frontend Ticker
-- **Scope authority:** Full field-level contract and health rules live in `PLAN.md` §3.1 (authoritative).
+- **Owner:** `networks-qa` + `backend-infra` | **Consumer:** Live Shipment Tracking Panel, Frontend Ticker & Timeline Drawer
 - **`GET /api/v1/tracking/shipments`** optional query: `status`, `carrier`, `limit` (`1–100`, default `50`).
-  - **Response (`200`):** `generated_at`, `summary` (`total`, `dispatched`, `in_transit`, `delayed`, `arrived`, `at_risk`), and `shipments[]` (`shipment_code`, `po_number`, `supplier_code`, `supplier_name`, `carrier`, `warehouse_code`, `sku`, `quantity`, `status`, `health`: `"ON_TRACK" | "AT_RISK" | "DELAYED" | "ARRIVED"`, `expected_arrival`, `last_event_at`, `delay_days`, `event_source`, `buffered_offline`, `progress_pct`, `telemetry_events_count`, `latest_event`).
+  - **Response (`200`):** `generated_at`, `summary` (`total`, `dispatched`, `in_transit`, `delayed`, `arrived`, `at_risk`), and `shipments[]` (`shipment_code`, `po_number`, `supplier_code`, `supplier_name`, `origin_label`, `destination_label`, `carrier`, `warehouse_code`, `sku`, `quantity`, `status`, `health`: `"ON_TRACK" | "AT_RISK" | "DELAYED" | "ARRIVED"`, `expected_arrival`, `revised_arrival`, `last_event_at`, `delay_days`, `active_delay_alerts`, `latest_delay_reason`, `event_source`, `telemetry_mode_note`, `buffered_offline`, `progress_pct`, `telemetry_events_count`, `latest_event`).
 - **`GET /api/v1/tracking/shipments/{shipment_code}`**
   - **Response (`200`):** `{ shipment, timeline[] }` where `timeline` is ordered ascending by `event_timestamp` and includes `event_id`, `event_type`, `event_source`, `event_timestamp`, `received_at`, `processing_status`, `delay_days`, `buffered_offline`, `reason`.
   - **`404 NOT_FOUND`** if the shipment code does not exist.
+- *(Simulated telemetry note: MQTT events with `event_source: "SIMULATED"` demonstrate incoming real-time-style events from the in-process simulator; external carrier API integration is a separate enhancement.)*
 
 ### `GET /api/v1/forecasts/demand`
 - **Owner:** `ai-solver` + `backend-infra` | **Consumer:** Demand Forecast Panel, Restock Planner
-- **Scope authority:** `PLAN.md` §3.2 (authoritative).
 - **Query:** `sku` (required), `warehouse_code` (required), `horizon_days` (`7–56`, default `28`).
 - **Response (`200`):**
 ```json
@@ -417,7 +416,6 @@ Standard error `code` enum: `VALIDATION_ERROR`, `NOT_FOUND`, `EXTRACTION_FAILED`
 
 ### `GET /api/v1/shortage-predictions`
 - **Owner:** `ai-solver` + `backend-infra` | **Consumer:** Shortage Risk Panel, Restock Planner
-- **Scope authority:** `PLAN.md` §3.3 (authoritative).
 - **Query:** `warehouse_code?`, `sku?`, `horizon_days?` (`7–56`, default `28`), `min_risk?` (`LOW | MEDIUM | HIGH | CRITICAL`).
 - **Response (`200`):**
 ```json
@@ -451,7 +449,6 @@ Standard error `code` enum: `VALIDATION_ERROR`, `NOT_FOUND`, `EXTRACTION_FAILED`
 
 ### `GET /api/v1/restock-recommendations`
 - **Owner:** `ai-solver` + `backend-infra` | **Consumer:** Restock Action Panel, SDG Impact Summary
-- **Scope authority:** `PLAN.md` §3.4 (authoritative).
 - **Query:** `warehouse_code?`, `sku?`, `horizon_days?` (`7–56`, default `28`), `budget_cap_usd?`, `include_no_risk?`, `limit?` (`1–50`, default `10`).
 - **Response (`200`):**
 ```json
@@ -475,10 +472,13 @@ Standard error `code` enum: `VALIDATION_ERROR`, `NOT_FOUND`, `EXTRACTION_FAILED`
       "warehouse_name": "Scranton Hub",
       "sku": "SKU-A4-WHT",
       "product_name": "Dunder Mifflin 8.5x11 Copy Paper 20lb Case",
+      "forecast_horizon_days": 28,
       "risk_level": "CRITICAL",
       "days_of_supply": 2.1,
       "projected_stockout_date": "2026-12-19",
       "projected_shortage_units": 390,
+      "expected_shortage_reduction_units": 390,
+      "remaining_shortage_after_restock_units": 0,
       "recommended_order_qty": 450,
       "reorder_point_units": 250,
       "strategy": "INTER_WAREHOUSE_TRANSFER",
@@ -505,11 +505,187 @@ Standard error `code` enum: `VALIDATION_ERROR`, `NOT_FOUND`, `EXTRACTION_FAILED`
   - `strategy`: `"INTER_WAREHOUSE_TRANSFER" | "EXPEDITE_SUPPLIER" | "STANDARD_REORDER"`.
   - Recommendations are advisory and never mutate inventory.
 
+### `GET /api/v1/analytics/distributor-efficiency`
+- **Owner:** `backend-infra` | **Consumer:** Frontend `/audit` Distributor Efficiency Intelligence Panel
+- **Response (`200`):** Computes warehouse-wise fulfilment, fill rate, delayed orders, measured vs. projected fulfilment & delivery times, distribution cost per order, stock utilisation, transfer vs. expedite efficiency, and orders protected by optimisation directly from `warehouses`, `inventory`, `customer_orders`, `recovery_plans`, `recovery_actions`, and `transfer_lanes`.
+```json
+{
+  "generated_at": "2026-12-17T23:00:00.000Z",
+  "summary": {
+    "total_orders": 14,
+    "protected_orders": 6,
+    "on_track_orders": 7,
+    "delayed_or_at_risk_orders": 1,
+    "overall_fill_rate_pct": 96.4,
+    "avg_fulfilment_hours_measured": 17.0,
+    "avg_fulfilment_hours_projected": 17.0,
+    "avg_delivery_lead_hours": 16.9,
+    "distribution_cost_per_order_measured_usd": 586.0,
+    "distribution_cost_per_order_projected_usd": null,
+    "warehouse_utilisation_pct": 31.7,
+    "total_physical_units": 1990,
+    "total_reserved_units": 550,
+    "total_safety_buffer_units": 105,
+    "total_available_to_promise": 1335,
+    "total_transfer_boxes": 920,
+    "total_expedite_boxes": 100,
+    "transfer_share_pct": 90.2,
+    "avg_transfer_cost_per_box_usd": 2.23,
+    "avg_expedite_cost_per_box_usd": 8.5,
+    "action_execution_success_rate_pct": 100.0,
+    "orders_protected_verified": 5,
+    "orders_protected_executing_or_approved": 0,
+    "orders_protected_projected": 0,
+    "sla_penalties_avoided_usd": 4840.0
+  },
+  "warehouses": [
+    {
+      "warehouse_code": "WH-SCR",
+      "warehouse_name": "Scranton Hub",
+      "location": "Scranton, PA",
+      "physical_units": 510,
+      "reserved_units": 230,
+      "safety_buffer_units": 35,
+      "available_to_promise": 245,
+      "utilisation_pct": 52.0,
+      "atp_share_pct": 48.0,
+      "total_orders": 6,
+      "protected_orders": 2,
+      "on_track_orders": 4,
+      "delayed_or_at_risk_orders": 0,
+      "total_ordered_units": 1700,
+      "covered_units": 1700,
+      "fill_rate_pct": 100.0,
+      "inbound_transfer_units": 600,
+      "outbound_transfer_units": 0,
+      "avg_recovery_completion_hours": 18.0,
+      "distribution_cost_per_order_usd": 720.0
+    }
+  ],
+  "lane_benchmarks": [
+    {
+      "lane_id": "LANE-STM-NSH",
+      "source_warehouse_code": "WH-STM",
+      "dest_warehouse_code": "WH-NSH",
+      "cost_per_unit_usd": 1.9,
+      "transit_hours": 12
+    }
+  ]
+}
+```
+*(Fields representing ratios over zero observations—e.g., `avg_fulfilment_hours_measured` when 0 plans are `VERIFIED`, or `fill_rate_pct` when a warehouse has 0 orders—return `null` rather than placeholder numbers.)*
+
+### `GET /api/v1/analytics/supplier-reliability`
+- **Owner:** `backend-infra` | **Consumer:** Frontend `/audit` Supplier Reliability Intelligence Panel
+- **Response (`200`):** Aggregates **strictly observed** supplier performance from `purchase_orders`, `disruption_events`, `mqtt_events`, and `recovery_actions` alongside `configured_reliability_score`. Never manufactures historical records from `reliability_score`.
+```json
+{
+  "generated_at": "2026-12-17T23:00:00.000Z",
+  "summary": {
+    "total_suppliers": 5,
+    "total_observed_pos": 12,
+    "total_observed_delay_events": 4,
+    "avg_configured_reliability_pct": 88.6,
+    "observed_network_on_time_rate_pct": 58.3,
+    "observed_avg_delay_days": 3.3,
+    "trend_available": true,
+    "data_note": "Historical trend points reflect observed timestamped delay events in the operational database."
+  },
+  "suppliers": [
+    {
+      "code": "SUP-01",
+      "name": "Hammermill Millworks",
+      "configured_reliability_score": 0.86,
+      "total_purchase_orders": 3,
+      "delayed_purchase_orders": 2,
+      "observed_on_time_delivery_rate_pct": 33.3,
+      "observed_delay_frequency": 2,
+      "delay_rate_per_po_pct": 66.7,
+      "avg_delay_duration_days": 3.5,
+      "recovery_pos_executed": 0,
+      "recovery_pos_failed": 0,
+      "expedite_lead_hours": null,
+      "expedite_surcharge_usd": null,
+      "expedite_moq": null,
+      "expedite_max_qty": null
+    }
+  ],
+  "trend_points": [
+    {
+      "date": "2026-10",
+      "supplier_code": "SUP-01",
+      "observed_on_time_rate_pct": 0.0,
+      "delay_events": 1,
+      "avg_delay_days": 3.0
+    }
+  ]
+}
+```
+*(When fewer than 2 distinct dated observation periods exist, `trend_available` is `false` and `trend_points` is `[]`.)*
+
+### `GET /api/v1/analytics/sdg-alignment`
+- **Owner:** `backend-infra` + `ai-solver` | **Consumer:** Frontend `/audit` SDG Alignment Panel & `/` Restock & SDG Tab
+- **Query:** `horizon_days?` (`7–56`, default `28`).
+- **Response (`200`):** Explicitly separates **`measured_outcomes`** (DB-verified plans, executed actions, inventory freshness) from **`estimates`** (comparative CO₂ emission factors `0.08 / 0.12 / 0.35 kg CO₂/box` and projected waste avoided).
+```json
+{
+  "generated_at": "2026-12-17T23:00:00.000Z",
+  "sdg_9": {
+    "title": "Industry, Innovation & Infrastructure",
+    "measured_outcomes": {
+      "verified_recovery_plans_count": 4,
+      "executed_actions_count": 5,
+      "failed_actions_count": 0,
+      "action_success_rate_pct": 100.0,
+      "human_confirmed_disruptions_count": 4,
+      "api_integrable": true,
+      "openapi_spec_path": "/openapi.json"
+    },
+    "estimates": {
+      "active_proposed_plans_count": 0,
+      "advisory_restock_recommendations_count": 2
+    }
+  },
+  "sdg_12": {
+    "title": "Responsible Consumption & Production",
+    "measured_outcomes": {
+      "orders_protected_verified_count": 5,
+      "boxes_recovered_executed": 1020,
+      "fresh_inventory_rows_count": 9,
+      "total_inventory_rows_count": 9,
+      "inventory_freshness_pct": 100.0,
+      "total_safety_buffer_units": 105
+    },
+    "estimates": {
+      "restock_waste_avoided_units_estimate": 265,
+      "proposed_plan_shortfall_covered_units": 1020,
+      "methodology_note": "Waste avoided is estimated from right-sized shortfall coverage vs. unbuffered emergency over-ordering."
+    }
+  },
+  "sdg_13": {
+    "title": "Climate Action — Logistics Emissions Efficiency",
+    "measured_outcomes": {
+      "executed_transfer_boxes": 920,
+      "executed_expedite_boxes": 100,
+      "executed_transfer_share_pct": 90.2
+    },
+    "estimates": {
+      "restock_estimated_co2_kg": 21.2,
+      "restock_lowest_co2_options_count": 2,
+      "recovery_plan_estimated_co2_kg": 108.6,
+      "naive_hotshot_baseline_co2_kg": 357.0,
+      "estimated_co2_avoided_kg": 248.4,
+      "methodology_note": "Comparative emission estimates using 0.08 kg CO2/box (inter-warehouse transfer), 0.12 kg CO2/box (standard reorder), and 0.35 kg CO2/box (expedite freight) — not audited LCA measurements."
+    }
+  }
+}
+```
+
 ### `GET /api/v1/overview`, `GET /api/v1/audit-logs` & `POST /api/v1/demo/reset`
-- **Owner:** `backend-infra` | **Consumer:** Future Frontend `/audit`, Command Center Header, Repeatable CLI Demo Runner
-- **`GET /api/v1/overview` (`200`):** Returns `warehouses` ATP inventory matrix (with `last_verified_at`, `stock_source`, `safety_buffer_qty`, `is_stale`), `suppliers` with calculated `reliability_score`, `active_disruptions`, and `customer_orders`.
+- **Owner:** `backend-infra` | **Consumer:** Frontend `/audit`, Command Center Header, CLI Demo Runner
+- **`GET /api/v1/overview` (`200`):** Returns `warehouses` ATP inventory matrix (with `last_verified_at`, `stock_source`, `safety_buffer_qty`, `is_stale`), `suppliers` with `reliability_score`, `active_disruptions`, and `customer_orders`.
 - **`GET /api/v1/audit-logs` (`200`):** Returns append-only `audit_logs` list (`actor`, `entity_type`, `entity_id`, `action`, `previous_state`, `new_state`, `created_at`).
-- **`POST /api/v1/demo/reset` (`200` when `DEMO_MODE=true`, `403` otherwise):** Resets seeded Dunder Mifflin state idempotently for deterministic repeatable CLI demo runs.
+- **`POST /api/v1/demo/reset` (`200`):** Resets seeded Dunder Mifflin state idempotently (no `X-Demo-Token` required) and returns `{ status: "reset", warehouses_seeded, suppliers_seeded, purchase_orders_seeded, shipments_seeded, orders_seeded, demand_history_seeded, historical_recoveries_seeded }`.
 
 ---
 
@@ -517,10 +693,10 @@ Standard error `code` enum: `VALIDATION_ERROR`, `NOT_FOUND`, `EXTRACTION_FAILED`
 
 > Shared across database seeding, unit/integration tests, `DEMO_MODE=true`, and future frontend MSW mocks.
 
-- **Warehouses (3):**
+- **Warehouses (3) & Transfer Lanes (4):**
   - `WH-SCR` — Scranton Hub (Scranton, PA)
-  - `WH-STM` — Stamford Annex (Stamford, CT) — transfer lane to `WH-SCR`: `$2.40/box`, `18h`
-  - `WH-NSH` — Nashua Depot (Nashua, NH) — transfer lane to `WH-SCR`: `$3.10/box`, `28h`
+  - `WH-STM` — Stamford Annex (Stamford, CT) — transfer lane to `WH-SCR` (`$2.40/box`, `18h`) and `WH-NSH` (`$1.90/box`, `12h`)
+  - `WH-NSH` — Nashua Depot (Nashua, NH) — transfer lane to `WH-SCR` (`$3.10/box`, `28h`) and `WH-STM` (`$1.90/box`, `12h`)
 - **Suppliers (5):**
   - `SUP-01` — Hammermill Millworks (`reliability_score: 0.86`, primary PO supplier)
   - `SUP-02` — Georgia-Pacific Direct (`reliability_score: 0.95`, expedite lead `20h`, surcharge `$8.50/box`, MOQ `100`, max `600`)
@@ -531,16 +707,14 @@ Standard error `code` enum: `VALIDATION_ERROR`, `NOT_FOUND`, `EXTRACTION_FAILED`
   - `SKU-A4-WHT` — Dunder Mifflin 8.5x11 Copy Paper 20lb Case (`$42.00/box`)
   - `SKU-LTR-GLS` — Glossy Brochure Stock Case (`$68.00/box`)
   - `SKU-LGL-CRM` — Legal Cream Bond Case (`$54.00/box`)
-- **Initial Inventory for `SKU-A4-WHT` (`last_verified_at: "2026-12-17T12:00:00Z"`, `stock_source: "ERP_SYNC"`, `safety_buffer_qty: 0`, `is_stale: false`):**
-  - `WH-SCR`: `physical=300, reserved=200, ATP=100`
-  - `WH-STM`: `physical=550, reserved=100, ATP=450`
-  - `WH-NSH`: `physical=400, reserved=150, ATP=250`
-- **Purchase Order & Shipment:**
-  - `PO-2026-104`: `SUP-01` → `WH-SCR`, `1,000` boxes `SKU-A4-WHT`, `expected_delivery: "2026-12-20"`
-  - `SHP-104`: linked to `PO-2026-104`, carrier `"Keystone Regional Freight"`
-- **Customer Orders (`WH-SCR`, `SKU-A4-WHT`):**
-  - `ORD-8801` Lackawanna County Schools: `350` boxes, due `2026-12-22`, `CRITICAL` (`weight=100`, `penalty=$1,800`)
-  - `ORD-8802` Prince Family Printing: `300` boxes, due `2026-12-23`, `HIGH` (`weight=70`, `penalty=$950`)
-  - `ORD-8803` Apex Legal Partners: `250` boxes, due `2026-12-24`, `HIGH` (`weight=65`, `penalty=$800`)
-  - `ORD-8804` Dunmore Municipal Office: `200` boxes, due `2026-12-27`, `MEDIUM` (`weight=30`, `penalty=$350`)
-- **Demand History (`demand_history`, `SKU-A4-WHT`):** 12 weekly observations (`2026-09-28` → `2026-12-14`) for `WH-SCR`, `WH-STM`, and `WH-NSH` (`source: "SEED_DEMO"`; 36 rows total). Inserted with the seed and cleared/restored by `POST /api/v1/demo/reset`. See `PLAN.md` §4.1 for DDL.
+- **Initial Inventory (`9` rows: 3 warehouses × 3 SKUs, `stock_source: "ERP_SYNC"` / `"CYCLE_COUNT"`, `is_stale: false`):**
+  - `SKU-A4-WHT` (canonical MILP fixture): `WH-SCR` `300/200/0 -> ATP=100`, `WH-STM` `550/100/0 -> ATP=450`, `WH-NSH` `400/150/0 -> ATP=250`
+  - `SKU-LTR-GLS` & `SKU-LGL-CRM`: seeded across all 3 hubs with non-zero safety buffers (`15–20` boxes) and regional surplus/deficit imbalances (`WH-NSH` `SKU-LTR-GLS` ATP=15, `WH-STM` `SKU-LGL-CRM` ATP=10) so restock recommendations activate across multiple SKUs.
+- **Purchase Orders (`12`) & Shipments (`5` + MQTT events):**
+  - `9` historical `RECEIVED` POs (`PO-2026-091..099`, Oct–Dec 2026) across all 5 suppliers (mix of on-time and delayed deliveries) + `3` active POs (`PO-2026-104` canonical `SUP-01 -> WH-SCR`, `PO-2026-105`, `PO-2026-106`).
+  - `5` shipments (`SHP-098`, `SHP-099` `ARRIVED`; `SHP-104` `DISPATCHED`; `SHP-105` `IN_TRANSIT`; `SHP-106` `DELAYED`) with `SIMULATED` MQTT timelines.
+- **Customer Orders (`14`):**
+  - `ORD-8801..8804` (`WH-SCR`, `SKU-A4-WHT`, `ON_TRACK`, `1,100` boxes total): canonical disruption impact fixture.
+  - `ORD-8701..8706` (`PROTECTED`, historical fulfilled across `WH-SCR`, `WH-STM`, `WH-NSH`) + `ORD-8805..8808` (open orders at `WH-STM` and `WH-NSH`).
+- **Historical Recoveries (`4`):** `dis_hist_oct_01`, `dis_hist_nov_02`, `dis_hist_nov_03`, `dis_hist_dec_04` (`RESOLVED`) with linked `VERIFIED` recovery plans (`pln_hist_01..04`), `EXECUTED` actions, approvals, and audit logs.
+- **Demand History (`demand_history`, `108` rows):** 12 weekly observations (`2026-09-28` → `2026-12-14`) for all 3 SKUs across `WH-SCR`, `WH-STM`, and `WH-NSH` (`source: "SEED_DEMO"`). Cleared/restored by `POST /api/v1/demo/reset`.

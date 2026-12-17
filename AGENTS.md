@@ -1,41 +1,46 @@
 # AGENTS.md
 
-Shared rules for **N = 3** concurrent agents (OpenCode / Antigravity, native Windows + Linux).
+Shared rules for **4-lane concurrent collaboration** across Backend and Frontend (`main` branch, native Windows + Linux).
 
 ## 1. Repo State & Setup Prerequisites
-- **Runtime:** **Node.js 22 + TypeScript (ESM)** via `package.json` and `flake.nix` (`devShells.default`).
-- **Scaffolding first:** `backend-infra` initializes `flake.nix` (`devShells.default`), `package.json`, `tsconfig.json`, `TASKS.md`, `justfile`, and `.git` (`main` branch). Run Node/test commands inside `nix develop` (or directly with `npm` on Windows).
-- **Pre-Phase-2 Spikes:** Smoke-test `highs` MILP solver, `@google/genai` structured JSON extraction, `unpdf`, `node:sqlite`, and `mqtt` simulator inside `nix develop`.
+- **Backend Runtime:** **Node.js 22 + TypeScript (ESM)** via `package.json`, `tsconfig.json`, `vitest.config.ts`, and `flake.nix` (`devShells.default`).
+- **Frontend Runtime:** **React 19 + Vite + TypeScript** under `frontend/` (`frontend/package.json`).
+- **Environment Execution:** Run Node/test/build commands inside `nix develop` (or directly with `npm` on Windows).
+- **Smoke Check:** `npm run smoke-spike` verifies `highs` MILP, Fastify, Zod, `@google/genai`, `mqtt`, `unpdf`, and `node:sqlite`.
 
-## 2. Specs, Contracts & Scope Split
-- Read `PLAN.md`, `spec/ARCHITECTURE.md`, `spec/USER_FLOWS.md`, `spec/CONTRACTS.md`, and `TASKS.md` before coding.
-- **`PLAN.md` takes precedence:** `PLAN.md` is the authoritative scope document for demand forecasting, shortage prediction, restock recommendations, and real-time shipment tracking. Where `spec/` or this file conflicts with `PLAN.md`, follow `PLAN.md`. Its new read-only endpoints (`/tracking`, `/forecasts`, `/shortage-predictions`, `/restock-recommendations`) and the `demand_history` table are approved additions; existing contracts and safety gates must not regress.
-- **Skip Non-Goals:** Follow `spec/ARCHITECTURE.md` §7 and `PLAN.md` §1.2 strictly (no auth/OAuth, no full ERP CRUD, no image OCR/VLM, no live GPS/VRP, no multi-agent LLM loops).
-- **Deferred Frontend Split:** `backend/` (`/docs`, `/openapi.json`, `scripts/demoRunner.ts`) is the active 12h target. `frontend/` is deferred to a separate task split—do not scaffold or edit `frontend/` until frontend tasks are created.
-- **Contract Lock:** Never modify `spec/CONTRACTS.md`, API routes, payloads, error codes, or DB schemas on your own—stop and ask the human first. Build against `spec/CONTRACTS.md` §3 Dunder Mifflin fixtures immediately (`Mock-First`).
+## 2. Authoritative Specs & Contract Lock
+- **Single Source of Truth:** Read `spec/ARCHITECTURE.md`, `spec/USER_FLOWS.md`, and `spec/CONTRACTS.md` before coding.
+- **Explicit Non-Goals (`spec/ARCHITECTURE.md` §7):** No user auth/OAuth/RBAC, no full ERP CRUD admin panels, no image-based OCR/VLM, no live external GPS/carrier APIs or VRP dispatch, no multi-agent LLM loops, and no automated outbound customer emails (draft-only).
+- **Contract Lock:** Never silently alter existing API routes, payloads, error codes, or DB schemas—stop, get human approval, update `spec/CONTRACTS.md` + Zod schemas (`backend/src/schemas/`) first, and broadcast to `frontend` and backend peers before modifying shared interfaces.
+- **Mock-First / Seed Alignment:** Build and test against `backend/src/db/seed.ts` Dunder Mifflin fixtures (`spec/CONTRACTS.md` §3).
 
-## 3. Architecture, Reliability & Solver Gotchas
-- **Neuro-symbolic boundary:** Gemini 2.5 Flash (`@google/genai`) only extracts unstructured email/PDF inputs and writes *"Why This Plan?"* summaries. The `highs` MILP solver + deterministic TypeScript calculate impact and feasible recovery plans (`CHEAPEST`, `FASTEST`, `CUSTOMER_PROTECTION`). Never let an LLM invent quantities or bypass the solver.
-- **Safety gates (`spec/ARCHITECTURE.md` §5 A–I):**
-  - Block planning while `status === "NEEDS_CONFIRMATION"` until confirmed via `/confirm`.
+## 3. Architecture, Safety Gates & Data Integrity
+- **Neuro-symbolic boundary:** Gemini 2.5 Flash (`@google/genai`) only extracts unstructured email/PDF inputs and writes *"Why This Plan?"* summaries. The `highs` MILP solver + deterministic TypeScript calculate impact, analytics, forecasts, shortages, restock recommendations, and recovery plans (`CHEAPEST`, `FASTEST`, `CUSTOMER_PROTECTION`). Never let an LLM invent quantities or bypass the solver.
+- **Safety gates (`spec/ARCHITECTURE.md` §5 A–J):**
+  - Block planning while `status === "NEEDS_CONFIRMATION"` until confirmed via `POST /api/v1/disruptions/{id}/confirm`.
   - Track `safety_buffer_qty`, `last_verified_at`, `stock_source`, and `is_stale`; enforce `ATP = max(0, physical - reserved - safety_buffer_qty)`.
   - Never fabricate 3 plans (`0..3` feasible only); record `snapshot_hash`, revalidate at approval (`409 STALE_PLAN` if changed), require `idempotency_key` on `decision` & `execute`, and separate `APPROVED` → `EXECUTING`/`PARTIALLY_EXECUTED`/`FAILED` → `VERIFIED`/`FAILED`.
-  - Plans `> $2,500.00` or relaxed plans require `override_confirmed: true`.
-- **`DEMO_MODE=true` fallback:** Bypass LLM calls with deterministic regex/templates (`10s` LLM timeout, `1` retry), **never** mock `highs` or the Impact Engine—What-If (`POST /api/v1/disruptions/{id}/simulate`) must always solve live without mutating DB state. When `DEMO_MODE=false`, require `X-Demo-Token` on state-changing routes.
-- **12h stack constraints:** Keep DB repositories PostgreSQL-compatible (`pg`) while defaulting `DATABASE_URL` to local SQLite (`node:sqlite`); PDF ingestion supports selectable text (`unpdf`) only; MQTT uses an in-process simulator with `event_id` deduplication and offline-buffering replay.
+  - Plans `> $2,500.00` or relaxed plans require `override_confirmed: true`; transfers from stale inventory require `confirm_stale_stock: true`.
+  - **Non-fabrication & Measured vs. Estimated transparency:** Never manufacture historical supplier performance records from `suppliers.reliability_score` (`null` / `trend_available: false` when insufficient observations exist); clearly distinguish **Measured Outcomes** from **Estimates** across SDG 9/12/13 and Distributor Efficiency; label simulated MQTT telemetry `SIMULATED`.
+- **`DEMO_MODE` behavior:** `DEMO_MODE=true` bypasses Gemini API calls using deterministic regex/template fallbacks (`10s` LLM timeout, `1` retry) and **never** mocks `highs` or the Impact Engine—What-If (`POST /api/v1/disruptions/{id}/simulate`) always solves live without mutating DB state. There is no `X-Demo-Token` auth guard.
+- **Stack portability:** Keep SQL queries compatible with both SQLite (`node:sqlite`, default `DATABASE_URL`) and PostgreSQL (`pg`); PDF ingestion supports selectable text (`unpdf`) only; MQTT uses the in-process simulator with `event_id` deduplication and offline-buffering replay.
 
-## 4. N = 3 Collaboration (`main` branch + `agent-bridge`)
+## 4. 4-Lane Collaboration (`main` branch + `agent-bridge`)
 - **Work directly on `main`** (no feature branches). Run `git pull --rebase` before starting work and before pushing.
-- **3-Agent Lane Ownership** (edit **only** your lane's `Owned Paths`; verify with `git diff --name-only` before pushing):
-  1. `backend-infra` — `flake.nix`, `flake.lock`, `package.json`, `package-lock.json`, `tsconfig.json`, `justfile`, `TASKS.md`, `.env.example`, `backend/src/server.ts`, `backend/src/routes/`, `backend/src/db/`, `backend/src/schemas/`
-  2. `ai-solver` — `backend/src/services/llmExtractor.ts`, `backend/src/services/explainer.ts`, `backend/src/services/impactEngine.ts`, `backend/src/services/solver.ts`, `backend/src/services/forecastService.ts`, `backend/src/services/shortagePredictor.ts`, `backend/src/services/restockRecommender.ts`
+- **4-Lane Path Ownership** (edit **only** your lane's `Owned Paths`; verify with `git diff --name-only` before pushing):
+  1. `backend-infra` — `flake.nix`, `flake.lock`, `package.json`, `package-lock.json`, `tsconfig.json`, `vitest.config.ts`, `justfile`, `.env.example`, `backend/src/server.ts`, `backend/src/routes/`, `backend/src/db/`, `backend/src/schemas/`, `backend/src/services/analyticsService.ts`
+  2. `ai-solver` — `backend/src/services/llmExtractor.ts`, `backend/src/services/explainer.ts`, `backend/src/services/impactEngine.ts`, `backend/src/services/solver.ts`, `backend/src/services/forecastService.ts`, `backend/src/services/shortagePredictor.ts`, `backend/src/services/restockRecommender.ts`, `backend/src/services/customerDrafts.ts`
   3. `networks-qa` — `backend/src/services/mqttSimulator.ts`, `backend/src/services/trackingService.ts`, `backend/tests/`, `scripts/demoRunner.ts`
-- **`agent-bridge` Live Board** (do not edit `TASKS.md` during active multi-agent implementation):
-  - **Session start:** Call `identify(agent_name="<harness>", session_label="<role>", context="rvce-exceptions")` (if missing, `create_context(name="rvce-exceptions")` first), then `agent_status()`, `list_tasks()`, `get_memory()`, and `read_messages()`.
-  - **Claiming work:** Pick only unblocked tasks for your lane (`Depends On` all `done`, `Owned Paths` free). Call `update_task(id="<task_id>", status="in_progress", notes="Claimed by <role>")` and `broadcast(content="...")`.
+  4. `frontend` — `frontend/` (`frontend/src/**`, `frontend/package.json`, `frontend/vite.config.ts`, etc.)
+- **Shared Lock (`spec/` & `AGENTS.md`):** Coordinate via `agent-bridge` and obtain human approval before changing `spec/CONTRACTS.md`, `spec/ARCHITECTURE.md`, or `spec/USER_FLOWS.md`.
+- **`agent-bridge` Live Board (`context="rvce-exceptions"`):**
+  - **Session start:** Call `identify(agent_name="<harness>", session_label="<role>", context="rvce-exceptions")` (create context if missing), then `agent_status()`, `list_tasks()`, `get_memory()`, and `read_messages()`.
+  - **Claiming work:** Pick only unblocked tasks for your lane with free `Owned Paths`; call `update_task(id="<task_id>", status="in_progress", notes="Claimed by <role>")` and `broadcast(...)`.
   - **Mandatory 3-Min Sync:** Every **3 minutes** (and before editing shared boundaries), check `read_messages()`, `get_events()`, and `list_tasks()`; run `git pull --rebase` if a teammate pushed to `main`.
-  - **Shared state & handoffs:** Broadcast blockers, schema readiness, and task completion via `broadcast(content="...")`; store volatile state (`demo_mode`, `api_url`, `spike_status`) via `set_memory(key, value)`.
+  - **Handoffs:** Broadcast contract updates, blockers, and task completions via `broadcast(...)`; store shared volatile state (`demo_mode`, `api_url`) via `set_memory(key, value)`.
 
-## 5. Native Windows + Linux & Done Gate
-- No bash-only host commands (`rm -rf`, `export`, `.sh`) in code, docs, or `justfile` recipes; match exact import casing and keep `LF` line endings.
-- **Done Gate:** Run your task's `Verify Cmd` and `just verify` inside `nix develop` (or `npm run verify`), observe them pass, commit (`git commit -S -sm`) + push to `main`, then call `update_task(id="<task_id>", status="done", notes="...")` and `broadcast(...)`.
+## 5. Cross-OS Safety & Done Gate
+- Keep commands, scripts, and `justfile` recipes Windows + Linux safe (no bash-only `rm -rf`, `export`, `.sh`), match exact import casing, and preserve `LF` line endings.
+- **Backend Done Gate:** Run `npm run verify` (`tsc --noEmit` + `vitest run backend/tests`) and `npm run demo` inside `nix develop` (or `npm` on Windows) and observe them pass.
+- **Frontend Done Gate:** Run `npm --prefix frontend run typecheck`, `npm --prefix frontend test`, and `npm --prefix frontend run build` and observe them pass.
+- **Commit & Publish:** Commit with `git commit -S -sm "<message>"` (signed + `Signed-off-by`), `git pull --rebase` & push to `main`, then call `update_task(id="<task_id>", status="done", notes="...")` and `broadcast(...)`.
