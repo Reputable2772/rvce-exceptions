@@ -1,0 +1,159 @@
+import { randomUUID } from "node:crypto";
+import { EventEmitter } from "node:events";
+import type { DbAdapter } from "../db/client.js";
+import { ApiError } from "../schemas/common.js";
+import {
+  MqttSimulateRequestSchema,
+  type MqttEventRecord,
+  type MqttSimulateRequest,
+} from "../schemas/mqtt.js";
+
+export const mqttBus = new EventEmitter();
+
+export interface ProcessMqttResult {
+  mqtt_event: MqttEventRecord;
+  is_duplicate: boolean;
+  should_trigger_ingest: boolean;
+  parsed_request: MqttSimulateRequest;
+}
+
+function rowToMqttRecord(
+  row: Record<string, unknown>,
+  overrideStatus?: MqttEventRecord["processing_status"],
+): MqttEventRecord {
+  return {
+    id: String(row.id),
+    event_id: String(row.event_id),
+    topic: String(row.topic),
+    shipment_code: String(row.shipment_code),
+    po_number: String(row.po_number),
+    event_type: String(row.event_type),
+    event_source: String(row.event_source) as MqttEventRecord["event_source"],
+    event_timestamp: String(row.event_timestamp),
+    delay_days: Number(row.delay_days),
+    buffered_offline: Boolean(row.buffered_offline),
+    processing_status:
+      overrideStatus ??
+      (String(row.processing_status) as MqttEventRecord["processing_status"]),
+    reason: String(row.reason ?? ""),
+    received_at: String(row.received_at),
+  };
+}
+
+export async function processMqttTelemetry(
+  db: DbAdapter,
+  rawPayload: unknown,
+): Promise<ProcessMqttResult> {
+  const parsed = MqttSimulateRequestSchema.safeParse(rawPayload);
+  if (!parsed.success) {
+    throw new ApiError(422, "MALFORMED_EVENT", "Malformed MQTT telemetry payload", {
+      issues: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`),
+    });
+  }
+
+  const req = parsed.data;
+  const eventMs = Date.parse(req.event_timestamp);
+  if (Number.isNaN(eventMs)) {
+    throw new ApiError(422, "MALFORMED_EVENT", "Invalid ISO-8601 event_timestamp", {
+      event_timestamp: req.event_timestamp,
+    });
+  }
+
+  const existing = await db.get<Record<string, unknown>>(
+    "SELECT * FROM mqtt_events WHERE event_id = ?",
+    [req.event_id],
+  );
+  if (existing) {
+    return {
+      mqtt_event: rowToMqttRecord(existing, "DUPLICATE"),
+      is_duplicate: true,
+      should_trigger_ingest: false,
+      parsed_request: req,
+    };
+  }
+
+  const shipment = await db.get<{
+    id: string;
+    shipment_code: string;
+    last_event_at: string | null;
+    status: string;
+  }>("SELECT id, shipment_code, last_event_at, status FROM shipments WHERE shipment_code = ?", [
+    req.shipment_code,
+  ]);
+
+  const receivedAt = new Date().toISOString();
+  const id = `mqt_${randomUUID().slice(0, 10)}`;
+
+  let processingStatus: MqttEventRecord["processing_status"] = "PROCESSED";
+  if (shipment?.last_event_at) {
+    const lastMs = Date.parse(shipment.last_event_at);
+    if (!Number.isNaN(lastMs) && eventMs < lastMs) {
+      processingStatus = "OUT_OF_ORDER";
+    }
+  }
+
+  await db.transaction(async (tx) => {
+    await tx.run(
+      `INSERT INTO mqtt_events (
+        id, event_id, topic, shipment_code, po_number, event_type,
+        event_source, event_timestamp, delay_days, buffered_offline,
+        processing_status, reason, received_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        req.event_id,
+        req.topic,
+        req.shipment_code,
+        req.po_number,
+        req.event_type,
+        req.event_source,
+        req.event_timestamp,
+        req.delay_days,
+        req.buffered_offline ? 1 : 0,
+        processingStatus,
+        req.reason,
+        receivedAt,
+      ],
+    );
+
+    if (shipment && processingStatus === "PROCESSED") {
+      const nextStatus =
+        req.event_type === "DELAY_ALERT"
+          ? "DELAYED"
+          : req.event_type === "ARRIVED"
+            ? "ARRIVED"
+            : shipment.status;
+      await tx.run(
+        "UPDATE shipments SET status = ?, last_event_at = ?, buffered_offline = ? WHERE id = ?",
+        [nextStatus, req.event_timestamp, req.buffered_offline ? 1 : 0, shipment.id],
+      );
+    }
+  });
+
+  const saved = await db.get<Record<string, unknown>>(
+    "SELECT * FROM mqtt_events WHERE id = ?",
+    [id],
+  );
+  const record = rowToMqttRecord(saved!);
+
+  mqttBus.emit(req.topic, record);
+  mqttBus.emit("mqtt:event", record);
+
+  return {
+    mqtt_event: record,
+    is_duplicate: false,
+    should_trigger_ingest:
+      processingStatus === "PROCESSED" &&
+      req.trigger_ingest &&
+      req.event_type === "DELAY_ALERT",
+    parsed_request: req,
+  };
+}
+
+export async function listMqttEvents(db: DbAdapter, limit = 50): Promise<MqttEventRecord[]> {
+  const rows = await db.all<Record<string, unknown>>(
+    "SELECT * FROM mqtt_events ORDER BY event_timestamp DESC, received_at DESC LIMIT ?",
+    [limit],
+  );
+  return rows.map((r) => rowToMqttRecord(r));
+}

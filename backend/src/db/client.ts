@@ -1,7 +1,13 @@
 import { createHash } from "node:crypto";
-import { DatabaseSync } from "node:sqlite";
+import { createRequire } from "node:module";
+import type { DatabaseSync as NodeDatabaseSync } from "node:sqlite";
 import { Pool, type PoolClient } from "pg";
 import { SCHEMA_TABLES_SQL } from "./schema.js";
+
+const require = createRequire(import.meta.url);
+const { DatabaseSync } = require("node:sqlite") as {
+  DatabaseSync: typeof NodeDatabaseSync;
+};
 
 export type SqlPrimitive = string | number | null;
 
@@ -42,7 +48,7 @@ function normalizeSqlitePath(databaseUrl: string): string {
 class SqliteExecutor implements DbExecutor {
   readonly dialect = "sqlite" as const;
 
-  constructor(protected readonly db: DatabaseSync) {}
+  constructor(protected readonly db: NodeDatabaseSync) {}
 
   async all<T extends Record<string, unknown>>(
     sql: string,
