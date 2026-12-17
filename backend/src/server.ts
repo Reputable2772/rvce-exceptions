@@ -10,6 +10,7 @@ import {
 } from "fastify-type-provider-zod";
 import highs from "highs";
 import { getDb, type DbAdapter } from "./db/client.js";
+import { registerDraftRoutes } from "./routes/drafts.js";
 import { registerDisruptionRoutes } from "./routes/disruptions.js";
 import { registerMqttRoutes } from "./routes/mqtt.js";
 import { registerOverviewRoutes } from "./routes/overview.js";
@@ -91,6 +92,7 @@ export async function buildApp(options: { db?: DbAdapter } = {}): Promise<Fastif
   registerMqttRoutes(app, db);
   registerPlanRoutes(app, db);
   registerOverviewRoutes(app, db);
+  registerDraftRoutes(app, db);
 
   return app;
 }
