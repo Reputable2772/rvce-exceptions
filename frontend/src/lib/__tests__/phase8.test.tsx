@@ -123,9 +123,9 @@ describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () =>
     expect(screen.getByText("MILP Solver Ready")).toBeInTheDocument();
   });
 
-  it("shows Location data unavailable when coordinates/cities are missing, and plots real cities when present", () => {
+  it("uses mock fallback locations when coordinates are omitted and plots nodes interactively", () => {
     const { rerender } = renderWithProviders(<SupplyNetworkMap warehouses={[]} />);
-    expect(screen.getByText("Location data unavailable")).toBeInTheDocument();
+    expect(screen.getByText("Waiting for network entities")).toBeInTheDocument();
 
     const onSelect = vi.fn();
     rerender(
@@ -137,36 +137,34 @@ describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () =>
                 <SupplyNetworkMap
                   warehouses={[
                     {
-                      warehouse_code: "WH-A",
-                      warehouse_name: "Scranton",
-                      location: "Scranton, PA",
-                      physical: 100,
-                      reserved: 20,
+                      warehouse_code: "WH-SCR",
+                      warehouse_name: "Scranton Hub",
+                      physical: 300,
+                      reserved: 200,
                       safety_buffer_qty: 0,
-                      available_to_promise: 80,
+                      available_to_promise: 100,
                       last_verified_at: "2026-12-17T12:00:00Z",
                       stock_source: "ERP_SYNC",
                       is_stale: false,
-                    } as never,
+                    },
                     {
-                      warehouse_code: "WH-B",
-                      warehouse_name: "Stamford",
-                      location: "Stamford, CT",
-                      physical: 200,
-                      reserved: 50,
+                      warehouse_code: "WH-STM",
+                      warehouse_name: "Stamford Annex",
+                      physical: 550,
+                      reserved: 100,
                       safety_buffer_qty: 0,
-                      available_to_promise: 150,
+                      available_to_promise: 450,
                       last_verified_at: "2026-12-17T12:00:00Z",
                       stock_source: "ERP_SYNC",
                       is_stale: false,
-                    } as never,
+                    },
                   ]}
                   graph={{
                     nodes: [
-                      { id: "WH-A", type: "WAREHOUSE", label: "Scranton", status: "SAFE" },
-                      { id: "WH-B", type: "WAREHOUSE", label: "Stamford", status: "SAFE" },
+                      { id: "WH-SCR", type: "WAREHOUSE", label: "Scranton Hub", status: "SHORTAGE" },
+                      { id: "WH-STM", type: "WAREHOUSE", label: "Stamford Annex", status: "SAFE" },
                     ],
-                    edges: [{ source: "WH-B", target: "WH-A", label: "Transfer" }],
+                    edges: [{ source: "WH-STM", target: "WH-SCR", label: "Transfer" }],
                   }}
                   onSelectNodeId={onSelect}
                 />
@@ -177,8 +175,8 @@ describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () =>
       </MotionConfig>,
     );
 
-    expect(screen.getByText("2 Geo Nodes")).toBeInTheDocument();
-    fireEvent.click(screen.getByText("Scranton"));
-    expect(onSelect).toHaveBeenCalledWith("WH-A");
+    expect(screen.getByText("2 Nodes (Mock Locations)")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Scranton Hub"));
+    expect(onSelect).toHaveBeenCalledWith("WH-SCR");
   });
 });

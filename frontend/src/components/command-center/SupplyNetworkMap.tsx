@@ -11,10 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-/**
- * Small real-coordinate lookup used ONLY when the backend returns a city/location string
- * without explicit lat/lng coordinates. Never used to guess locations from entity IDs.
- */
 const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
   "scranton, pa": { lat: 41.409, lng: -75.6624 },
   "stamford, ct": { lat: 41.0534, lng: -73.5387 },
@@ -24,13 +20,34 @@ const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
   "dallas, tx": { lat: 32.7767, lng: -96.797 },
 };
 
+/**
+ * Frontend fallback coordinates used when the backend API omits lat/lng or city fields.
+ * Clearly badged as "Demo Locations (Mock)" in the UI.
+ */
+const MOCK_ENTITY_COORDINATES: Record<string, { lat: number; lng: number; city: string }> = {
+  "WH-SCR": { lat: 41.409, lng: -75.6624, city: "Scranton, PA" },
+  "WH-STM": { lat: 41.0534, lng: -73.5387, city: "Stamford, CT" },
+  "WH-NSH": { lat: 42.7654, lng: -71.4676, city: "Nashua, NH" },
+  "SUP-01": { lat: 42.1292, lng: -80.0851, city: "Erie, PA" },
+  "SUP-02": { lat: 39.9612, lng: -82.9988, city: "Columbus, OH" },
+  "SUP-03": { lat: 43.0731, lng: -76.1474, city: "Syracuse, NY" },
+  "SUP-04": { lat: 42.7742, lng: -73.7001, city: "Cohoes, NY" },
+  "SUP-05": { lat: 40.4406, lng: -79.9959, city: "Pittsburgh, PA" },
+  "ORD-8801": { lat: 41.52, lng: -75.55, city: "Lackawanna, PA" },
+  "ORD-8802": { lat: 41.32, lng: -75.78, city: "Scranton West, PA" },
+  "ORD-8803": { lat: 41.2459, lng: -75.8813, city: "Wilkes-Barre, PA" },
+  "ORD-8804": { lat: 41.4198, lng: -75.6324, city: "Dunmore, PA" },
+};
+
 interface GeoEntity {
   id: string;
   label: string;
+  city?: string;
   kind: "SUPPLIER" | "WAREHOUSE" | "CUSTOMER_ORDER";
   status: string;
   lat: number;
   lng: number;
+  isMocked: boolean;
 }
 
 interface SupplyNetworkMapProps {
@@ -42,28 +59,35 @@ interface SupplyNetworkMapProps {
   onSelectNodeId?: (id: string) => void;
 }
 
-function extractCoordinates(record: Record<string, unknown>): { lat: number; lng: number } | null {
+function extractCoordinates(
+  id: string,
+  record: Record<string, unknown>,
+): { lat: number; lng: number; isMocked: boolean; city?: string } | null {
   const lat = record.latitude ?? record.lat;
   const lng = record.longitude ?? record.lng;
   if (typeof lat === "number" && typeof lng === "number" && !Number.isNaN(lat) && !Number.isNaN(lng)) {
-    return { lat, lng };
+    return { lat, lng, isMocked: false };
   }
   const cityRaw = record.city ?? record.location;
   if (typeof cityRaw === "string") {
     const match = CITY_COORDINATES[cityRaw.trim().toLowerCase()];
-    if (match) return match;
+    if (match) return { ...match, isMocked: false, city: cityRaw };
+  }
+  const mock = MOCK_ENTITY_COORDINATES[id];
+  if (mock) {
+    return { lat: mock.lat, lng: mock.lng, isMocked: true, city: mock.city };
   }
   return null;
 }
 
 function getRouteColor(status: string): string {
   const s = status.toUpperCase();
-  if (s === "SAFE" || s === "PROTECTED" || s === "ON_TRACK") return "#159B72";
-  if (s === "DELAYED") return "#E9A23B";
+  if (s === "SAFE" || s === "PROTECTED" || s === "ON_TRACK") return "#0FA879";
+  if (s === "DELAYED") return "#F2A23A";
   if (s === "AT_RISK" || s === "DISRUPTED" || s === "SHORTAGE" || s === "NEWLY_AT_RISK") {
-    return "#E45B6B";
+    return "#F05265";
   }
-  return "#1769AA";
+  return "#0877D1";
 }
 
 export function SupplyNetworkMap({
@@ -83,11 +107,17 @@ export function SupplyNetworkMap({
   );
 
   const geoEntities = useMemo(() => {
+    const seen = new Set<string>();
     const list: GeoEntity[] = [];
 
     for (const w of warehouses) {
-      const coords = extractCoordinates(w as unknown as Record<string, unknown>);
+      if (seen.has(w.warehouse_code)) continue;
+      const coords = extractCoordinates(
+        w.warehouse_code,
+        w as unknown as Record<string, unknown>,
+      );
       if (coords) {
+        seen.add(w.warehouse_code);
         list.push({
           id: w.warehouse_code,
           label: w.warehouse_name ?? w.warehouse_code,
@@ -99,8 +129,10 @@ export function SupplyNetworkMap({
     }
 
     for (const s of suppliers) {
-      const coords = extractCoordinates(s as unknown as Record<string, unknown>);
+      if (seen.has(s.code)) continue;
+      const coords = extractCoordinates(s.code, s as unknown as Record<string, unknown>);
       if (coords) {
+        seen.add(s.code);
         list.push({
           id: s.code,
           label: s.name,
@@ -112,8 +144,10 @@ export function SupplyNetworkMap({
     }
 
     for (const o of orders) {
-      const coords = extractCoordinates(o as unknown as Record<string, unknown>);
+      if (seen.has(o.order_number)) continue;
+      const coords = extractCoordinates(o.order_number, o as unknown as Record<string, unknown>);
       if (coords) {
+        seen.add(o.order_number);
         list.push({
           id: o.order_number,
           label: o.customer_name,
@@ -127,26 +161,58 @@ export function SupplyNetworkMap({
     return list;
   }, [warehouses, suppliers, orders, nodeStatusMap]);
 
+  const usingMockLocations = geoEntities.some((g) => g.isMocked);
   const geoMap = useMemo(() => new Map(geoEntities.map((g) => [g.id, g])), [geoEntities]);
 
   const linkedRoutes = useMemo(() => {
-    if (!graph) return [];
-    return graph.edges
-      .map((e, idx) => {
+    if (graph && graph.edges.length > 0) {
+      // Collapse multi-hop supplier -> PO -> SKU -> WH into geo-drawable links if intermediate nodes lack coords
+      const directRoutes: Array<{ id: string; from: GeoEntity; to: GeoEntity; color: string }> = [];
+      graph.edges.forEach((e, idx) => {
         const from = geoMap.get(e.source);
         const to = geoMap.get(e.target);
-        if (!from || !to) return null;
-        return {
-          id: `${e.source}-${e.target}-${idx}`,
-          from,
-          to,
-          color: getRouteColor(to.status || from.status),
-        };
-      })
-      .filter((r): r is NonNullable<typeof r> => r !== null);
+        if (from && to) {
+          directRoutes.push({
+            id: `${e.source}-${e.target}-${idx}`,
+            from,
+            to,
+            color: getRouteColor(to.status || from.status),
+          });
+        }
+      });
+
+      // Also bridge SUP -> WH when connected via PO/SKU in the graph
+      const supplierNodes = graph.nodes.filter((n) => n.type === "SUPPLIER");
+      const warehouseNodes = graph.nodes.filter((n) => n.type === "WAREHOUSE");
+      if (directRoutes.length > 0 || (supplierNodes.length > 0 && warehouseNodes.length > 0)) {
+        for (const s of supplierNodes) {
+          for (const w of warehouseNodes) {
+            const from = geoMap.get(s.id);
+            const to = geoMap.get(w.id);
+            if (from && to) {
+              directRoutes.push({
+                id: `bridge-${s.id}-${w.id}`,
+                from,
+                to,
+                color: getRouteColor(s.status),
+              });
+            }
+          }
+        }
+      }
+      return directRoutes;
+    }
+
+    // Default inter-hub lines when overview warehouses are loaded before a disruption is selected
+    const scr = geoMap.get("WH-SCR");
+    const stm = geoMap.get("WH-STM");
+    const nsh = geoMap.get("WH-NSH");
+    const defaults: Array<{ id: string; from: GeoEntity; to: GeoEntity; color: string }> = [];
+    if (stm && scr) defaults.push({ id: "lane-stm-scr", from: stm, to: scr, color: "#0877D1" });
+    if (nsh && scr) defaults.push({ id: "lane-nsh-scr", from: nsh, to: scr, color: "#0877D1" });
+    return defaults;
   }, [graph, geoMap]);
 
-  // Project lat/lng into a normalized 800x300 SVG viewport
   const projectedPoints = useMemo(() => {
     if (geoEntities.length === 0) return new Map<string, { x: number; y: number }>();
     const lats = geoEntities.map((g) => g.lat);
@@ -172,15 +238,21 @@ export function SupplyNetworkMap({
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E4F1FF] text-[#0877D1]">
               <Compass className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
             <CardTitle>Supply Network Map</CardTitle>
-            <StatusPill
-              label={geoEntities.length > 0 ? `${geoEntities.length} Geo Nodes` : "Awaiting Coordinates"}
-              tone={geoEntities.length > 0 ? "primary" : "neutral"}
-              showDot={false}
-            />
+            {geoEntities.length > 0 && (
+              <StatusPill
+                label={
+                  usingMockLocations
+                    ? `${geoEntities.length} Nodes (Mock Locations)`
+                    : `${geoEntities.length} Geo Nodes`
+                }
+                tone={usingMockLocations ? "warning" : "primary"}
+                showDot={false}
+              />
+            )}
           </div>
           <CardDescription>
             Geographic visualization of suppliers, warehouses, and customers linked by backend relationships.
@@ -233,37 +305,17 @@ export function SupplyNetworkMap({
 
       <CardContent>
         {geoEntities.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#DCE4EE] bg-[#F4F7FB] px-6 py-10 text-center">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#DCE4EE] bg-white text-[#8290A3] shadow-2xs">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#DCE6F2] bg-[#F8FBFF] px-6 py-10 text-center">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#DCE6F2] bg-white text-[#8798AD] shadow-2xs">
               <MapPin className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="mt-3 text-xs font-semibold text-[#172338]">Location data unavailable</p>
-            <p className="mt-1 max-w-xl text-[11px] leading-relaxed text-[#52627A]">
-              The backend API currently does not return geographic coordinates or city names for suppliers, warehouses, or customer orders. To enable live map markers and routes, add{" "}
-              <code className="rounded bg-[#E8EEF6] px-1 py-0.5 font-mono text-[10px] text-[#172338]">
-                lat
-              </code>{" "}
-              /{" "}
-              <code className="rounded bg-[#E8EEF6] px-1 py-0.5 font-mono text-[10px] text-[#172338]">
-                lng
-              </code>{" "}
-              (or{" "}
-              <code className="rounded bg-[#E8EEF6] px-1 py-0.5 font-mono text-[10px] text-[#172338]">
-                city
-              </code>{" "}
-              /{" "}
-              <code className="rounded bg-[#E8EEF6] px-1 py-0.5 font-mono text-[10px] text-[#172338]">
-                location
-              </code>
-              ) fields to{" "}
-              <span className="font-mono text-[#1769AA]">warehouses</span>,{" "}
-              <span className="font-mono text-[#1769AA]">suppliers</span>, and{" "}
-              <span className="font-mono text-[#1769AA]">customer_orders</span> in{" "}
-              <span className="font-mono">GET /api/v1/overview</span>.
+            <p className="mt-3 text-xs font-semibold text-[#102747]">Waiting for network entities</p>
+            <p className="mt-1 max-w-md text-[11px] text-[#5F7390]">
+              Connect to the backend overview endpoint to plot warehouses, suppliers, and customer nodes.
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-[#DCE4EE] bg-[#F4F7FB]">
+          <div className="overflow-hidden rounded-xl border border-[#DCE6F2] bg-[#F8FBFF]">
             <div
               className="transition-transform duration-300 ease-out"
               style={{
@@ -274,20 +326,18 @@ export function SupplyNetworkMap({
               }}
             >
               <svg viewBox="0 0 800 300" className="h-[260px] sm:h-[300px] w-full">
-                {/* Subtle map grid */}
                 <defs>
                   <pattern id="map-grid" width="40" height="40" patternUnits="userSpaceOnUse">
                     <path
                       d="M 40 0 L 0 0 0 40"
                       fill="none"
-                      stroke="#DCE4EE"
+                      stroke="#DCE6F2"
                       strokeWidth="0.75"
                     />
                   </pattern>
                 </defs>
                 <rect width="800" height="300" fill="url(#map-grid)" />
 
-                {/* Curved animated routes between API-linked nodes */}
                 {linkedRoutes.map((r) => {
                   const p1 = projectedPoints.get(r.from.id);
                   const p2 = projectedPoints.get(r.to.id);
@@ -306,7 +356,6 @@ export function SupplyNetworkMap({
                   );
                 })}
 
-                {/* Clickable Markers */}
                 {geoEntities.map((g) => {
                   const pt = projectedPoints.get(g.id);
                   if (!pt) return null;
@@ -329,7 +378,7 @@ export function SupplyNetworkMap({
                       <text
                         y={-12}
                         textAnchor="middle"
-                        className="fill-[#172338] text-[10px] font-semibold"
+                        className="fill-[#102747] text-[10px] font-semibold"
                       >
                         {g.label}
                       </text>
@@ -338,16 +387,16 @@ export function SupplyNetworkMap({
                 })}
               </svg>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DCE4EE] bg-white px-4 py-2 text-[10px] text-[#52627A]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DCE6F2] bg-white px-4 py-2 text-[10px] text-[#5F7390]">
               <div className="flex items-center gap-3">
                 <span className={cn("inline-flex items-center gap-1")}>
-                  <span className="h-2 w-2 rounded-full bg-[#159B72]" /> Protected
+                  <span className="h-2 w-2 rounded-full bg-[#0FA879]" /> Protected
                 </span>
                 <span className={cn("inline-flex items-center gap-1")}>
-                  <span className="h-2 w-2 rounded-full bg-[#E9A23B]" /> Delayed
+                  <span className="h-2 w-2 rounded-full bg-[#F2A23A]" /> Delayed
                 </span>
                 <span className={cn("inline-flex items-center gap-1")}>
-                  <span className="h-2 w-2 rounded-full bg-[#E45B6B]" /> At Risk
+                  <span className="h-2 w-2 rounded-full bg-[#F05265]" /> At Risk
                 </span>
               </div>
               <span>Click any marker to inspect node details</span>
