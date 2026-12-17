@@ -21,7 +21,7 @@
   --color-status-success: #0fa879;
   --color-status-warning: #f2a23a;
   --color-status-danger: #f05265;
-  --color-status-info: #2694e8;
+  --color-status-info: #0877d1;
   --color-status-purple: #8666d9;
 }
 
@@ -87,6 +87,13 @@ body {
   background-color: #ffffff;
   background-image: radial-gradient(#dce6f2 1px, transparent 1px);
   background-size: 20px 20px;
+}
+
+/* Deep navy incident command surface for blast-radius & hero visualization */
+.dm-command-surface {
+  background-color: #071426;
+  background-image: radial-gradient(rgba(0, 163, 254, 0.16) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
 /* Directional data-flow animation for traced React Flow edges */

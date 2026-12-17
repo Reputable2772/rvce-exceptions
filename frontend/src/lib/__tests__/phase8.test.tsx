@@ -7,6 +7,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient, getSessionDemoToken, setSessionDemoToken } from "../../api/client";
 import type { BlastRadiusGraph as BlastGraphPayload } from "../../api/types";
 import { BlastRadiusGraph } from "../../components/command-center/BlastRadiusGraph";
+import { JudgeExperienceBar } from "../../components/command-center/JudgeExperienceBar";
+import { RecoveryPlanScatterPlot } from "../../components/command-center/RecoveryPlanScatterPlot";
 import { SupplyNetworkMap } from "../../components/command-center/SupplyNetworkMap";
 import { AppShell } from "../../components/layout/AppShell";
 import { ToastProvider } from "../../components/ui/toast";
@@ -181,5 +183,114 @@ describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () =>
 
     expect(screen.getByText(/2 OpenStreetMap Nodes/i)).toBeInTheDocument();
     expect(screen.getByLabelText("OpenStreetMap Supply Network")).toBeInTheDocument();
+  });
+
+  it("opens CommandPalette on Ctrl+K and filters operational commands", async () => {
+    renderWithProviders(
+      <AppShell>
+        <div>Workspace Content</div>
+      </AppShell>,
+    );
+
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
+    const searchInput = await screen.findByLabelText("Command palette search");
+    expect(searchInput).toBeInTheDocument();
+
+    fireEvent.change(searchInput, { target: { value: "Audit" } });
+    expect(screen.getByText(/Go to Audit, Reliability & Baseline/i)).toBeInTheDocument();
+  });
+
+  it("renders JudgeExperienceBar steps and blocks downstream steps when confirmation is pending", () => {
+    renderWithProviders(
+      <JudgeExperienceBar
+        disruption={{
+          id: "dis-1",
+          source_type: "EMAIL",
+          supplier_id: "SUP-01",
+          po_number: "PO-2026-104",
+          sku: "SKU-A4-WHT",
+          affected_qty: 1000,
+          original_delivery: "2026-12-20",
+          revised_delivery: "2026-12-25",
+          delay_days: 5,
+          requires_confirmation: true,
+          field_confidences: {},
+          validation_errors: [],
+          status: "NEEDS_CONFIRMATION",
+        }}
+        impactSummary={null}
+        ordersAtRiskCount={0}
+        simulationResult={null}
+        plansResult={null}
+        selectedPlan={null}
+      />,
+    );
+
+    expect(screen.getByText("1. INCIDENT")).toBeInTheDocument();
+    expect(screen.getByText("6. VERIFICATION")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("2. IMPACT"));
+    expect(screen.getByText(/Blocked: Ingest and confirm a disruption first/i)).toBeInTheDocument();
+  });
+
+  it("renders RecoveryPlanScatterPlot only for actual returned plans without fabricating placeholders", () => {
+    const { container, rerender } = renderWithProviders(
+      <RecoveryPlanScatterPlot plans={[]} selectedPlanId={null} onSelectPlan={vi.fn()} />,
+    );
+    expect(container.querySelector(".recharts-responsive-container")).toBeNull();
+
+    rerender(
+      <MotionConfig reducedMotion="user">
+        <QueryClientProvider client={new QueryClient()}>
+          <TooltipProvider>
+            <ToastProvider>
+              <MemoryRouter>
+                <RecoveryPlanScatterPlot
+                  plans={[
+                    {
+                      id: "pln_cheapest",
+                      objective: "CHEAPEST",
+                      status: "PROPOSED",
+                      estimated_cost_usd: 1855,
+                      completion_hours: 28,
+                      orders_protected_count: 3,
+                      orders_at_risk_count: 1,
+                      protected_order_numbers: ["ORD-8801", "ORD-8802", "ORD-8803"],
+                      at_risk_order_numbers: ["ORD-8804"],
+                      is_relaxed: false,
+                      relaxed_constraints: [],
+                      requires_manager_override: false,
+                      constraint_status: "VALIDATED",
+                      why_explanation: "Lowest cost",
+                      actions: [],
+                    },
+                    {
+                      id: "pln_fastest",
+                      objective: "FASTEST",
+                      status: "PROPOSED",
+                      estimated_cost_usd: 4055,
+                      completion_hours: 20,
+                      orders_protected_count: 4,
+                      orders_at_risk_count: 0,
+                      protected_order_numbers: ["ORD-8801", "ORD-8802", "ORD-8803", "ORD-8804"],
+                      at_risk_order_numbers: [],
+                      is_relaxed: false,
+                      relaxed_constraints: [],
+                      requires_manager_override: true,
+                      constraint_status: "VALIDATED",
+                      why_explanation: "Fastest completion",
+                      actions: [],
+                    },
+                  ]}
+                  selectedPlanId="pln_cheapest"
+                  onSelectPlan={vi.fn()}
+                />
+              </MemoryRouter>
+            </ToastProvider>
+          </TooltipProvider>
+        </QueryClientProvider>
+      </MotionConfig>,
+    );
+
+    expect(screen.getByText(/Cost vs\. Recovery Time Trade-Off \(2 Returned Plans\)/i)).toBeInTheDocument();
   });
 });

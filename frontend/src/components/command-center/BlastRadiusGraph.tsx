@@ -205,26 +205,34 @@ function BlastRadiusCanvasInner({
       const edgeId = makeEdgeId(edge, idx);
       const isEdgeTraced = traceActive && activeTraceSets.edgeIds.has(edgeId);
       const isEdgeDimmed = traceActive && !isEdgeTraced;
-      const strokeColor = isEdgeTraced ? "#1769AA" : "#A8B3C2";
+      const targetIsNewlyAtRisk = isSimulated && newlyAtRiskSet.has(edge.target);
+      const strokeColor = targetIsNewlyAtRisk
+        ? "#F05265"
+        : isEdgeTraced
+          ? "#0877D1"
+          : "#94A3B8";
 
       return {
         id: edgeId,
         source: edge.source,
         target: edge.target,
         label: edge.label,
-        animated: isEdgeTraced && !prefersReducedMotion,
-        className: isEdgeTraced && !prefersReducedMotion ? "dm-traced-edge" : undefined,
+        animated: (isEdgeTraced || targetIsNewlyAtRisk) && !prefersReducedMotion,
+        className:
+          (isEdgeTraced || targetIsNewlyAtRisk) && !prefersReducedMotion
+            ? "dm-traced-edge"
+            : undefined,
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: strokeColor,
         },
         style: {
           stroke: strokeColor,
-          strokeWidth: isEdgeTraced ? 2.2 : 1.5,
+          strokeWidth: isEdgeTraced || targetIsNewlyAtRisk ? 2.4 : 1.6,
           opacity: isEdgeDimmed ? 0.25 : 1,
         },
         labelStyle: {
-          fill: isEdgeTraced ? "#1769AA" : "#52627A",
+          fill: targetIsNewlyAtRisk ? "#F05265" : isEdgeTraced ? "#0877D1" : "#5F7390",
           fontSize: 10,
           fontWeight: 600,
         },
@@ -238,7 +246,7 @@ function BlastRadiusCanvasInner({
         labelBgBorderRadius: 6,
       };
     });
-  }, [graph, traceActive, activeTraceSets, prefersReducedMotion]);
+  }, [graph, traceActive, activeTraceSets, prefersReducedMotion, isSimulated, newlyAtRiskSet]);
 
   const selectedNode = useMemo(
     () => graph?.nodes.find((n) => n.id === selectedNodeId) ?? null,
@@ -414,15 +422,15 @@ function BlastRadiusCanvasInner({
           </div>
         ) : (
           <div className="relative flex-1 flex flex-col">
-            <div className="relative h-[400px] sm:h-[460px] w-full overflow-hidden rounded-xl border border-[#DCE4EE] bg-gradient-to-b from-[#FFFFFF] to-[#F4F7FB]/70">
-              {/* Subtle concentric radar rings matching control-tower reference */}
+            <div className="dm-graph-surface relative h-[400px] sm:h-[460px] w-full overflow-hidden rounded-xl border border-[#DCE6F2] bg-gradient-to-b from-[#FFFFFF] to-[#F3F7FC]/75">
+              {/* Subtle concentric radar rings */}
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
               >
-                <div className="h-[180px] w-[180px] rounded-full border border-[#1769AA]/10" />
-                <div className="absolute h-[300px] w-[300px] rounded-full border border-[#1769AA]/8" />
-                <div className="absolute h-[420px] w-[420px] rounded-full border border-[#1769AA]/5" />
+                <div className="h-[180px] w-[180px] rounded-full border border-[#0877D1]/10" />
+                <div className="absolute h-[300px] w-[300px] rounded-full border border-[#0877D1]/8" />
+                <div className="absolute h-[420px] w-[420px] rounded-full border border-[#0877D1]/5" />
               </div>
               <ReactFlow
                 nodes={flowNodes}
@@ -436,14 +444,14 @@ function BlastRadiusCanvasInner({
                 maxZoom={1.8}
                 proOptions={{ hideAttribution: true }}
               >
-                <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="#DCE4EE" />
-                <Controls className="!bg-white !border-[#DCE4EE] !text-[#172338] !shadow-sm [&>button]:!bg-white [&>button]:!border-[#E6EBF2] [&>button]:!fill-[#172338] hover:[&>button]:!bg-[#F4F7FB]" />
+                <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="#DCE6F2" />
+                <Controls className="!bg-white !border-[#DCE6F2] !text-[#102747] !shadow-sm [&>button]:!bg-white [&>button]:!border-[#DCE6F2] [&>button]:!fill-[#102747] hover:[&>button]:!bg-[#F8FBFF]" />
                 <MiniMap
                   pannable
                   zoomable
-                  nodeColor="#1769AA"
-                  maskColor="rgba(244, 247, 251, 0.75)"
-                  className="hidden sm:block !bg-white !border !border-[#DCE4EE] !shadow-sm"
+                  nodeColor="#0877D1"
+                  maskColor="rgba(243, 247, 252, 0.78)"
+                  className="hidden sm:block !bg-white !border !border-[#DCE6F2] !shadow-sm"
                 />
               </ReactFlow>
             </div>

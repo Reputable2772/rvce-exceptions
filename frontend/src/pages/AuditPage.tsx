@@ -75,20 +75,20 @@ export function AuditPage() {
       animate="visible"
       className="flex flex-col gap-5"
     >
-      {/* Header with Faint Globe Watermark */}
+      {/* Light Enterprise Operational Intelligence Header */}
       <motion.section
         variants={ITEM_VARIANTS}
-        className="relative overflow-hidden flex flex-wrap items-end justify-between gap-4 border-b border-[#DCE4EE] pb-4"
+        className="relative overflow-hidden flex flex-wrap items-end justify-between gap-4 border-b border-[#DCE6F2] pb-4"
       >
         <PageHeaderGlobe />
         <div className="relative z-10">
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-[#172338]">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-[#102747]">
               Audit, Reliability &amp; Baseline
             </h1>
             <StatusPill label="Governance & Analytics" tone="primary" showDot={false} />
           </div>
-          <p className="mt-1 text-xs font-medium text-[#52627A]">
+          <p className="mt-1 text-xs font-medium text-[#5F7390]">
             Supplier reliability, warehouse inventory health, Manual vs. MILP baseline comparison, and append-only audit timeline.
           </p>
         </div>

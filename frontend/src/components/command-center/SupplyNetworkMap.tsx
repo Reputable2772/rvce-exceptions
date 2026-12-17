@@ -15,19 +15,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
-const CITY_COORDINATES: Record<string, { lat: number; lng: number }> = {
-  "scranton, pa": { lat: 41.409, lng: -75.6624 },
-  "stamford, ct": { lat: 41.0534, lng: -73.5387 },
-  "nashua, nh": { lat: 42.7654, lng: -71.4676 },
-  "erie, pa": { lat: 42.1292, lng: -80.0851 },
-  "atlanta, ga": { lat: 33.749, lng: -84.388 },
-  "boise, id": { lat: 43.615, lng: -116.2023 },
-  "cohoes, ny": { lat: 42.7742, lng: -73.7001 },
-  "fort mill, sc": { lat: 35.0074, lng: -80.9451 },
-  "dunmore, pa": { lat: 41.4198, lng: -75.6324 },
-  "clarks summit, pa": { lat: 41.4884, lng: -75.7085 },
-};
-
 interface GeoEntity {
   id: string;
   label: string;
@@ -43,6 +30,7 @@ interface NetworkRoute {
   from: GeoEntity;
   to: GeoEntity;
   color: string;
+  kind: "TRACKED_SHIPMENT" | "NETWORK_RELATIONSHIP";
   shipment?: TrackedShipment;
 }
 
@@ -70,10 +58,6 @@ function extractCoordinates(
     !Number.isNaN(lng)
   ) {
     return { lat, lng, city };
-  }
-  if (city) {
-    const match = CITY_COORDINATES[city.trim().toLowerCase()];
-    if (match) return { ...match, city };
   }
   return null;
 }
@@ -203,20 +187,27 @@ export function SupplyNetworkMap({
     const routes: NetworkRoute[] = [];
     const seenPair = new Set<string>();
 
-    const addRoute = (id: string, from: GeoEntity, to: GeoEntity, color: string, shipment?: TrackedShipment) => {
+    const addRoute = (
+      id: string,
+      from: GeoEntity,
+      to: GeoEntity,
+      color: string,
+      kind: NetworkRoute["kind"],
+      shipment?: TrackedShipment,
+    ) => {
       const pairKey = `${from.id}->${to.id}`;
       if (seenPair.has(pairKey)) return;
       seenPair.add(pairKey);
-      routes.push({ id, from, to, color, shipment });
+      routes.push({ id, from, to, color, kind, shipment });
     };
 
-    // 1. Active live tracked shipments (Supplier -> Warehouse)
+    // 1. Active tracked shipments from GET /api/v1/tracking/shipments (Supplier -> Warehouse)
     for (const shp of shipments) {
       if (!shp.supplier_code) continue;
       const from = geoMap.get(shp.supplier_code);
       const to = geoMap.get(shp.warehouse_code);
       if (from && to) {
-        addRoute(`shp-${shp.shipment_code}`, from, to, getRouteColor(shp.health), shp);
+        addRoute(`shp-${shp.shipment_code}`, from, to, getRouteColor(shp.health), "TRACKED_SHIPMENT", shp);
       }
     }
 
@@ -226,7 +217,13 @@ export function SupplyNetworkMap({
         const from = geoMap.get(e.source);
         const to = geoMap.get(e.target);
         if (from && to) {
-          addRoute(`${e.source}-${e.target}-${idx}`, from, to, getRouteColor(to.status || from.status));
+          addRoute(
+            `${e.source}-${e.target}-${idx}`,
+            from,
+            to,
+            getRouteColor(to.status || from.status),
+            "NETWORK_RELATIONSHIP",
+          );
         }
       });
 
@@ -238,25 +235,35 @@ export function SupplyNetworkMap({
         for (const w of warehouseNodes) {
           const from = geoMap.get(s.id);
           const to = geoMap.get(w.id);
-          if (from && to) addRoute(`bridge-${s.id}-${w.id}`, from, to, getRouteColor(s.status));
+          if (from && to) {
+            addRoute(`bridge-${s.id}-${w.id}`, from, to, getRouteColor(s.status), "NETWORK_RELATIONSHIP");
+          }
         }
       }
       for (const w of warehouseNodes) {
         for (const o of orderNodes) {
           const from = geoMap.get(w.id);
           const to = geoMap.get(o.id);
-          if (from && to) addRoute(`bridge-${w.id}-${o.id}`, from, to, getRouteColor(o.status));
+          if (from && to) {
+            addRoute(`bridge-${w.id}-${o.id}`, from, to, getRouteColor(o.status), "NETWORK_RELATIONSHIP");
+          }
         }
       }
     }
 
-    // 3. Baseline supplier -> primary hub & inter-warehouse transfer lanes so supplier lines are always visible
+    // 3. Baseline supplier -> primary hub & inter-warehouse network relationships
     const primaryHub = geoMap.get("WH-SCR") ?? geoEntities.find((g) => g.kind === "WAREHOUSE");
     if (primaryHub) {
       for (const s of suppliers) {
         const from = geoMap.get(s.code);
         if (from && from.id !== primaryHub.id) {
-          addRoute(`sup-lane-${s.code}-${primaryHub.id}`, from, primaryHub, getRouteColor(from.status));
+          addRoute(
+            `sup-lane-${s.code}-${primaryHub.id}`,
+            from,
+            primaryHub,
+            getRouteColor(from.status),
+            "NETWORK_RELATIONSHIP",
+          );
         }
       }
     }
@@ -264,8 +271,8 @@ export function SupplyNetworkMap({
     const scr = geoMap.get("WH-SCR");
     const stm = geoMap.get("WH-STM");
     const nsh = geoMap.get("WH-NSH");
-    if (stm && scr) addRoute("lane-stm-scr", stm, scr, "#0877D1");
-    if (nsh && scr) addRoute("lane-nsh-scr", nsh, scr, "#0877D1");
+    if (stm && scr) addRoute("lane-stm-scr", stm, scr, "#0877D1", "NETWORK_RELATIONSHIP");
+    if (nsh && scr) addRoute("lane-nsh-scr", nsh, scr, "#0877D1", "NETWORK_RELATIONSHIP");
 
     return routes;
   }, [shipments, graph, geoMap, geoEntities, suppliers]);
@@ -477,14 +484,14 @@ export function SupplyNetworkMap({
             <CardTitle>Supply Network Map</CardTitle>
             {geoEntities.length > 0 && (
               <StatusPill
-                label={`${geoEntities.length} OpenStreetMap Nodes • ${linkedRoutes.length} Live Routes`}
+                label={`${geoEntities.length} OpenStreetMap Nodes • ${linkedRoutes.filter((r) => r.kind === "NETWORK_RELATIONSHIP").length} Network Relationships`}
                 tone="primary"
                 showDot={false}
               />
             )}
           </div>
           <CardDescription>
-            Live OpenStreetMap geographic tracking of suppliers, warehouses, and customer orders with animated transit movement.
+            Geographic view of suppliers, warehouses, and customer orders using API coordinates. Connecting lines represent inferred network relationships and tracked shipments.
           </CardDescription>
         </div>
 
@@ -539,8 +546,8 @@ export function SupplyNetworkMap({
               <MapPin className="h-4 w-4" aria-hidden="true" />
             </div>
             <p className="mt-3 text-xs font-semibold text-[#102747]">Location data unavailable</p>
-            <p className="mt-1 max-w-md text-[11px] text-[#5F7390]">
-              Connect to the backend overview endpoint with geographic coordinates (lat, lng, city) to plot the OpenStreetMap network.
+            <p className="mt-1 max-w-lg text-[11px] text-[#5F7390]">
+              No geographic coordinates (<span className="font-mono">lat</span> &amp; <span className="font-mono">lng</span> or <span className="font-mono">latitude</span> &amp; <span className="font-mono">longitude</span>) were returned by <span className="font-mono">GET /api/v1/overview</span> on <span className="font-mono">warehouses[]</span>, <span className="font-mono">suppliers[]</span>, or <span className="font-mono">customer_orders[]</span>.
             </p>
           </div>
         ) : (

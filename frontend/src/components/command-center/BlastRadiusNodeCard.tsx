@@ -43,20 +43,20 @@ export function getBlastStatusStyle(status: string): {
   const normalized = status.toUpperCase();
   if (normalized === "NEWLY_AT_RISK") {
     return {
-      ring: "ring-4 ring-[#E45B6B]/20 border-[#E45B6B]",
-      circleBg: "bg-[#E45B6B]/15",
-      iconColor: "text-[#E45B6B]",
-      badge: "border-[#E45B6B]/40 bg-[#E45B6B]/12 text-[#E45B6B]",
+      ring: "ring-4 ring-[#F05265]/25 border-[#F05265]",
+      circleBg: "bg-[#F05265]/15",
+      iconColor: "text-[#F05265]",
+      badge: "border-[#F05265]/40 bg-[#F05265]/12 text-[#F05265]",
       label: "Newly At Risk",
       isCritical: true,
     };
   }
   if (normalized === "DISRUPTED" || normalized === "AT_RISK" || normalized === "SHORTAGE") {
     return {
-      ring: "ring-4 ring-[#E45B6B]/20 border-[#E45B6B]",
-      circleBg: "bg-[#E45B6B]/15",
-      iconColor: "text-[#E45B6B]",
-      badge: "border-[#E45B6B]/35 bg-[#E45B6B]/10 text-[#E45B6B]",
+      ring: "ring-4 ring-[#F05265]/20 border-[#F05265]",
+      circleBg: "bg-[#F05265]/15",
+      iconColor: "text-[#F05265]",
+      badge: "border-[#F05265]/35 bg-[#F05265]/10 text-[#F05265]",
       label:
         normalized === "DISRUPTED"
           ? "Disrupted"
@@ -68,29 +68,29 @@ export function getBlastStatusStyle(status: string): {
   }
   if (normalized === "DELAYED") {
     return {
-      ring: "ring-4 ring-[#E9A23B]/20 border-[#E9A23B]",
-      circleBg: "bg-[#E9A23B]/15",
+      ring: "ring-4 ring-[#F2A23A]/20 border-[#F2A23A]",
+      circleBg: "bg-[#F2A23A]/15",
       iconColor: "text-[#B87414]",
-      badge: "border-[#E9A23B]/40 bg-[#E9A23B]/12 text-[#B87414]",
+      badge: "border-[#F2A23A]/40 bg-[#F2A23A]/12 text-[#B87414]",
       label: "Delayed",
       isCritical: false,
     };
   }
   if (normalized === "SAFE" || normalized === "PROTECTED") {
     return {
-      ring: "ring-4 ring-[#159B72]/15 border-[#159B72]",
-      circleBg: "bg-[#159B72]/12",
-      iconColor: "text-[#159B72]",
-      badge: "border-[#159B72]/30 bg-[#159B72]/10 text-[#159B72]",
+      ring: "ring-4 ring-[#0FA879]/18 border-[#0FA879]",
+      circleBg: "bg-[#0FA879]/12",
+      iconColor: "text-[#0FA879]",
+      badge: "border-[#0FA879]/30 bg-[#0FA879]/10 text-[#0FA879]",
       label: normalized === "PROTECTED" ? "Protected" : "Safe",
       isCritical: false,
     };
   }
   return {
-    ring: "ring-4 ring-[#1769AA]/12 border-[#1769AA]/50",
-    circleBg: "bg-[#E5F2FC]",
-    iconColor: "text-[#1769AA]",
-    badge: "border-[#1769AA]/25 bg-[#E5F2FC] text-[#1769AA]",
+    ring: "ring-4 ring-[#0877D1]/15 border-[#0877D1]/55",
+    circleBg: "bg-[#E4F1FF]",
+    iconColor: "text-[#0877D1]",
+    badge: "border-[#0877D1]/25 bg-[#E4F1FF] text-[#0877D1]",
     label: status || "Normal",
     isCritical: false,
   };

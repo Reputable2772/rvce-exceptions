@@ -1,17 +1,24 @@
 import { motion } from "framer-motion";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useAuditLogsQuery } from "@/api/audit";
 import { useBlastRadiusQuery } from "@/api/disruptions";
 import { useHealthQuery } from "@/api/health";
 import { useOverviewQuery } from "@/api/overview";
 import type {
   DisruptionIngestResponse,
   DisruptionRecord,
+  GeneratePlansResponse,
+  RecoveryPlan,
   SimulateDisruptionResponse,
 } from "@/api/types";
+import { CustomerImpactSpotlight } from "@/components/command-center/CustomerImpactSpotlight";
 import { DisruptionIntakePanel } from "@/components/command-center/DisruptionIntakePanel";
+import { IncidentHeroBanner } from "@/components/command-center/IncidentHeroBanner";
 import { InventoryImpactTable } from "@/components/command-center/InventoryImpactTable";
+import { JudgeExperienceBar } from "@/components/command-center/JudgeExperienceBar";
 import { MqttTelemetryTicker } from "@/components/command-center/MqttTelemetryTicker";
 import { OperationalKpiStrip } from "@/components/command-center/OperationalKpiStrip";
+import { RecoveryMissionTimeline } from "@/components/command-center/RecoveryMissionTimeline";
 import { RecoveryPlansWorkspace } from "@/components/command-center/RecoveryPlansWorkspace";
 import { WhatIfSimulatorPanel } from "@/components/command-center/WhatIfSimulatorPanel";
 import { PageHeaderGlobe } from "@/components/layout/PageHeaderGlobe";
@@ -55,6 +62,7 @@ const ITEM_VARIANTS = {
 
 export function CommandCenterPage() {
   const { data: health, isLoading: healthLoading } = useHealthQuery();
+  const { data: auditData } = useAuditLogsQuery();
   const {
     data: overview,
     isLoading: overviewLoading,
@@ -66,6 +74,16 @@ export function CommandCenterPage() {
   const [ingestSnapshot, setIngestSnapshot] = useState<DisruptionIngestResponse | null>(null);
   const [simulationResult, setSimulationResult] = useState<SimulateDisruptionResponse | null>(null);
   const [selectedGraphNodeId, setSelectedGraphNodeId] = useState<string | null>(null);
+  const [plansSnapshot, setPlansSnapshot] = useState<GeneratePlansResponse | null>(null);
+  const [selectedPlanSnapshot, setSelectedPlanSnapshot] = useState<RecoveryPlan | null>(null);
+
+  const handlePlansSnapshot = useCallback(
+    (plans: GeneratePlansResponse | null, selected: RecoveryPlan | null) => {
+      setPlansSnapshot(plans);
+      setSelectedPlanSnapshot(selected);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!selectedDisruption && overview?.active_disruptions?.length) {
@@ -132,6 +150,14 @@ export function CommandCenterPage() {
     ingestSnapshot?.affected_orders ??
     overview?.customer_orders ??
     [];
+  const ordersAtRiskCount = useMemo(
+    () =>
+      resolvedOrders.filter((o) => {
+        const s = (o.risk_status ?? o.status ?? "").toUpperCase();
+        return s === "AT_RISK" || s === "NEWLY_AT_RISK" || s === "SHORTAGE";
+      }).length,
+    [resolvedOrders],
+  );
   const resolvedInventory = useMemo(
     () => blastRadiusData?.network_inventory ?? overview?.warehouses,
     [blastRadiusData, overview],
@@ -195,6 +221,27 @@ export function CommandCenterPage() {
         )}
       </motion.section>
 
+      {/* Judge Experience Walkthrough Bar */}
+      <motion.div variants={ITEM_VARIANTS}>
+        <JudgeExperienceBar
+          disruption={selectedDisruption}
+          impactSummary={resolvedImpact}
+          ordersAtRiskCount={ordersAtRiskCount}
+          simulationResult={simulationResult}
+          plansResult={plansSnapshot}
+          selectedPlan={selectedPlanSnapshot}
+        />
+      </motion.div>
+
+      {/* Deep Navy Incident Briefing Hero */}
+      <motion.div variants={ITEM_VARIANTS}>
+        <IncidentHeroBanner
+          disruption={selectedDisruption}
+          impactSummary={resolvedImpact}
+          ordersAtRiskCount={ordersAtRiskCount}
+        />
+      </motion.div>
+
       {/* Row 1: 5 KPI Cards */}
       <motion.div variants={ITEM_VARIANTS}>
         <OperationalKpiStrip
@@ -212,14 +259,14 @@ export function CommandCenterPage() {
         variants={ITEM_VARIANTS}
         className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-stretch"
       >
-        <div className="lg:col-span-4 xl:col-span-3 flex flex-col">
+        <div id="section-incident-intake" className="lg:col-span-4 xl:col-span-3 flex flex-col">
           <DisruptionIntakePanel
             activeDisruption={selectedDisruption}
             onDisruptionResult={handleDisruptionResult}
           />
         </div>
 
-        <div className="lg:col-span-8 xl:col-span-9 flex flex-col">
+        <div id="section-blast-radius" className="lg:col-span-8 xl:col-span-9 flex flex-col">
           <Suspense fallback={<Skeleton className="h-[560px] w-full rounded-xl" />}>
             <BlastRadiusGraph
               graph={resolvedGraph}
@@ -241,13 +288,27 @@ export function CommandCenterPage() {
         </div>
       </motion.section>
 
+      {/* Customer Impact Spotlight */}
+      <motion.section id="section-customer-spotlight" variants={ITEM_VARIANTS}>
+        <CustomerImpactSpotlight
+          orders={resolvedOrders}
+          newlyAtRiskOrderIds={
+            simulationResult?.diff_from_baseline.newly_at_risk_orders ?? []
+          }
+          isSimulated={Boolean(simulationResult)}
+          isLoading={overviewLoading && !blastRadiusData}
+          selectedOrderId={selectedGraphNodeId}
+          onSelectOrderId={setSelectedGraphNodeId}
+        />
+      </motion.section>
+
       {/* Row 3: Full-Width Lazy Supply Network Map */}
-      <motion.section variants={ITEM_VARIANTS}>
+      <motion.section id="section-network-map" variants={ITEM_VARIANTS}>
         <Suspense fallback={<Skeleton className="h-[260px] w-full rounded-xl" />}>
           <SupplyNetworkMap
-            warehouses={resolvedInventory}
+            warehouses={overview?.warehouses ?? resolvedInventory}
             suppliers={overview?.suppliers}
-            orders={resolvedOrders}
+            orders={overview?.customer_orders ?? resolvedOrders}
             graph={resolvedGraph}
             selectedNodeId={selectedGraphNodeId}
             onSelectNodeId={setSelectedGraphNodeId}
@@ -255,25 +316,38 @@ export function CommandCenterPage() {
         </Suspense>
       </motion.section>
 
-      {/* Row 4: What-If Simulator & Recovery Plans */}
+      {/* Row 4: What-If Simulator & Recovery Decision Arena */}
       <motion.section
         variants={ITEM_VARIANTS}
         className="grid grid-cols-1 gap-5 xl:grid-cols-12 items-start"
       >
-        <div className="xl:col-span-5 min-w-0">
+        <div id="section-what-if" className="xl:col-span-5 min-w-0">
           <WhatIfSimulatorPanel
             disruption={selectedDisruption}
             simulationResult={simulationResult}
             onSimulationChange={setSimulationResult}
           />
         </div>
-        <div className="xl:col-span-7 min-w-0">
+        <div id="section-recovery-arena" className="xl:col-span-7 min-w-0">
           <RecoveryPlansWorkspace
             disruption={selectedDisruption}
             hasStaleInventory={hasStaleInventory}
             onSelectReplanDisruption={handleSelectReplanDisruption}
+            onPlansSnapshot={handlePlansSnapshot}
           />
         </div>
+      </motion.section>
+
+      {/* Recovery Mission Timeline (9-stage operational ledger) */}
+      <motion.section id="section-mission-timeline" variants={ITEM_VARIANTS}>
+        <RecoveryMissionTimeline
+          disruption={selectedDisruption}
+          impactSummary={resolvedImpact}
+          ordersAtRiskCount={ordersAtRiskCount}
+          plansResult={plansSnapshot}
+          selectedPlan={selectedPlanSnapshot}
+          auditCount={auditData?.audit_logs?.length ?? 0}
+        />
       </motion.section>
 
       {/* Row 5: Live Telemetry & Inventory ATP */}

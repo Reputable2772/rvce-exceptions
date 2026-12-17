@@ -9,6 +9,7 @@ import type {
   RecoveryPlan,
 } from "@/api/types";
 import { ExecutionLifecycleBar } from "@/components/command-center/ExecutionLifecycleBar";
+import { RecoveryPlanScatterPlot } from "@/components/command-center/RecoveryPlanScatterPlot";
 import { WhyPlanDrawer } from "@/components/command-center/WhyPlanDrawer";
 import { EndpointUnavailableState } from "@/components/layout/EndpointUnavailableState";
 import { StatusPill } from "@/components/layout/StatusPill";
@@ -24,12 +25,17 @@ interface RecoveryPlansWorkspaceProps {
   disruption: DisruptionRecord | null;
   hasStaleInventory: boolean;
   onSelectReplanDisruption?: (replanId: string) => void;
+  onPlansSnapshot?: (
+    plans: GeneratePlansResponse | null,
+    selectedPlan: RecoveryPlan | null,
+  ) => void;
 }
 
 export function RecoveryPlansWorkspace({
   disruption,
   hasStaleInventory,
   onSelectReplanDisruption,
+  onPlansSnapshot,
 }: RecoveryPlansWorkspaceProps) {
   const { notify } = useToast();
   const generateMutation = useGeneratePlansMutation();
@@ -145,6 +151,10 @@ export function RecoveryPlansWorkspace({
   const selectedPlan =
     plansResult?.plans.find((p) => p.id === selectedPlanId) ?? plansResult?.plans[0] ?? null;
 
+  useEffect(() => {
+    onPlansSnapshot?.(plansResult, selectedPlan);
+  }, [plansResult, selectedPlan, onPlansSnapshot]);
+
   return (
     <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
@@ -153,7 +163,7 @@ export function RecoveryPlansWorkspace({
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
               <Layers className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
-            <CardTitle>Recovery Plan Comparisons</CardTitle>
+            <CardTitle>Recovery Decision Arena</CardTitle>
             {plansResult && (
               <StatusPill
                 label={`${plansResult.feasible_count} Feasible`}
@@ -279,6 +289,72 @@ export function RecoveryPlansWorkspace({
 
         {plansResult && plansResult.plans.length > 0 && (
           <>
+            <RecoveryPlanScatterPlot
+              plans={plansResult.plans}
+              selectedPlanId={selectedPlan?.id ?? null}
+              onSelectPlan={setSelectedPlanId}
+            />
+
+            {plansResult.plans.length > 1 && (
+              <div className="overflow-x-auto rounded-xl border border-[#DCE6F2] bg-[#F8FBFF]">
+                <table className="w-full text-left text-[11px]">
+                  <thead className="border-b border-[#DCE6F2] bg-[#EAF2FB]/60 text-[10px] font-semibold uppercase tracking-wider text-[#5F7390]">
+                    <tr>
+                      <th className="px-3 py-2">Strategy</th>
+                      <th className="px-3 py-2">Est. Cost</th>
+                      <th className="px-3 py-2">Speed</th>
+                      <th className="px-3 py-2">Orders Protected</th>
+                      <th className="px-3 py-2">At Risk</th>
+                      <th className="px-3 py-2">Constraints</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#DCE6F2]/70">
+                    {plansResult.plans.map((p) => {
+                      const active = selectedPlan?.id === p.id;
+                      return (
+                        <tr
+                          key={`cmp-${p.id}`}
+                          onClick={() => setSelectedPlanId(p.id)}
+                          className={cn(
+                            "cursor-pointer transition-colors",
+                            active ? "bg-[#E4F1FF]/70 font-semibold" : "hover:bg-white",
+                          )}
+                        >
+                          <td className="px-3 py-2 text-[#102747]">
+                            {p.objective.replace(/_/g, " ")}
+                          </td>
+                          <td className="px-3 py-2 font-mono tabular-nums text-[#102747]">
+                            {formatUsd(p.estimated_cost_usd)}
+                          </td>
+                          <td className="px-3 py-2 font-mono tabular-nums text-[#102747]">
+                            {p.completion_hours}h
+                          </td>
+                          <td className="px-3 py-2 font-mono tabular-nums text-[#0FA879]">
+                            {p.orders_protected_count}
+                          </td>
+                          <td
+                            className={cn(
+                              "px-3 py-2 font-mono tabular-nums",
+                              p.orders_at_risk_count > 0 ? "text-[#F05265]" : "text-[#8798AD]",
+                            )}
+                          >
+                            {p.orders_at_risk_count}
+                          </td>
+                          <td className="px-3 py-2">
+                            <StatusPill
+                              label={p.constraint_status}
+                              tone={p.is_relaxed ? "warning" : "success"}
+                              showDot={false}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
             <div
               className={cn(
                 "grid grid-cols-1 gap-4",

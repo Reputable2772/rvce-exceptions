@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import {
   Activity,
   FileBarChart2,
@@ -6,6 +7,7 @@ import {
   Network,
   RefreshCw,
   RotateCcw,
+  Search,
   Settings,
   X,
 } from "lucide-react";
@@ -18,7 +20,8 @@ import {
   setSessionDemoToken,
 } from "@/api/client";
 import { useHealthQuery } from "@/api/health";
-import { useDemoResetMutation } from "@/api/overview";
+import { useDemoResetMutation, useOverviewQuery } from "@/api/overview";
+import { CommandPalette } from "@/components/layout/CommandPalette";
 import { StatusPill } from "@/components/layout/StatusPill";
 import { Button } from "@/components/ui/button";
 import {
@@ -85,15 +88,19 @@ function SidebarBuildingArtwork() {
 export function AppShell({ children }: AppShellProps) {
   const { notify } = useToast();
   const { data: health, isLoading, isError, isFetching, refetch } = useHealthQuery();
+  const { data: overview } = useOverviewQuery();
   const demoResetMutation = useDemoResetMutation();
 
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const [tokenModalOpen, setTokenModalOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [tokenInput, setTokenInput] = useState(() => getSessionDemoToken());
 
   const solverUp = health?.components.milp_solver === "up";
   const apiHealthy = health?.status === "ok";
+  const activeIncidentsCount =
+    overview?.active_disruptions?.filter((d) => d.status !== "RESOLVED").length ?? 0;
 
   const handleSaveToken = () => {
     setSessionDemoToken(tokenInput);
@@ -136,15 +143,15 @@ export function AppShell({ children }: AppShellProps) {
       <div className="flex flex-col gap-5 p-4">
         {/* Dunder Mifflin Logo */}
         <div className="flex items-center gap-2.5 px-1">
-          <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-[#1769AA] text-white shadow-xs">
+          <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-[#0877D1] text-white shadow-xs">
             <span className="text-[10px] font-extrabold leading-none tracking-tight">DM</span>
-            <span className="text-[7px] font-medium opacity-85">PAPER</span>
+            <span className="text-[7px] font-semibold tracking-wider opacity-85">TOWER</span>
           </div>
           <div className="leading-tight">
-            <p className="text-xs font-extrabold tracking-wide text-[#172338] uppercase">
+            <p className="text-xs font-extrabold tracking-wide text-[#102747] uppercase">
               Dunder Mifflin
             </p>
-            <p className="text-[10px] font-medium text-[#52627A]">Paper Company</p>
+            <p className="text-[10px] font-medium text-[#5F7390]">Control Tower</p>
           </div>
         </div>
 
@@ -170,7 +177,9 @@ export function AppShell({ children }: AppShellProps) {
                 {({ isActive }) => (
                   <>
                     {isActive && (
-                      <span
+                      <motion.span
+                        layoutId="sidebar-active-indicator"
+                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
                         aria-hidden="true"
                         className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-[#0877D1]"
                       />
@@ -191,12 +200,14 @@ export function AppShell({ children }: AppShellProps) {
       {/* Building Artwork + Brand Footer */}
       <div className="mt-auto">
         <SidebarBuildingArtwork />
-        <div className="bg-gradient-to-br from-[#1769AA] to-[#12558C] p-4 text-white">
+        <div className="bg-gradient-to-br from-[#0877D1] to-[#12558C] p-4 text-white">
           <p className="text-xs font-extrabold tracking-wider uppercase">Dunder Mifflin</p>
           <p className="mt-0.5 text-[11px] font-medium text-white/90">
             Supply Chain Control Tower
           </p>
-          <p className="mt-2.5 text-[10px] font-medium text-white/75">Plan. Recover. Thrive.</p>
+          <p className="mt-2.5 text-[10px] font-medium text-white/80">
+            Plan. Recover. Thrive.
+          </p>
         </div>
       </div>
     </>
@@ -247,12 +258,47 @@ export function AppShell({ children }: AppShellProps) {
               >
                 <Menu className="h-4 w-4" />
               </Button>
-              <span className="text-xs font-semibold text-[#172338]">
-                Supply Chain Control Tower
-              </span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="text-xs font-bold tracking-wide text-[#102747]">
+                  Supply Chain Control Tower
+                </span>
+                <span
+                  className={cn(
+                    "hidden sm:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold",
+                    activeIncidentsCount > 0
+                      ? "border-[#F05265]/35 bg-[#F05265]/10 text-[#F05265]"
+                      : "border-[#0FA879]/35 bg-[#0FA879]/10 text-[#0FA879]",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      activeIncidentsCount > 0 ? "bg-[#F05265]" : "bg-[#0FA879]",
+                    )}
+                    aria-hidden="true"
+                  />
+                  {activeIncidentsCount > 0
+                    ? `${activeIncidentsCount} Active Disruption${activeIncidentsCount === 1 ? "" : "s"}`
+                    : "Nominal Operations"}
+                </span>
+              </div>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-label="Open command palette"
+                onClick={() => setCommandOpen(true)}
+                className="h-8 gap-1.5 px-2.5 text-[11px] text-[#5F7390]"
+              >
+                <Search className="h-3 w-3 text-[#0877D1]" aria-hidden="true" />
+                <span className="hidden md:inline">Search</span>
+                <kbd className="hidden sm:inline rounded border border-[#DCE6F2] bg-[#F8FBFF] px-1 py-0.5 font-mono text-[9px] text-[#5F7390]">
+                  Ctrl+K
+                </kbd>
+              </Button>
               {isLoading ? (
                 <div className="flex items-center gap-2">
                   <Skeleton className="h-6 w-24" />
@@ -277,6 +323,15 @@ export function AppShell({ children }: AppShellProps) {
                     className="hidden sm:inline-flex"
                     tooltip="Live HiGHS MILP WebAssembly smoke check executed by /api/v1/health."
                   />
+                  {health?.demo_mode && (
+                    <StatusPill
+                      label="Demo Mode"
+                      tone="warning"
+                      showDot={false}
+                      className="hidden md:inline-flex"
+                      tooltip="DEMO_MODE=true: deterministic fallback enabled when LLM key is absent."
+                    />
+                  )}
                 </>
               )}
 
@@ -370,6 +425,15 @@ export function AppShell({ children }: AppShellProps) {
           </div>
         </footer>
       </div>
+
+      <CommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        demoMode={health?.demo_mode}
+        onRefresh={() => void refetch()}
+        onOpenTokenModal={() => setTokenModalOpen(true)}
+        onOpenResetModal={() => setResetConfirmOpen(true)}
+      />
 
       {/* Reset Demo Confirmation Dialog */}
       <Dialog open={resetConfirmOpen} onOpenChange={setResetConfirmOpen}>

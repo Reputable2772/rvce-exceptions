@@ -1,4 +1,4 @@
-import { AlertTriangle, Leaf, PackageCheck, TrendingUp, Truck } from "lucide-react";
+import { AlertTriangle, Leaf, PackageCheck, ShieldCheck, TrendingUp, Truck } from "lucide-react";
 import { useState } from "react";
 import {
   Area,
@@ -28,12 +28,13 @@ import { formatQuantity, formatUsd } from "@/lib/formatters";
 export function PlanningIntelligencePanel() {
   const [forecastSku, setForecastSku] = useState("SKU-A4-WHT");
   const [forecastWarehouse, setForecastWarehouse] = useState("WH-SCR");
+  const [horizonDays, setHorizonDays] = useState<14 | 28 | 56>(28);
   const [selectedShipmentCode, setSelectedShipmentCode] = useState<string | null>(null);
 
   const tracking = useTrackingShipmentsQuery();
-  const forecast = useDemandForecastQuery(forecastSku, forecastWarehouse, 28);
-  const shortages = useShortagePredictionsQuery(28);
-  const restock = useRestockRecommendationsQuery(28);
+  const forecast = useDemandForecastQuery(forecastSku, forecastWarehouse, horizonDays);
+  const shortages = useShortagePredictionsQuery(horizonDays);
+  const restock = useRestockRecommendationsQuery(horizonDays);
 
   return (
     <Card>
@@ -49,6 +50,23 @@ export function PlanningIntelligencePanel() {
           <CardDescription>
             Live shipment tracking, weighted demand forecasting, shortage predictions, and advisory restock recommendations.
           </CardDescription>
+        </div>
+
+        <div className="flex items-center gap-1.5 text-xs">
+          <label htmlFor="planning-horizon-select" className="text-[11px] font-medium text-[#5F7390]">
+            Horizon:
+          </label>
+          <select
+            id="planning-horizon-select"
+            aria-label="Planning horizon days"
+            value={horizonDays}
+            onChange={(e) => setHorizonDays(Number(e.target.value) as 14 | 28 | 56)}
+            className="h-8 rounded-lg border border-[#DCE6F2] bg-white px-2.5 text-xs font-medium text-[#102747]"
+          >
+            <option value={14}>14 days</option>
+            <option value={28}>28 days</option>
+            <option value={56}>56 days</option>
+          </select>
         </div>
       </CardHeader>
 
@@ -169,11 +187,17 @@ export function PlanningIntelligencePanel() {
                 <option value="WH-NSH">WH-NSH (Nashua)</option>
               </select>
               {forecast.data && (
-                <StatusPill
-                  label={`${forecast.data.trend.direction} (${Math.round(forecast.data.confidence * 100)}% conf)`}
-                  tone="primary"
-                  showDot={false}
-                />
+                <>
+                  <StatusPill
+                    label={`${forecast.data.trend.direction} (${Math.round(forecast.data.confidence * 100)}% conf)`}
+                    tone="primary"
+                    showDot={false}
+                  />
+                  <span className="rounded-md border border-[#DCE6F2] bg-[#F8FBFF] px-2 py-1 text-[11px] font-medium text-[#102747] tabular-nums">
+                    {forecast.data.horizon_days}d Total:{" "}
+                    <strong>{formatQuantity(forecast.data.summary.forecast_total_units)}</strong>
+                  </span>
+                </>
               )}
             </div>
 
@@ -209,6 +233,14 @@ export function PlanningIntelligencePanel() {
                       name="Upper Bound (boxes)"
                       stroke="#A8B3C2"
                       fill="#E5F2FC"
+                    />
+                    <Area
+                      type="monotone"
+                      dataKey="lower_bound_units"
+                      name="Lower Bound (boxes)"
+                      stroke="#8798AD"
+                      fill="#FFFFFF"
+                      fillOpacity={0.35}
                     />
                     <Area
                       type="monotone"
@@ -263,16 +295,16 @@ export function PlanningIntelligencePanel() {
                     </div>
                     <p className="text-[11px] text-[#52627A] tabular-nums">
                       Projected shortage:{" "}
-                      <strong className="text-[#E45B6B]">
+                      <strong className="text-[#F05265]">
                         {formatQuantity(p.projected_shortage_units)}
                       </strong>{" "}
                       • {p.days_of_supply.toFixed(1)} days of supply
                     </p>
-                    {p.projected_stockout_date && (
-                      <p className="text-[10px] text-[#8290A3]">
-                        Stockout ETA: {p.projected_stockout_date}
-                      </p>
-                    )}
+                    <p className="text-[10px] text-[#8290A3]">
+                      {p.projected_stockout_date
+                        ? `Stockout ETA: ${p.projected_stockout_date}`
+                        : `No stockout within ${shortages.data.horizon_days}d horizon`}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -298,35 +330,94 @@ export function PlanningIntelligencePanel() {
               </p>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#159B72]/25 bg-[#159B72]/8 px-3.5 py-2 text-xs text-[#172338]">
-                  <Leaf className="h-4 w-4 text-[#159B72]" aria-hidden="true" />
-                  <span>
-                    SDG-12 Waste Avoided:{" "}
-                    <strong>{formatQuantity(restock.data.summary.estimated_waste_avoided_units)}</strong>
-                  </span>
-                  <span>•</span>
-                  <span>
-                    SDG-13 Est. CO₂: <strong>{restock.data.summary.estimated_co2_kg} kg</strong>
-                  </span>
-                  <span>•</span>
-                  <span>
-                    Total Est. Cost:{" "}
-                    <strong>{formatUsd(restock.data.summary.total_estimated_cost_usd)}</strong>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0FA879]/30 bg-[#0FA879]/8 px-3.5 py-2.5 text-xs text-[#102747]">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Leaf className="h-4 w-4 text-[#0FA879]" aria-hidden="true" />
+                      <span>
+                        SDG 12 Estimated Waste Avoided:{" "}
+                        <strong>{formatQuantity(restock.data.summary.estimated_waste_avoided_units)}</strong>
+                      </span>
+                    </span>
+                    <span>•</span>
+                    <span>
+                      SDG 13 Estimated CO₂:{" "}
+                      <strong>{restock.data.summary.estimated_co2_kg} kg</strong>
+                    </span>
+                    <span>•</span>
+                    <span className="inline-flex items-center gap-1">
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#0877D1]" aria-hidden="true" />
+                      SDG 9 Recovery Resilience:{" "}
+                      <strong>{restock.data.recommendations.length} Advisory Plan(s)</strong>
+                    </span>
+                  </div>
+                  <span className="text-[10px] font-medium text-[#5F7390]">
+                    Advisory estimates only (not measured telemetry) • {restock.data.horizon_days}d horizon
                   </span>
                 </div>
+
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                   {restock.data.recommendations.map((rec) => (
                     <div
                       key={rec.id}
-                      className="rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-3 text-xs space-y-1.5"
+                      className="rounded-xl border border-[#DCE6F2] bg-[#F8FBFF] p-3.5 text-xs space-y-2"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono font-bold text-[#172338]">
-                          {rec.strategy.replace(/_/g, " ")}
-                        </span>
-                        <StatusPill label={formatUsd(rec.estimated_cost_usd)} tone="primary" showDot={false} />
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-mono font-bold text-[#102747]">{rec.sku}</span>
+                            <span className="text-[#5F7390]">•</span>
+                            <span className="font-mono font-semibold text-[#0877D1]">
+                              {rec.warehouse_code}
+                            </span>
+                            {rec.warehouse_name && (
+                              <span className="text-[11px] text-[#5F7390]">
+                                ({rec.warehouse_name})
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-0.5 text-[11px] font-semibold text-[#5F7390]">
+                            {rec.strategy.replace(/_/g, " ")}
+                            {rec.source_warehouse_code
+                              ? ` • From ${rec.source_warehouse_code}`
+                              : rec.supplier_code
+                                ? ` • ${rec.supplier_name ?? rec.supplier_code}`
+                                : ""}
+                          </p>
+                        </div>
+                        <StatusPill
+                          label={
+                            rec.estimated_cost_usd !== undefined
+                              ? formatUsd(rec.estimated_cost_usd)
+                              : "Cost N/A"
+                          }
+                          tone="primary"
+                          showDot={false}
+                        />
                       </div>
-                      <p className="text-[11px] text-[#52627A]">{rec.rationale}</p>
+
+                      <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-lg border border-[#DCE6F2] bg-white px-3 py-2">
+                        <div>
+                          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#5F7390]">
+                            Recommended Quantity
+                          </p>
+                          <p className="text-base font-bold tabular-nums text-[#0877D1]">
+                            {typeof rec.recommended_order_qty === "number"
+                              ? formatQuantity(rec.recommended_order_qty)
+                              : "Unavailable"}
+                          </p>
+                        </div>
+                        <div className="text-right text-[10px] text-[#5F7390]">
+                          <p className="font-mono">{restock.data.horizon_days}d horizon</p>
+                          {rec.expected_delivery_date && (
+                            <p>ETA: {rec.expected_delivery_date}</p>
+                          )}
+                        </div>
+                      </div>
+
+                      <p className="text-[11px] leading-relaxed text-[#5F7390]">
+                        {rec.rationale || "No rationale provided."}
+                      </p>
                     </div>
                   ))}
                 </div>
