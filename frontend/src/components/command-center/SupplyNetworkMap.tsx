@@ -211,11 +211,20 @@ export function SupplyNetworkMap({
   }, [geoEntities]);
 
   useEffect(() => {
-    const container = mapContainerRef.current;
-    if (!container || geoEntities.length === 0 || mapInstanceRef.current) return;
+    const container = mapContainerRef.current as (HTMLDivElement & { _leaflet_id?: number }) | null;
+    if (!container || geoEntities.length === 0) return;
+
+    // Prevent Leaflet's "Map container is already initialized" error on HMR or StrictMode remounts
+    if (container._leaflet_id) {
+      delete container._leaflet_id;
+    }
+
+    let map: L.Map | null = null;
+    let resizeObserver: ResizeObserver | null = null;
+    let rafId = 0;
 
     try {
-      const map = L.map(container, {
+      map = L.map(container, {
         zoomControl: false,
         attributionControl: true,
         center: [41.409, -75.6624],
@@ -230,16 +239,32 @@ export function SupplyNetworkMap({
       const group = L.layerGroup().addTo(map);
       mapInstanceRef.current = map;
       layerGroupRef.current = group;
+
+      rafId = window.requestAnimationFrame(() => {
+        map?.invalidateSize();
+      });
+
+      if (typeof ResizeObserver !== "undefined") {
+        resizeObserver = new ResizeObserver(() => {
+          map?.invalidateSize();
+        });
+        resizeObserver.observe(container);
+      }
     } catch {
       // Non-DOM test environments (e.g., minimal jsdom) may omit layout primitives
     }
 
     return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      resizeObserver?.disconnect();
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
         layerGroupRef.current = null;
         hasFittedRef.current = false;
+      }
+      if (container._leaflet_id) {
+        delete container._leaflet_id;
       }
     };
   }, [geoEntities.length > 0]);
