@@ -29,7 +29,7 @@ export function OperationalKpiStrip({
 
   const activeDisruptionCount = overview?.active_disruptions?.length ?? (activeDisruption ? 1 : 0);
   const atRiskOrdersCount =
-    overview?.customer_orders?.filter((o) => o.risk_status === "AT_RISK").length ?? 0;
+    overview?.customer_orders?.filter((o) => (o.risk_status ?? o.status) === "AT_RISK").length ?? 0;
   const totalNetworkAtp =
     overview?.warehouses?.reduce((sum, w) => sum + (w.available_to_promise ?? 0), 0) ?? null;
 
@@ -50,7 +50,7 @@ export function OperationalKpiStrip({
       {/* 1. Active Disruptions */}
       <Card>
         <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-          <CardTitle className="text-xs font-medium text-[#52627A]">Active Disruptions</CardTitle>
+          <CardTitle className="text-xs font-semibold text-[#172338]">Active Disruptions</CardTitle>
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E45B6B]/10 text-[#E45B6B]">
             <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
@@ -97,7 +97,7 @@ export function OperationalKpiStrip({
       {/* 2. Customer Orders At Risk */}
       <Card>
         <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-          <CardTitle className="text-xs font-medium text-[#52627A]">Orders At Risk</CardTitle>
+          <CardTitle className="text-xs font-semibold text-[#172338]">Orders At Risk</CardTitle>
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E9A23B]/12 text-[#B87414]">
             <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
@@ -125,8 +125,8 @@ export function OperationalKpiStrip({
                 </span>
               </span>
               <StatusPill
-                label={atRiskOrdersCount > 0 ? "At Risk" : "Protected"}
-                tone={atRiskOrdersCount > 0 ? "critical" : "success"}
+                label={atRiskOrdersCount > 0 ? "At Risk" : "Monitoring"}
+                tone={atRiskOrdersCount > 0 ? "critical" : "warning"}
               />
             </motion.div>
           )}
@@ -139,7 +139,7 @@ export function OperationalKpiStrip({
       {/* 3. Available Inventory / ATP */}
       <Card>
         <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-          <CardTitle className="text-xs font-medium text-[#52627A] flex items-center gap-1.5">
+          <CardTitle className="text-xs font-semibold text-[#172338] flex items-center gap-1.5">
             <span>Network ATP</span>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -162,7 +162,7 @@ export function OperationalKpiStrip({
           ) : totalNetworkAtp === null ? (
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-base font-semibold text-[#8290A3]">Unavailable</span>
-              <StatusPill label="Awaiting API" tone="neutral" showDot={false} />
+              <StatusPill label="N/A" tone="primary" showDot={false} />
             </div>
           ) : (
             <motion.div
@@ -191,7 +191,7 @@ export function OperationalKpiStrip({
       {/* 4. Supplier Reliability */}
       <Card>
         <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-          <CardTitle className="text-xs font-medium text-[#52627A]">
+          <CardTitle className="text-xs font-semibold text-[#172338]">
             Supplier Reliability
           </CardTitle>
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#159B72]/10 text-[#159B72]">
@@ -204,7 +204,7 @@ export function OperationalKpiStrip({
           ) : avgReliability === null ? (
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-base font-semibold text-[#8290A3]">Unavailable</span>
-              <StatusPill label="Awaiting API" tone="neutral" showDot={false} />
+              <StatusPill label="N/A" tone="success" showDot={false} />
             </div>
           ) : (
             <motion.div
@@ -233,7 +233,7 @@ export function OperationalKpiStrip({
       {/* 5. Solver & Database Status */}
       <Card>
         <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-          <CardTitle className="text-xs font-medium text-[#52627A]">
+          <CardTitle className="text-xs font-semibold text-[#172338]">
             Solver &amp; DB Status
           </CardTitle>
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
@@ -246,11 +246,11 @@ export function OperationalKpiStrip({
           ) : (
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
-                {health?.components.milp_solver === "up" ? "HiGHS Up" : "Solver Down"}
+                {health?.components.milp_solver === "up" ? "Solver Up" : "Solver Down"}
               </span>
               <StatusPill
-                label={health?.components.database === "up" ? "DB Reported" : "DB Down"}
-                tone={health?.components.database === "up" ? "warning" : "critical"}
+                label={health?.components.database === "up" ? "DB" : "DB Down"}
+                tone={health?.components.database === "up" ? "success" : "critical"}
                 tooltip="HiGHS MILP is live-checked; database status is a placeholder string until DB routes are wired."
               />
             </div>

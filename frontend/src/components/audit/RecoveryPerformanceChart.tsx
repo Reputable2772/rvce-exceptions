@@ -30,12 +30,14 @@ export function RecoveryPerformanceChart({
   error,
   onRetry,
 }: RecoveryPerformanceChartProps) {
-  const safeOrProtected = (orders ?? []).filter(
-    (o) => o.risk_status === "SAFE" || o.risk_status === "PROTECTED" || o.risk_status === "ON_TRACK",
-  ).length;
-  const atRiskOrDelayed = (orders ?? []).filter(
-    (o) => o.risk_status === "AT_RISK" || o.risk_status === "DELAYED" || o.risk_status === "PARTIAL",
-  ).length;
+  const safeOrProtected = (orders ?? []).filter((o) => {
+    const s = o.risk_status ?? o.status;
+    return s === "SAFE" || s === "PROTECTED" || s === "ON_TRACK";
+  }).length;
+  const atRiskOrDelayed = (orders ?? []).filter((o) => {
+    const s = o.risk_status ?? o.status;
+    return s === "AT_RISK" || s === "DELAYED" || s === "PARTIAL";
+  }).length;
 
   const approvedCount = (auditLogs ?? []).filter((a) => a.action.includes("APPROV")).length;
   const executedCount = (auditLogs ?? []).filter((a) => a.action.includes("EXECUT")).length;

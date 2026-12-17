@@ -9,6 +9,7 @@ import { ManualVsMilpChart } from "@/components/audit/ManualVsMilpChart";
 import { RecoveryPerformanceChart } from "@/components/audit/RecoveryPerformanceChart";
 import { SupplierReliabilityChart } from "@/components/audit/SupplierReliabilityChart";
 import { WarehouseInventoryChart } from "@/components/audit/WarehouseInventoryChart";
+import { PageHeaderGlobe } from "@/components/layout/PageHeaderGlobe";
 import { StatusPill } from "@/components/layout/StatusPill";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -61,9 +62,10 @@ export function AuditPage() {
     ? logs.filter((l) => l.action.includes("VERIF")).length
     : null;
   const ordersProtectedCount = overview?.customer_orders
-    ? overview.customer_orders.filter(
-        (o) => o.risk_status === "PROTECTED" || o.risk_status === "SAFE",
-      ).length
+    ? overview.customer_orders.filter((o) => {
+        const s = o.risk_status ?? o.status;
+        return s === "PROTECTED" || s === "SAFE" || s === "ON_TRACK";
+      }).length
     : null;
 
   return (
@@ -73,12 +75,13 @@ export function AuditPage() {
       animate="visible"
       className="flex flex-col gap-5"
     >
-      {/* Header */}
+      {/* Header with Faint Globe Watermark */}
       <motion.section
         variants={ITEM_VARIANTS}
-        className="flex flex-wrap items-end justify-between gap-4 border-b border-[#DCE4EE] pb-4"
+        className="relative overflow-hidden flex flex-wrap items-end justify-between gap-4 border-b border-[#DCE4EE] pb-4"
       >
-        <div>
+        <PageHeaderGlobe />
+        <div className="relative z-10">
           <div className="flex items-center gap-2.5">
             <h1 className="text-2xl font-bold tracking-tight text-[#172338]">
               Audit, Reliability &amp; Baseline
@@ -91,14 +94,14 @@ export function AuditPage() {
         </div>
       </motion.section>
 
-      {/* Audit KPI Overview */}
+      {/* Row 1: 4 KPI Cards */}
       <motion.section
         variants={ITEM_VARIANTS}
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-            <CardTitle className="text-xs font-medium text-[#52627A]">
+            <CardTitle className="text-xs font-semibold text-[#172338]">
               Active Disruptions
             </CardTitle>
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E45B6B]/10 text-[#E45B6B]">
@@ -109,17 +112,23 @@ export function AuditPage() {
             {overviewLoading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
-              <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
-                {totalDisruptions ?? "Unavailable"}
-              </span>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
+                  {totalDisruptions ?? "Unavailable"}
+                </span>
+                <StatusPill
+                  label={totalDisruptions === 0 ? "Clear" : totalDisruptions ? "Active" : "N/A"}
+                  tone={totalDisruptions === 0 ? "success" : totalDisruptions ? "critical" : "neutral"}
+                />
+              </div>
             )}
-            <p className="mt-1 text-[11px] text-[#8290A3]">From GET /api/v1/overview</p>
+            <p className="mt-1.5 text-[11px] text-[#8290A3]">From GET /api/v1/overview</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-            <CardTitle className="text-xs font-medium text-[#52627A]">
+            <CardTitle className="text-xs font-semibold text-[#172338]">
               Audit Events / Verified
             </CardTitle>
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#159B72]/10 text-[#159B72]">
@@ -130,19 +139,25 @@ export function AuditPage() {
             {auditLoading ? (
               <Skeleton className="h-8 w-28" />
             ) : (
-              <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
-                {plansGeneratedCount !== null
-                  ? `${plansGeneratedCount} / ${plansVerifiedCount ?? 0} verified`
-                  : "Unavailable"}
-              </span>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
+                  {plansGeneratedCount !== null
+                    ? `${plansGeneratedCount} / ${plansVerifiedCount ?? 0}`
+                    : "Unavailable"}
+                </span>
+                <StatusPill
+                  label={plansVerifiedCount ? "Verified" : "Monitoring"}
+                  tone={plansVerifiedCount ? "success" : "warning"}
+                />
+              </div>
             )}
-            <p className="mt-1 text-[11px] text-[#8290A3]">From GET /api/v1/audit-logs</p>
+            <p className="mt-1.5 text-[11px] text-[#8290A3]">From GET /api/v1/audit-logs</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-            <CardTitle className="text-xs font-medium text-[#52627A]">
+            <CardTitle className="text-xs font-semibold text-[#172338]">
               Orders Protected
             </CardTitle>
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
@@ -153,19 +168,26 @@ export function AuditPage() {
             {overviewLoading ? (
               <Skeleton className="h-8 w-24" />
             ) : (
-              <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
-                {ordersProtectedCount !== null
-                  ? `${ordersProtectedCount} / ${overview?.customer_orders?.length ?? 0}`
-                  : "Unavailable"}
-              </span>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-2xl font-bold tracking-tight tabular-nums text-[#172338]">
+                  {ordersProtectedCount !== null
+                    ? `${ordersProtectedCount} / ${overview?.customer_orders?.length ?? 0}`
+                    : "Unavailable"}
+                </span>
+                <StatusPill
+                  label={ordersProtectedCount !== null ? "Tracked" : "N/A"}
+                  tone={ordersProtectedCount !== null ? "primary" : "neutral"}
+                  showDot={false}
+                />
+              </div>
             )}
-            <p className="mt-1 text-[11px] text-[#8290A3]">Safe or protected orders</p>
+            <p className="mt-1.5 text-[11px] text-[#8290A3]">Safe or protected orders</p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-            <CardTitle className="text-xs font-medium text-[#52627A]">
+            <CardTitle className="text-xs font-semibold text-[#172338]">
               Latest Recovery Cost / Time
             </CardTitle>
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#E5F2FC] text-[#1769AA]">
@@ -178,14 +200,14 @@ export function AuditPage() {
                 ? `${formatUsd(baseline.recommended_plan_cost_usd)} • ${baseline.recommended_completion_hours}h`
                 : "Not computed"}
             </span>
-            <p className="mt-1 text-[11px] text-[#8290A3]">
+            <p className="mt-1.5 text-[11px] text-[#8290A3]">
               {baseline ? "Estimated from latest MILP run" : "Run plans/generate on /"}
             </p>
           </CardContent>
         </Card>
       </motion.section>
 
-      {/* 2x2 Analytics Grid */}
+      {/* Row 2 & Row 3: Two Rows of Two Panels */}
       <motion.section variants={ITEM_VARIANTS} className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <ManualVsMilpChart baseline={baseline} />
         <WarehouseInventoryChart
@@ -213,7 +235,7 @@ export function AuditPage() {
         />
       </motion.section>
 
-      {/* Full-Width Audit Timeline */}
+      {/* Audit Timeline */}
       <motion.section variants={ITEM_VARIANTS}>
         <AuditTimelineTable
           logs={logs}

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient, getSessionDemoToken, setSessionDemoToken } from "../../api/client";
 import type { BlastRadiusGraph as BlastGraphPayload } from "../../api/types";
 import { BlastRadiusGraph } from "../../components/command-center/BlastRadiusGraph";
+import { SupplyNetworkMap } from "../../components/command-center/SupplyNetworkMap";
 import { AppShell } from "../../components/layout/AppShell";
 import { ToastProvider } from "../../components/ui/toast";
 import { TooltipProvider } from "../../components/ui/tooltip";
@@ -120,5 +121,64 @@ describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () =>
     expect(screen.getByRole("navigation", { name: /primary navigation/i })).toBeInTheDocument();
     expect(await screen.findByText("API Online")).toBeInTheDocument();
     expect(screen.getByText("MILP Solver Ready")).toBeInTheDocument();
+  });
+
+  it("shows Location data unavailable when coordinates/cities are missing, and plots real cities when present", () => {
+    const { rerender } = renderWithProviders(<SupplyNetworkMap warehouses={[]} />);
+    expect(screen.getByText("Location data unavailable")).toBeInTheDocument();
+
+    const onSelect = vi.fn();
+    rerender(
+      <MotionConfig reducedMotion="user">
+        <QueryClientProvider client={new QueryClient()}>
+          <TooltipProvider>
+            <ToastProvider>
+              <MemoryRouter>
+                <SupplyNetworkMap
+                  warehouses={[
+                    {
+                      warehouse_code: "WH-A",
+                      warehouse_name: "Scranton",
+                      location: "Scranton, PA",
+                      physical: 100,
+                      reserved: 20,
+                      safety_buffer_qty: 0,
+                      available_to_promise: 80,
+                      last_verified_at: "2026-12-17T12:00:00Z",
+                      stock_source: "ERP_SYNC",
+                      is_stale: false,
+                    } as never,
+                    {
+                      warehouse_code: "WH-B",
+                      warehouse_name: "Stamford",
+                      location: "Stamford, CT",
+                      physical: 200,
+                      reserved: 50,
+                      safety_buffer_qty: 0,
+                      available_to_promise: 150,
+                      last_verified_at: "2026-12-17T12:00:00Z",
+                      stock_source: "ERP_SYNC",
+                      is_stale: false,
+                    } as never,
+                  ]}
+                  graph={{
+                    nodes: [
+                      { id: "WH-A", type: "WAREHOUSE", label: "Scranton", status: "SAFE" },
+                      { id: "WH-B", type: "WAREHOUSE", label: "Stamford", status: "SAFE" },
+                    ],
+                    edges: [{ source: "WH-B", target: "WH-A", label: "Transfer" }],
+                  }}
+                  onSelectNodeId={onSelect}
+                />
+              </MemoryRouter>
+            </ToastProvider>
+          </TooltipProvider>
+        </QueryClientProvider>
+      </MotionConfig>,
+    );
+
+    expect(screen.getByText("2 Geo Nodes")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Scranton"));
+    expect(onSelect).toHaveBeenCalledWith("WH-A");
   });
 });

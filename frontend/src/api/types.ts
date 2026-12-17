@@ -84,14 +84,17 @@ export type OrderPriority = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW";
 export type OrderRiskStatus = "AT_RISK" | "SAFE" | "PROTECTED" | "PARTIAL" | "DELAYED" | "ON_TRACK" | string;
 
 export interface AffectedOrder {
+  id?: string;
   order_number: string;
   customer_name: string;
   sku: string;
   quantity: number;
+  allocated_qty?: number;
   delivery_deadline: string;
-  priority: OrderPriority;
-  risk_status: OrderRiskStatus;
-  shortfall_boxes: number;
+  priority: OrderPriority | string;
+  risk_status?: OrderRiskStatus;
+  status?: OrderRiskStatus;
+  shortfall_boxes?: number;
   warehouse_code?: string;
   penalty_usd?: number;
 }
@@ -404,6 +407,161 @@ export interface AuditLogsResponse {
 }
 
 export interface DemoResetResponse {
-  status?: string;
+  status: "reset" | string;
+  warehouses_seeded?: number;
+  suppliers_seeded?: number;
+  orders_seeded?: number;
+  demand_history_seeded?: number;
   message?: string;
+}
+
+// --- New Contract Endpoints: Tracking, Forecasts, Shortage & Restock ---
+
+export type ShipmentHealth = "ON_TRACK" | "AT_RISK" | "DELAYED" | "ARRIVED" | string;
+
+export interface TrackedShipment {
+  shipment_code: string;
+  po_number: string;
+  supplier_code: string;
+  supplier_name: string;
+  carrier: string;
+  warehouse_code: string;
+  sku: string;
+  quantity: number;
+  status: string;
+  health: ShipmentHealth;
+  expected_arrival: string;
+  last_event_at: string | null;
+  delay_days: number;
+  event_source: string | null;
+  buffered_offline: boolean;
+  progress_pct: number;
+  telemetry_events_count: number;
+  latest_event: string | null;
+}
+
+export interface TrackingShipmentsResponse {
+  generated_at: string;
+  summary: {
+    total: number;
+    dispatched: number;
+    in_transit: number;
+    delayed: number;
+    arrived: number;
+    at_risk: number;
+  };
+  shipments: TrackedShipment[];
+}
+
+export interface DemandForecastPoint {
+  week_start: string;
+  predicted_units: number;
+  lower_bound_units: number;
+  upper_bound_units: number;
+}
+
+export interface DemandForecastResponse {
+  generated_at: string;
+  sku: string;
+  product_name: string;
+  warehouse_code: string;
+  warehouse_name: string;
+  horizon_days: number;
+  granularity: string;
+  method: "WEIGHTED_TREND_ENSEMBLE_V1" | "ORDER_BACKLOG_FALLBACK_V1" | string;
+  confidence: number;
+  history_weeks: number;
+  trend: {
+    direction: string;
+    slope_units_per_week: number;
+    change_pct: number;
+  };
+  summary: {
+    forecast_total_units: number;
+    avg_weekly_units: number;
+    committed_orders_units: number;
+    forecast_vs_committed_delta: number;
+  };
+  points: DemandForecastPoint[];
+  drivers: string[];
+}
+
+export interface ShortagePredictionItem {
+  sku: string;
+  product_name: string;
+  warehouse_code: string;
+  warehouse_name: string;
+  risk_level: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "NONE" | string;
+  available_to_promise: number;
+  safety_buffer_qty: number;
+  expected_inbound_units: number;
+  forecast_demand_units: number;
+  committed_demand_units: number;
+  projected_shortage_units: number;
+  projected_stockout_date: string | null;
+  days_of_supply: number;
+  reorder_point_units: number;
+  confidence: number;
+  is_stale: boolean;
+  drivers: string[];
+}
+
+export interface ShortagePredictionsResponse {
+  generated_at: string;
+  horizon_days: number;
+  risk_counts: {
+    critical: number;
+    high: number;
+    medium: number;
+    low: number;
+    none: number;
+  };
+  predictions: ShortagePredictionItem[];
+}
+
+export interface RestockRecommendationItem {
+  id: string;
+  warehouse_code: string;
+  warehouse_name: string;
+  sku: string;
+  product_name: string;
+  risk_level: string;
+  days_of_supply: number;
+  projected_stockout_date: string | null;
+  projected_shortage_units: number;
+  recommended_order_qty: number;
+  reorder_point_units: number;
+  strategy: "INTER_WAREHOUSE_TRANSFER" | "EXPEDITE_SUPPLIER" | "STANDARD_REORDER" | string;
+  source_warehouse_code: string | null;
+  supplier_code: string | null;
+  supplier_name: string | null;
+  unit_cost_usd: number;
+  estimated_cost_usd: number;
+  expected_lead_hours: number;
+  expected_delivery_date: string;
+  transport_mode: string;
+  estimated_co2_kg: number;
+  lowest_co2_option: boolean;
+  rationale: string;
+  sdg: {
+    sdg_12_waste_avoided_units: number;
+    sdg_13_co2_kg_estimate: number;
+    sdg_9_api_integrable: boolean;
+  };
+}
+
+export interface RestockRecommendationsResponse {
+  generated_at: string;
+  horizon_days: number;
+  budget_cap_usd: number | null;
+  summary: {
+    recommendation_count: number;
+    total_estimated_cost_usd: number;
+    total_shortage_units: number;
+    at_risk_skus: string[];
+    within_budget: boolean;
+    estimated_waste_avoided_units: number;
+    estimated_co2_kg: number;
+  };
+  recommendations: RestockRecommendationItem[];
 }

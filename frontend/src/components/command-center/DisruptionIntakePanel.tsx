@@ -41,6 +41,7 @@ export function DisruptionIntakePanel({
   const [tab, setTab] = useState<"email" | "pdf" | "preset">("email");
   const [rawText, setRawText] = useState("");
   const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [isDraggingPdf, setIsDraggingPdf] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
   const [endpointMissing, setEndpointMissing] = useState(false);
 
@@ -273,12 +274,30 @@ export function DisruptionIntakePanel({
 
           <TabsContent value="pdf">
             <form onSubmit={handlePdfSubmit} className="space-y-2.5">
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-[#DCE4EE] bg-[#F4F7FB] px-3 py-5 text-center transition-colors hover:border-[#1769AA] hover:bg-[#E5F2FC]/40">
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white border border-[#DCE4EE] text-[#1769AA] shadow-2xs">
+              <label
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDraggingPdf(true);
+                }}
+                onDragLeave={() => setIsDraggingPdf(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingPdf(false);
+                  const dropped = e.dataTransfer.files?.[0];
+                  if (dropped) setPdfFile(dropped);
+                }}
+                className={cn(
+                  "flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-3 py-5 text-center transition-all duration-150",
+                  isDraggingPdf
+                    ? "border-[#0877D1] bg-[#E4F1FF]/70 scale-[1.01]"
+                    : "border-[#DCE6F2] bg-[#F8FBFF] hover:border-[#0877D1] hover:bg-[#E4F1FF]/40",
+                )}
+              >
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-white border border-[#DCE6F2] text-[#0877D1] shadow-2xs">
                   <Upload className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <span className="mt-2 text-xs font-medium text-[#172338]">
-                  {pdfFile ? pdfFile.name : "Select selectable-text .pdf notice"}
+                <span className="mt-2 text-xs font-medium text-[#102747]">
+                  {pdfFile ? pdfFile.name : "Select or drop selectable-text .pdf notice"}
                 </span>
                 <span className="mt-0.5 text-[10px] text-[#8290A3]">
                   Parsed via backend unpdf pipeline

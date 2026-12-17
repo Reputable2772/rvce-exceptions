@@ -59,6 +59,8 @@ interface BlastRadiusGraphProps {
   affectedOrders?: AffectedOrder[];
   networkInventory?: NetworkInventoryItem[];
   newlyAtRiskOrderIds?: string[];
+  externalSelectedNodeId?: string | null;
+  onSelectNodeId?: (id: string | null) => void;
   isLoading: boolean;
   error: unknown;
   onRetry?: () => void;
@@ -72,6 +74,8 @@ function BlastRadiusCanvasInner({
   affectedOrders = [],
   networkInventory = [],
   newlyAtRiskOrderIds = [],
+  externalSelectedNodeId,
+  onSelectNodeId,
   isLoading,
   error,
   onRetry,
@@ -81,7 +85,13 @@ function BlastRadiusCanvasInner({
   const prefersReducedMotion = useReducedMotion();
   const { fitView } = useReactFlow();
 
-  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [internalSelectedNodeId, setInternalSelectedNodeId] = useState<string | null>(null);
+  const selectedNodeId =
+    externalSelectedNodeId !== undefined ? externalSelectedNodeId : internalSelectedNodeId;
+  const setSelectedNodeId = (id: string | null) => {
+    setInternalSelectedNodeId(id);
+    onSelectNodeId?.(id);
+  };
   const [traceActive, setTraceActive] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [traceStepIndex, setTraceStepIndex] = useState(-1);
@@ -156,7 +166,7 @@ function BlastRadiusCanvasInner({
         isSimulated && newlyAtRiskSet.has(node.id)
           ? "NEWLY_AT_RISK"
           : isSimulated && orderMeta
-            ? orderMeta.risk_status
+            ? (orderMeta.risk_status ?? orderMeta.status ?? node.status)
             : node.status;
 
       const isTraced = traceActive && activeTraceSets.nodeIds.has(node.id);
@@ -404,7 +414,16 @@ function BlastRadiusCanvasInner({
           </div>
         ) : (
           <div className="relative flex-1 flex flex-col">
-            <div className="h-[400px] sm:h-[460px] w-full overflow-hidden rounded-xl border border-[#DCE4EE] bg-white">
+            <div className="relative h-[400px] sm:h-[460px] w-full overflow-hidden rounded-xl border border-[#DCE4EE] bg-gradient-to-b from-[#FFFFFF] to-[#F4F7FB]/70">
+              {/* Subtle concentric radar rings matching control-tower reference */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+              >
+                <div className="h-[180px] w-[180px] rounded-full border border-[#1769AA]/10" />
+                <div className="absolute h-[300px] w-[300px] rounded-full border border-[#1769AA]/8" />
+                <div className="absolute h-[420px] w-[420px] rounded-full border border-[#1769AA]/5" />
+              </div>
               <ReactFlow
                 nodes={flowNodes}
                 edges={flowEdges}

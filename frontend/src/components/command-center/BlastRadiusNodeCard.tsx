@@ -1,5 +1,5 @@
 import { Handle, Position, type Node, type NodeProps } from "@xyflow/react";
-import { Boxes, Factory, FileSpreadsheet, Package, ShoppingCart } from "lucide-react";
+import { AlertCircle, Boxes, Factory, FileSpreadsheet, Package, ShoppingCart } from "lucide-react";
 import type { BlastNodeType } from "@/api/types";
 import { cn } from "@/lib/utils";
 
@@ -26,28 +26,36 @@ const TYPE_ICONS: Record<BlastNodeType, typeof Factory> = {
 
 const TYPE_LABELS: Record<BlastNodeType, string> = {
   SUPPLIER: "Supplier",
-  PURCHASE_ORDER: "Purchase Order",
+  PURCHASE_ORDER: "PO",
   PRODUCT: "Product",
   WAREHOUSE: "Warehouse",
-  CUSTOMER_ORDER: "Customer Order",
+  CUSTOMER_ORDER: "Customer",
 };
 
 export function getBlastStatusStyle(status: string): {
-  bar: string;
+  ring: string;
+  circleBg: string;
+  iconColor: string;
   badge: string;
   label: string;
+  isCritical: boolean;
 } {
   const normalized = status.toUpperCase();
   if (normalized === "NEWLY_AT_RISK") {
     return {
-      bar: "bg-[#E45B6B]",
+      ring: "ring-4 ring-[#E45B6B]/20 border-[#E45B6B]",
+      circleBg: "bg-[#E45B6B]/15",
+      iconColor: "text-[#E45B6B]",
       badge: "border-[#E45B6B]/40 bg-[#E45B6B]/12 text-[#E45B6B]",
       label: "Newly At Risk",
+      isCritical: true,
     };
   }
   if (normalized === "DISRUPTED" || normalized === "AT_RISK" || normalized === "SHORTAGE") {
     return {
-      bar: "bg-[#E45B6B]",
+      ring: "ring-4 ring-[#E45B6B]/20 border-[#E45B6B]",
+      circleBg: "bg-[#E45B6B]/15",
+      iconColor: "text-[#E45B6B]",
       badge: "border-[#E45B6B]/35 bg-[#E45B6B]/10 text-[#E45B6B]",
       label:
         normalized === "DISRUPTED"
@@ -55,26 +63,36 @@ export function getBlastStatusStyle(status: string): {
           : normalized === "SHORTAGE"
             ? "Shortage"
             : "At Risk",
+      isCritical: true,
     };
   }
   if (normalized === "DELAYED") {
     return {
-      bar: "bg-[#E9A23B]",
+      ring: "ring-4 ring-[#E9A23B]/20 border-[#E9A23B]",
+      circleBg: "bg-[#E9A23B]/15",
+      iconColor: "text-[#B87414]",
       badge: "border-[#E9A23B]/40 bg-[#E9A23B]/12 text-[#B87414]",
       label: "Delayed",
+      isCritical: false,
     };
   }
   if (normalized === "SAFE" || normalized === "PROTECTED") {
     return {
-      bar: "bg-[#159B72]",
+      ring: "ring-4 ring-[#159B72]/15 border-[#159B72]",
+      circleBg: "bg-[#159B72]/12",
+      iconColor: "text-[#159B72]",
       badge: "border-[#159B72]/30 bg-[#159B72]/10 text-[#159B72]",
       label: normalized === "PROTECTED" ? "Protected" : "Safe",
+      isCritical: false,
     };
   }
   return {
-    bar: "bg-[#1769AA]",
+    ring: "ring-4 ring-[#1769AA]/12 border-[#1769AA]/50",
+    circleBg: "bg-[#E5F2FC]",
+    iconColor: "text-[#1769AA]",
     badge: "border-[#1769AA]/25 bg-[#E5F2FC] text-[#1769AA]",
     label: status || "Normal",
+    isCritical: false,
   };
 }
 
@@ -85,57 +103,77 @@ export function BlastRadiusNodeCard({ data }: NodeProps<BlastFlowNode>) {
   return (
     <div
       className={cn(
-        "relative w-[236px] rounded-xl border bg-white px-3.5 py-3 text-left transition-all duration-200 shadow-[0_2px_8px_rgba(23,35,56,0.06)]",
-        data.isSelected
-          ? "border-[#1769AA] ring-2 ring-[#1769AA]/25 shadow-[0_6px_18px_rgba(23,105,170,0.14)]"
-          : data.isTraced
-            ? "border-[#1769AA] shadow-[0_4px_14px_rgba(23,105,170,0.12)]"
-            : "border-[#DCE4EE] hover:border-[#1769AA]/50 hover:shadow-[0_4px_12px_rgba(23,35,56,0.08)]",
+        "group relative flex w-[184px] flex-col items-center text-center transition-all duration-200",
         data.isDimmed && "opacity-35",
       )}
     >
       <Handle
         type="target"
         position={Position.Left}
-        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#1769AA]"
+        className="!top-[30px] !h-2.5 !w-2.5 !border-2 !border-white !bg-[#1769AA]"
       />
 
-      {/* Semantic left accent bar */}
-      <span
-        className={cn("absolute left-0 top-2.5 bottom-2.5 w-[3.5px] rounded-r", statusStyle.bar)}
-        aria-hidden="true"
-      />
-
-      <div className="flex items-center justify-between gap-2 pl-2">
-        <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#52627A]">
-          <span className="flex h-5 w-5 items-center justify-center rounded-md bg-[#E5F2FC] text-[#1769AA]">
-            <Icon className="h-3 w-3" aria-hidden="true" />
-          </span>
-          {TYPE_LABELS[data.nodeType] ?? data.nodeType}
-        </span>
-        <span
+      {/* Circular Medallion Icon */}
+      <div
+        className={cn(
+          "relative flex h-[60px] w-[60px] items-center justify-center rounded-full border-2 bg-white shadow-[0_4px_14px_rgba(23,35,56,0.08)] transition-transform duration-150 group-hover:scale-105",
+          statusStyle.ring,
+          data.isSelected && "ring-4 ring-[#1769AA]/35 border-[#1769AA]",
+          data.isTraced && !data.isSelected && "ring-4 ring-[#1769AA]/25",
+        )}
+      >
+        {statusStyle.isCritical && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-2 rounded-full border border-[#E45B6B]/40 motion-safe:animate-ping"
+          />
+        )}
+        <div
           className={cn(
-            "rounded-full border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide",
-            statusStyle.badge,
+            "flex h-11 w-11 items-center justify-center rounded-full",
+            statusStyle.circleBg,
+            statusStyle.iconColor,
           )}
         >
-          {statusStyle.label}
-        </span>
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </div>
+
+        {statusStyle.isCritical && (
+          <span
+            className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-[#E45B6B] text-white shadow-xs"
+            aria-hidden="true"
+          >
+            <AlertCircle className="h-3 w-3" />
+          </span>
+        )}
       </div>
 
-      <p className="mt-2 pl-2 text-xs font-semibold leading-snug text-[#172338] line-clamp-2">
-        {data.label}
-      </p>
-
-      <div className="mt-2 flex items-center justify-between gap-2 border-t border-[#E6EBF2] pt-1.5 pl-2 text-[10px] text-[#8290A3]">
-        <span className="font-mono font-medium text-[#52627A] truncate">{data.id}</span>
-        {data.metaText && <span className="tabular-nums shrink-0">{data.metaText}</span>}
+      {/* Node Label & Metadata */}
+      <div className="mt-2 rounded-lg border border-[#DCE4EE]/80 bg-white/95 px-2.5 py-1.5 shadow-2xs w-full">
+        <div className="flex items-center justify-center gap-1.5">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-[#52627A]">
+            {TYPE_LABELS[data.nodeType] ?? data.nodeType}
+          </span>
+          <span
+            className={cn(
+              "rounded-full border px-1.5 py-0.2 text-[9px] font-semibold uppercase",
+              statusStyle.badge,
+            )}
+          >
+            {statusStyle.label}
+          </span>
+        </div>
+        <p className="mt-0.5 text-xs font-semibold text-[#172338] line-clamp-1">{data.label}</p>
+        <p className="font-mono text-[10px] text-[#8290A3] truncate">
+          {data.id}
+          {data.metaText ? ` • ${data.metaText}` : ""}
+        </p>
       </div>
 
       <Handle
         type="source"
         position={Position.Right}
-        className="!h-2.5 !w-2.5 !border-2 !border-white !bg-[#1769AA]"
+        className="!top-[30px] !h-2.5 !w-2.5 !border-2 !border-white !bg-[#1769AA]"
       />
     </div>
   );

@@ -1,8 +1,22 @@
-import { motion } from "framer-motion";
-import { Activity, FileBarChart2, KeyRound, Network, RefreshCw, RotateCcw, ShieldCheck } from "lucide-react";
+import {
+  Activity,
+  FileBarChart2,
+  KeyRound,
+  Menu,
+  Network,
+  RefreshCw,
+  RotateCcw,
+  Settings,
+  X,
+} from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { NavLink } from "react-router-dom";
-import { getSessionDemoToken, isEndpointUnavailableError, NormalizedApiError, setSessionDemoToken } from "@/api/client";
+import {
+  getSessionDemoToken,
+  isEndpointUnavailableError,
+  NormalizedApiError,
+  setSessionDemoToken,
+} from "@/api/client";
 import { useHealthQuery } from "@/api/health";
 import { useDemoResetMutation } from "@/api/overview";
 import { StatusPill } from "@/components/layout/StatusPill";
@@ -27,23 +41,53 @@ interface AppShellProps {
 const NAV_ITEMS = [
   {
     to: "/",
-    label: "Recovery Command Center",
-    shortLabel: "Command Center",
+    label: "Command Center",
     icon: Network,
   },
   {
     to: "/audit",
-    label: "Audit, Reliability & Baseline",
-    shortLabel: "Audit & Baseline",
+    label: "Audit & Analytics",
     icon: FileBarChart2,
   },
 ] as const;
+
+function SidebarBuildingArtwork() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 220 96"
+      className="w-full h-20 text-[#1769AA]/18"
+      preserveAspectRatio="none"
+    >
+      <rect x="10" y="34" width="38" height="62" rx="2" fill="currentColor" />
+      <rect x="54" y="18" width="52" height="78" rx="2" fill="currentColor" />
+      <rect x="112" y="28" width="44" height="68" rx="2" fill="currentColor" />
+      <rect x="162" y="42" width="46" height="54" rx="2" fill="currentColor" />
+      <g fill="#FFFFFF" fillOpacity="0.65">
+        <rect x="62" y="26" width="8" height="6" />
+        <rect x="76" y="26" width="8" height="6" />
+        <rect x="90" y="26" width="8" height="6" />
+        <rect x="62" y="38" width="8" height="6" />
+        <rect x="76" y="38" width="8" height="6" />
+        <rect x="90" y="38" width="8" height="6" />
+        <rect x="62" y="50" width="8" height="6" />
+        <rect x="76" y="50" width="8" height="6" />
+        <rect x="90" y="50" width="8" height="6" />
+        <rect x="120" y="36" width="8" height="6" />
+        <rect x="134" y="36" width="8" height="6" />
+        <rect x="120" y="48" width="8" height="6" />
+        <rect x="134" y="48" width="8" height="6" />
+      </g>
+    </svg>
+  );
+}
 
 export function AppShell({ children }: AppShellProps) {
   const { notify } = useToast();
   const { data: health, isLoading, isError, isFetching, refetch } = useHealthQuery();
   const demoResetMutation = useDemoResetMutation();
 
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [tokenModalOpen, setTokenModalOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [tokenInput, setTokenInput] = useState(() => getSessionDemoToken());
@@ -87,179 +131,255 @@ export function AppShell({ children }: AppShellProps) {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-[#F4F7FB] text-[#172338] flex flex-col">
-      <header className="sticky top-0 z-40 border-b border-[#DCE4EE] bg-white/95 backdrop-blur-sm shadow-[0_1px_3px_rgba(23,35,56,0.04)]">
-        <div className="mx-auto flex min-h-15 max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
-          {/* Brand + Primary Navigation */}
-          <div className="flex items-center gap-6 min-w-0">
-            <div className="flex items-center gap-2.5 shrink-0">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#1769AA]/20 bg-[#E5F2FC] text-[#1769AA]">
-                <ShieldCheck className="h-4.5 w-4.5" aria-hidden="true" />
-              </div>
-              <div className="hidden sm:flex flex-col leading-tight">
-                <span className="text-xs font-bold tracking-wide text-[#172338] uppercase">
-                  Dunder Mifflin
-                </span>
-                <span className="text-[11px] font-medium text-[#52627A]">
-                  Supply Chain Control Tower
-                </span>
-              </div>
-            </div>
-
-            <nav aria-label="Primary navigation" className="flex items-center gap-1">
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.to === "/"}
-                    className={({ isActive }) =>
-                      cn(
-                        "relative flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors duration-150",
-                        isActive
-                          ? "text-[#1769AA] bg-[#E5F2FC]"
-                          : "text-[#52627A] hover:text-[#172338] hover:bg-[#F4F7FB]",
-                      )
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        <Icon
-                          className={cn(
-                            "h-3.5 w-3.5",
-                            isActive ? "text-[#1769AA]" : "text-[#8290A3]",
-                          )}
-                          aria-hidden="true"
-                        />
-                        <span className="hidden md:inline">{item.label}</span>
-                        <span className="md:hidden">{item.shortLabel}</span>
-                        {isActive && (
-                          <motion.span
-                            layoutId="nav-active-indicator"
-                            className="absolute inset-x-2 -bottom-[9px] h-[2px] rounded-full bg-[#1769AA]"
-                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                          />
-                        )}
-                      </>
-                    )}
-                  </NavLink>
-                );
-              })}
-            </nav>
+  const sidebarContent = (
+    <>
+      <div className="flex flex-col gap-5 p-4">
+        {/* Dunder Mifflin Logo */}
+        <div className="flex items-center gap-2.5 px-1">
+          <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-[#1769AA] text-white shadow-xs">
+            <span className="text-[10px] font-extrabold leading-none tracking-tight">DM</span>
+            <span className="text-[7px] font-medium opacity-85">PAPER</span>
           </div>
+          <div className="leading-tight">
+            <p className="text-xs font-extrabold tracking-wide text-[#172338] uppercase">
+              Dunder Mifflin
+            </p>
+            <p className="text-[10px] font-medium text-[#52627A]">Paper Company</p>
+          </div>
+        </div>
 
-          {/* Live System Health & Controls */}
-          <div className="flex items-center gap-2 shrink-0">
-            {isLoading ? (
-              <div className="flex items-center gap-2">
-                <Skeleton className="h-6 w-24" />
-                <Skeleton className="h-6 w-20 hidden lg:block" />
-              </div>
-            ) : isError ? (
-              <StatusPill
-                label="API Offline"
-                tone="critical"
-                tooltip="GET /api/v1/health failed. Start the Fastify backend on port 8000."
-              />
-            ) : (
-              <>
-                <StatusPill
-                  label={apiHealthy ? "API Online" : "API Degraded"}
-                  tone={apiHealthy ? "success" : "warning"}
-                  tooltip={`GET /api/v1/health status: ${health?.status ?? "unknown"}`}
-                />
-                <StatusPill
-                  label={solverUp ? "MILP Solver Ready" : "MILP Down"}
-                  tone={solverUp ? "primary" : "critical"}
-                  className="hidden sm:inline-flex"
-                  tooltip="Live HiGHS MILP WebAssembly smoke check executed by /api/v1/health."
-                />
-                <StatusPill
-                  label={health?.demo_mode ? "Demo Mode" : "Auth Required"}
-                  tone={health?.demo_mode ? "primary" : "warning"}
-                  className="hidden lg:inline-flex"
-                  tooltip={
-                    health?.demo_mode
-                      ? "DEMO_MODE=true: Zero-login operational mode active."
-                      : "DEMO_MODE=false: X-Demo-Token header required for state-changing routes."
-                  }
-                />
-              </>
-            )}
+        {/* Single Navigation Menu */}
+        <nav aria-label="Primary navigation" className="flex flex-col gap-1.5">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.to === "/"}
+                onClick={() => setMobileNavOpen(false)}
+                className={({ isActive }) =>
+                  cn(
+                    "relative flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-semibold transition-all duration-150",
+                    isActive
+                      ? "bg-[#E4F1FF] text-[#0877D1]"
+                      : "text-[#5F7390] hover:bg-[#F8FBFF] hover:text-[#102747]",
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r bg-[#0877D1]"
+                      />
+                    )}
+                    <Icon
+                      className={cn("h-4 w-4 shrink-0", isActive ? "text-[#0877D1]" : "text-[#8798AD]")}
+                      aria-hidden="true"
+                    />
+                    <span>{item.label}</span>
+                  </>
+                )}
+              </NavLink>
+            );
+          })}
+        </nav>
+      </div>
 
-            {health && !health.demo_mode && (
+      {/* Building Artwork + Brand Footer */}
+      <div className="mt-auto">
+        <SidebarBuildingArtwork />
+        <div className="bg-gradient-to-br from-[#1769AA] to-[#12558C] p-4 text-white">
+          <p className="text-xs font-extrabold tracking-wider uppercase">Dunder Mifflin</p>
+          <p className="mt-0.5 text-[11px] font-medium text-white/90">
+            Supply Chain Control Tower
+          </p>
+          <p className="mt-2.5 text-[10px] font-medium text-white/75">Plan. Recover. Thrive.</p>
+        </div>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="min-h-screen bg-[#F3F7FC] text-[#102747] flex">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:w-56 lg:shrink-0 lg:flex-col border-r border-[#DCE6F2] bg-white">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Drawer Sidebar */}
+      {mobileNavOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-[#172338]/35 backdrop-blur-[2px]"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="relative z-10 flex w-64 flex-col border-r border-[#DCE4EE] bg-white shadow-2xl">
+            <button
+              type="button"
+              aria-label="Close navigation menu"
+              onClick={() => setMobileNavOpen(false)}
+              className="absolute right-3 top-3 rounded-lg p-1 text-[#52627A] hover:bg-[#F4F7FB]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      {/* Right Main Column */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top White Status Bar (No Duplicate Nav Links) */}
+        <header className="sticky top-0 z-40 border-b border-[#DCE4EE] bg-white/95 backdrop-blur-sm shadow-[0_1px_3px_rgba(23,35,56,0.03)]">
+          <div className="mx-auto flex min-h-14 max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2 sm:px-6">
+            <div className="flex items-center gap-3 min-w-0">
               <Button
                 type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setTokenModalOpen(true)}
-                className="h-8 px-2.5 text-[11px]"
+                variant="ghost"
+                size="icon"
+                className="lg:hidden h-8 w-8"
+                aria-label="Open navigation menu"
+                onClick={() => setMobileNavOpen(true)}
               >
-                <KeyRound className="h-3 w-3 text-[#E9A23B]" aria-hidden="true" />
-                <span className="hidden sm:inline">API Token</span>
+                <Menu className="h-4 w-4" />
               </Button>
-            )}
+              <span className="text-xs font-semibold text-[#172338]">
+                Supply Chain Control Tower
+              </span>
+            </div>
 
-            {health?.demo_mode && (
+            <div className="flex items-center gap-2 shrink-0">
+              {isLoading ? (
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-6 w-24" />
+                  <Skeleton className="h-6 w-20 hidden lg:block" />
+                </div>
+              ) : isError ? (
+                <StatusPill
+                  label="API Offline"
+                  tone="critical"
+                  tooltip="GET /api/v1/health failed. Start the Fastify backend on port 8000."
+                />
+              ) : (
+                <>
+                  <StatusPill
+                    label={apiHealthy ? "API Online" : "API Degraded"}
+                    tone={apiHealthy ? "success" : "warning"}
+                    tooltip={`GET /api/v1/health status: ${health?.status ?? "unknown"}`}
+                  />
+                  <StatusPill
+                    label={solverUp ? "MILP Solver Ready" : "MILP Down"}
+                    tone={solverUp ? "primary" : "critical"}
+                    className="hidden sm:inline-flex"
+                    tooltip="Live HiGHS MILP WebAssembly smoke check executed by /api/v1/health."
+                  />
+                  <StatusPill
+                    label={health?.demo_mode ? "Demo Mode" : "Auth Required"}
+                    tone={health?.demo_mode ? "warning" : "neutral"}
+                    className="hidden xl:inline-flex"
+                    tooltip={
+                      health?.demo_mode
+                        ? "DEMO_MODE=true: Zero-login operational mode active."
+                        : "DEMO_MODE=false: X-Demo-Token header required for state-changing routes."
+                    }
+                  />
+                </>
+              )}
+
+              {health && !health.demo_mode && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setTokenModalOpen(true)}
+                  className="h-8 px-2.5 text-[11px]"
+                >
+                  <KeyRound className="h-3 w-3 text-[#E9A23B]" aria-hidden="true" />
+                  <span className="hidden sm:inline">API Token</span>
+                </Button>
+              )}
+
+              {health?.demo_mode && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setResetConfirmOpen(true)}
+                      isLoading={demoResetMutation.isPending}
+                      className="h-8 px-2.5 text-[11px]"
+                    >
+                      <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                      <span className="hidden sm:inline">Reset Demo</span>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Resets seeded Dunder Mifflin state via POST /api/v1/demo/reset
+                  </TooltipContent>
+                </Tooltip>
+              )}
+
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setResetConfirmOpen(true)}
-                    isLoading={demoResetMutation.isPending}
-                    className="h-8 px-2.5 text-[11px]"
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Refresh backend health status"
+                    onClick={() => void refetch()}
+                    disabled={isFetching}
+                    className="h-8 w-8"
                   >
-                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                    <span className="hidden sm:inline">Reset Demo</span>
+                    <RefreshCw
+                      className={cn("h-3.5 w-3.5", isFetching && "animate-spin text-[#1769AA]")}
+                      aria-hidden="true"
+                    />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Resets seeded Dunder Mifflin state via POST /api/v1/demo/reset</TooltipContent>
+                <TooltipContent>Re-check GET /api/v1/health</TooltipContent>
               </Tooltip>
-            )}
 
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Refresh backend health status"
-                  onClick={() => void refetch()}
-                  disabled={isFetching}
-                >
-                  <RefreshCw
-                    className={cn("h-3.5 w-3.5", isFetching && "animate-spin text-[#1769AA]")}
-                    aria-hidden="true"
-                  />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Re-check GET /api/v1/health</TooltipContent>
-            </Tooltip>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="API token settings"
+                    onClick={() => setTokenModalOpen(true)}
+                    className="h-8 w-8"
+                  >
+                    <Settings className="h-3.5 w-3.5 text-[#52627A]" aria-hidden="true" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Configure X-Demo-Token</TooltipContent>
+              </Tooltip>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* Main Workspace */}
-      <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6">{children}</main>
+        {/* Main Workspace */}
+        <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-5 sm:px-6">{children}</main>
 
-      {/* Clean Enterprise Footer */}
-      <footer className="border-t border-[#DCE4EE] bg-white">
-        <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-3 text-[11px] text-[#52627A] sm:px-6">
-          <div className="flex items-center gap-2">
-            <Activity className="h-3.5 w-3.5 text-[#1769AA]" aria-hidden="true" />
-            <span>Dunder Mifflin Supply Chain Control Tower • Live /api/v1 Integration</span>
-          </div>
-          <span>
-            LLM Provider:{" "}
-            <span className="font-mono font-medium text-[#172338]">
-              {health?.components.llm_provider ?? "Not connected"}
+        {/* Footer */}
+        <footer className="border-t border-[#DCE4EE] bg-white">
+          <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-[11px] text-[#52627A] sm:px-6">
+            <div className="flex items-center gap-2">
+              <Activity className="h-3.5 w-3.5 text-[#1769AA]" aria-hidden="true" />
+              <span>Dunder Mifflin Supply Chain Control Tower • Live /api/v1 Integration</span>
+            </div>
+            <span>
+              LLM Provider:{" "}
+              <span className="font-mono font-medium text-[#172338]">
+                {health?.components.llm_provider ?? "Not connected"}
+              </span>
             </span>
-          </span>
-        </div>
-      </footer>
+          </div>
+        </footer>
+      </div>
 
       {/* Reset Demo Confirmation Dialog */}
       <Dialog open={resetConfirmOpen} onOpenChange={setResetConfirmOpen}>
@@ -286,13 +406,13 @@ export function AppShell({ children }: AppShellProps) {
         </DialogContent>
       </Dialog>
 
-      {/* X-Demo-Token Dialog for DEMO_MODE=false */}
+      {/* X-Demo-Token Dialog */}
       <Dialog open={tokenModalOpen} onOpenChange={setTokenModalOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Configure X-Demo-Token</DialogTitle>
             <DialogDescription>
-              Backend is running with DEMO_MODE=false. Provide the DEMO_API_TOKEN to authorize state-changing requests.
+              Used when backend runs with DEMO_MODE=false to authorize state-changing requests.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-xs">
