@@ -1,0 +1,212 @@
+/** Portable DDL for all 16 core tables + idempotency store (SQLite + PostgreSQL compatible). */
+
+export const SCHEMA_TABLES_SQL: readonly string[] = [
+  `CREATE TABLE IF NOT EXISTS suppliers (
+    id TEXT PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    reliability_score REAL NOT NULL,
+    expedite_lead_hours INTEGER,
+    expedite_surcharge_usd REAL,
+    expedite_moq INTEGER,
+    expedite_max_qty INTEGER
+  )`,
+  `CREATE TABLE IF NOT EXISTS products (
+    id TEXT PRIMARY KEY,
+    sku TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    unit TEXT NOT NULL,
+    unit_cost_usd REAL NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS warehouses (
+    id TEXT PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    location TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS inventory (
+    id TEXT PRIMARY KEY,
+    warehouse_id TEXT NOT NULL REFERENCES warehouses(id),
+    product_id TEXT NOT NULL REFERENCES products(id),
+    physical_quantity INTEGER NOT NULL CHECK (physical_quantity >= 0),
+    reserved_quantity INTEGER NOT NULL CHECK (reserved_quantity >= 0 AND reserved_quantity <= physical_quantity),
+    safety_buffer_qty INTEGER NOT NULL DEFAULT 0 CHECK (safety_buffer_qty >= 0),
+    last_verified_at TEXT NOT NULL,
+    stock_source TEXT NOT NULL DEFAULT 'ERP_SYNC',
+    is_stale INTEGER NOT NULL DEFAULT 0,
+    UNIQUE (warehouse_id, product_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS transfer_lanes (
+    id TEXT PRIMARY KEY,
+    source_warehouse_id TEXT NOT NULL REFERENCES warehouses(id),
+    dest_warehouse_id TEXT NOT NULL REFERENCES warehouses(id),
+    cost_per_unit_usd REAL NOT NULL,
+    transit_hours INTEGER NOT NULL,
+    UNIQUE (source_warehouse_id, dest_warehouse_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS purchase_orders (
+    id TEXT PRIMARY KEY,
+    po_number TEXT NOT NULL UNIQUE,
+    supplier_id TEXT NOT NULL REFERENCES suppliers(id),
+    dest_warehouse_id TEXT NOT NULL REFERENCES warehouses(id),
+    status TEXT NOT NULL,
+    expected_delivery TEXT NOT NULL,
+    revised_delivery TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS purchase_order_items (
+    id TEXT PRIMARY KEY,
+    po_id TEXT NOT NULL REFERENCES purchase_orders(id),
+    product_id TEXT NOT NULL REFERENCES products(id),
+    quantity INTEGER NOT NULL CHECK (quantity > 0)
+  )`,
+  `CREATE TABLE IF NOT EXISTS customer_orders (
+    id TEXT PRIMARY KEY,
+    order_number TEXT NOT NULL UNIQUE,
+    customer_name TEXT NOT NULL,
+    warehouse_id TEXT NOT NULL REFERENCES warehouses(id),
+    delivery_deadline TEXT NOT NULL,
+    priority TEXT NOT NULL,
+    priority_weight INTEGER NOT NULL,
+    penalty_usd REAL NOT NULL,
+    status TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS customer_order_items (
+    id TEXT PRIMARY KEY,
+    order_id TEXT NOT NULL REFERENCES customer_orders(id),
+    product_id TEXT NOT NULL REFERENCES products(id),
+    quantity INTEGER NOT NULL CHECK (quantity > 0),
+    allocated_qty INTEGER NOT NULL DEFAULT 0 CHECK (allocated_qty >= 0)
+  )`,
+  `CREATE TABLE IF NOT EXISTS shipments (
+    id TEXT PRIMARY KEY,
+    shipment_code TEXT NOT NULL UNIQUE,
+    po_id TEXT NOT NULL REFERENCES purchase_orders(id),
+    carrier TEXT NOT NULL,
+    status TEXT NOT NULL,
+    last_event_at TEXT,
+    expected_arrival TEXT NOT NULL,
+    buffered_offline INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS mqtt_events (
+    id TEXT PRIMARY KEY,
+    event_id TEXT NOT NULL UNIQUE,
+    topic TEXT NOT NULL,
+    shipment_code TEXT NOT NULL,
+    po_number TEXT NOT NULL,
+    event_type TEXT NOT NULL,
+    event_source TEXT NOT NULL,
+    event_timestamp TEXT NOT NULL,
+    delay_days INTEGER NOT NULL DEFAULT 0,
+    buffered_offline INTEGER NOT NULL DEFAULT 0,
+    processing_status TEXT NOT NULL,
+    reason TEXT NOT NULL DEFAULT '',
+    received_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS disruption_events (
+    id TEXT PRIMARY KEY,
+    source_type TEXT NOT NULL,
+    extraction_mode TEXT NOT NULL DEFAULT 'LLM',
+    raw_payload TEXT NOT NULL,
+    supplier_id TEXT REFERENCES suppliers(id),
+    po_id TEXT REFERENCES purchase_orders(id),
+    product_id TEXT REFERENCES products(id),
+    affected_qty INTEGER,
+    original_delivery TEXT,
+    revised_delivery TEXT,
+    delay_days INTEGER,
+    reason TEXT,
+    field_confidences TEXT NOT NULL DEFAULT '{}',
+    validation_errors TEXT NOT NULL DEFAULT '[]',
+    confirmed_by TEXT,
+    confirmed_at TEXT,
+    parent_disruption_id TEXT REFERENCES disruption_events(id),
+    status TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS recovery_plans (
+    id TEXT PRIMARY KEY,
+    disruption_id TEXT NOT NULL REFERENCES disruption_events(id),
+    objective TEXT NOT NULL,
+    estimated_cost_usd REAL NOT NULL,
+    completion_hours INTEGER NOT NULL,
+    orders_protected_count INTEGER NOT NULL,
+    orders_at_risk_count INTEGER NOT NULL,
+    protected_order_numbers TEXT NOT NULL DEFAULT '[]',
+    at_risk_order_numbers TEXT NOT NULL DEFAULT '[]',
+    constraint_status TEXT NOT NULL,
+    is_relaxed INTEGER NOT NULL DEFAULT 0,
+    relaxed_constraints TEXT NOT NULL DEFAULT '[]',
+    blocking_constraints TEXT NOT NULL DEFAULT '[]',
+    snapshot_hash TEXT NOT NULL,
+    snapshot_payload TEXT NOT NULL,
+    requires_manager_override INTEGER NOT NULL DEFAULT 0,
+    why_explanation TEXT NOT NULL,
+    is_simulated INTEGER NOT NULL DEFAULT 1,
+    status TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS recovery_actions (
+    id TEXT PRIMARY KEY,
+    plan_id TEXT NOT NULL REFERENCES recovery_plans(id),
+    action_index INTEGER NOT NULL,
+    action_type TEXT NOT NULL,
+    product_id TEXT NOT NULL REFERENCES products(id),
+    quantity INTEGER NOT NULL,
+    source_warehouse_id TEXT REFERENCES warehouses(id),
+    dest_warehouse_id TEXT REFERENCES warehouses(id),
+    alt_supplier_id TEXT REFERENCES suppliers(id),
+    target_order_id TEXT REFERENCES customer_orders(id),
+    cost_usd REAL NOT NULL,
+    eta_hours INTEGER NOT NULL,
+    status TEXT NOT NULL DEFAULT 'PLANNED',
+    failure_reason TEXT
+  )`,
+  `CREATE TABLE IF NOT EXISTS approvals (
+    id TEXT PRIMARY KEY,
+    plan_id TEXT NOT NULL REFERENCES recovery_plans(id),
+    idempotency_key TEXT NOT NULL UNIQUE,
+    approver_name TEXT NOT NULL,
+    decision TEXT NOT NULL,
+    override_applied INTEGER NOT NULL DEFAULT 0,
+    auth_mode TEXT NOT NULL DEFAULT 'DEMO_SIMULATED',
+    notes TEXT NOT NULL DEFAULT '',
+    decided_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS audit_logs (
+    id TEXT PRIMARY KEY,
+    actor TEXT NOT NULL,
+    entity_type TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    action TEXT NOT NULL,
+    previous_state TEXT,
+    new_state TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS idempotency_records (
+    idempotency_key TEXT PRIMARY KEY,
+    operation TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    response_payload TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`,
+];
+
+export const ALL_TABLE_NAMES_DELETE_ORDER: readonly string[] = [
+  "idempotency_records",
+  "audit_logs",
+  "approvals",
+  "recovery_actions",
+  "recovery_plans",
+  "disruption_events",
+  "mqtt_events",
+  "shipments",
+  "customer_order_items",
+  "customer_orders",
+  "purchase_order_items",
+  "purchase_orders",
+  "transfer_lanes",
+  "inventory",
+  "warehouses",
+  "products",
+  "suppliers",
+];
