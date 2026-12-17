@@ -2,11 +2,13 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { Box, Compass, MapPin, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTrackingShipmentsQuery } from "@/api/planning";
 import type {
   AffectedOrder,
   BlastRadiusGraph,
   NetworkInventoryItem,
   SupplierSummary,
+  TrackedShipment,
 } from "@/api/types";
 import { StatusPill } from "@/components/layout/StatusPill";
 import { Button } from "@/components/ui/button";
@@ -34,6 +36,14 @@ interface GeoEntity {
   status: string;
   lat: number;
   lng: number;
+}
+
+interface NetworkRoute {
+  id: string;
+  from: GeoEntity;
+  to: GeoEntity;
+  color: string;
+  shipment?: TrackedShipment;
 }
 
 interface SupplyNetworkMapProps {
@@ -70,7 +80,7 @@ function extractCoordinates(
 
 function getRouteColor(status: string): string {
   const s = status.toUpperCase();
-  if (s === "SAFE" || s === "PROTECTED" || s === "ON_TRACK") return "#0FA879";
+  if (s === "SAFE" || s === "PROTECTED" || s === "ON_TRACK" || s === "ARRIVED") return "#0FA879";
   if (s === "DELAYED") return "#F2A23A";
   if (s === "AT_RISK" || s === "DISRUPTED" || s === "SHORTAGE" || s === "NEWLY_AT_RISK") {
     return "#F05265";
@@ -82,6 +92,34 @@ function getKindLabel(kind: GeoEntity["kind"]): string {
   if (kind === "SUPPLIER") return "Supplier";
   if (kind === "WAREHOUSE") return "Warehouse";
   return "Customer Order";
+}
+
+/**
+ * Sample a point along a gentle quadratic Bezier arc between two lat/lng coordinates.
+ */
+function sampleQuadraticCurve(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+  t: number,
+): [number, number] {
+  const dLng = to.lng - from.lng;
+  const dLat = to.lat - from.lat;
+  const dist = Math.hypot(dLat, dLng);
+  const ctrlLat = (from.lat + to.lat) / 2 + dist * 0.14;
+  const ctrlLng = (from.lng + to.lng) / 2;
+
+  const oneMinusT = 1 - t;
+  const lat = oneMinusT * oneMinusT * from.lat + 2 * oneMinusT * t * ctrlLat + t * t * to.lat;
+  const lng = oneMinusT * oneMinusT * from.lng + 2 * oneMinusT * t * ctrlLng + t * t * to.lng;
+  return [lat, lng];
+}
+
+function buildCurvedLatLngs(from: GeoEntity, to: GeoEntity, segments = 24): [number, number][] {
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= segments; i += 1) {
+    pts.push(sampleQuadraticCurve(from, to, i / segments));
+  }
+  return pts;
 }
 
 export function SupplyNetworkMap({
@@ -96,7 +134,11 @@ export function SupplyNetworkMap({
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
+  const movingMarkersRef = useRef<Array<{ route: NetworkRoute; marker: L.CircleMarker; phaseOffset: number }>>([]);
   const hasFittedRef = useRef(false);
+
+  const trackingQuery = useTrackingShipmentsQuery();
+  const shipments = trackingQuery.data?.shipments ?? [];
 
   const nodeStatusMap = useMemo(
     () => new Map((graph?.nodes ?? []).map((n) => [n.id, n.status])),
@@ -158,50 +200,75 @@ export function SupplyNetworkMap({
   const geoMap = useMemo(() => new Map(geoEntities.map((g) => [g.id, g])), [geoEntities]);
 
   const linkedRoutes = useMemo(() => {
+    const routes: NetworkRoute[] = [];
+    const seenPair = new Set<string>();
+
+    const addRoute = (id: string, from: GeoEntity, to: GeoEntity, color: string, shipment?: TrackedShipment) => {
+      const pairKey = `${from.id}->${to.id}`;
+      if (seenPair.has(pairKey)) return;
+      seenPair.add(pairKey);
+      routes.push({ id, from, to, color, shipment });
+    };
+
+    // 1. Active live tracked shipments (Supplier -> Warehouse)
+    for (const shp of shipments) {
+      if (!shp.supplier_code) continue;
+      const from = geoMap.get(shp.supplier_code);
+      const to = geoMap.get(shp.warehouse_code);
+      if (from && to) {
+        addRoute(`shp-${shp.shipment_code}`, from, to, getRouteColor(shp.health), shp);
+      }
+    }
+
+    // 2. Blast-radius graph relationships (Supplier -> Warehouse, Warehouse -> Customer Order, direct edges)
     if (graph && graph.edges.length > 0) {
-      const directRoutes: Array<{ id: string; from: GeoEntity; to: GeoEntity; color: string }> = [];
       graph.edges.forEach((e, idx) => {
         const from = geoMap.get(e.source);
         const to = geoMap.get(e.target);
         if (from && to) {
-          directRoutes.push({
-            id: `${e.source}-${e.target}-${idx}`,
-            from,
-            to,
-            color: getRouteColor(to.status || from.status),
-          });
+          addRoute(`${e.source}-${e.target}-${idx}`, from, to, getRouteColor(to.status || from.status));
         }
       });
 
       const supplierNodes = graph.nodes.filter((n) => n.type === "SUPPLIER");
       const warehouseNodes = graph.nodes.filter((n) => n.type === "WAREHOUSE");
-      if (directRoutes.length > 0 || (supplierNodes.length > 0 && warehouseNodes.length > 0)) {
-        for (const s of supplierNodes) {
-          for (const w of warehouseNodes) {
-            const from = geoMap.get(s.id);
-            const to = geoMap.get(w.id);
-            if (from && to) {
-              directRoutes.push({
-                id: `bridge-${s.id}-${w.id}`,
-                from,
-                to,
-                color: getRouteColor(s.status),
-              });
-            }
-          }
+      const orderNodes = graph.nodes.filter((n) => n.type === "CUSTOMER_ORDER");
+
+      for (const s of supplierNodes) {
+        for (const w of warehouseNodes) {
+          const from = geoMap.get(s.id);
+          const to = geoMap.get(w.id);
+          if (from && to) addRoute(`bridge-${s.id}-${w.id}`, from, to, getRouteColor(s.status));
         }
       }
-      return directRoutes;
+      for (const w of warehouseNodes) {
+        for (const o of orderNodes) {
+          const from = geoMap.get(w.id);
+          const to = geoMap.get(o.id);
+          if (from && to) addRoute(`bridge-${w.id}-${o.id}`, from, to, getRouteColor(o.status));
+        }
+      }
+    }
+
+    // 3. Baseline supplier -> primary hub & inter-warehouse transfer lanes so supplier lines are always visible
+    const primaryHub = geoMap.get("WH-SCR") ?? geoEntities.find((g) => g.kind === "WAREHOUSE");
+    if (primaryHub) {
+      for (const s of suppliers) {
+        const from = geoMap.get(s.code);
+        if (from && from.id !== primaryHub.id) {
+          addRoute(`sup-lane-${s.code}-${primaryHub.id}`, from, primaryHub, getRouteColor(from.status));
+        }
+      }
     }
 
     const scr = geoMap.get("WH-SCR");
     const stm = geoMap.get("WH-STM");
     const nsh = geoMap.get("WH-NSH");
-    const defaults: Array<{ id: string; from: GeoEntity; to: GeoEntity; color: string }> = [];
-    if (stm && scr) defaults.push({ id: "lane-stm-scr", from: stm, to: scr, color: "#0877D1" });
-    if (nsh && scr) defaults.push({ id: "lane-nsh-scr", from: nsh, to: scr, color: "#0877D1" });
-    return defaults;
-  }, [graph, geoMap]);
+    if (stm && scr) addRoute("lane-stm-scr", stm, scr, "#0877D1");
+    if (nsh && scr) addRoute("lane-nsh-scr", nsh, scr, "#0877D1");
+
+    return routes;
+  }, [shipments, graph, geoMap, geoEntities, suppliers]);
 
   const fitBounds = useCallback(() => {
     const map = mapInstanceRef.current;
@@ -214,7 +281,6 @@ export function SupplyNetworkMap({
     const container = mapContainerRef.current as (HTMLDivElement & { _leaflet_id?: number }) | null;
     if (!container || geoEntities.length === 0) return;
 
-    // Prevent Leaflet's "Map container is already initialized" error on HMR or StrictMode remounts
     if (container._leaflet_id) {
       delete container._leaflet_id;
     }
@@ -261,6 +327,7 @@ export function SupplyNetworkMap({
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
         layerGroupRef.current = null;
+        movingMarkersRef.current = [];
         hasFittedRef.current = false;
       }
       if (container._leaflet_id) {
@@ -275,31 +342,64 @@ export function SupplyNetworkMap({
     if (!map || !group) return;
 
     group.clearLayers();
+    movingMarkersRef.current = [];
 
-    for (const r of linkedRoutes) {
-      const midLat = (r.from.lat + r.to.lat) / 2 + Math.abs(r.from.lng - r.to.lng) * 0.08;
-      const midLng = (r.from.lng + r.to.lng) / 2;
-      L.polyline(
-        [
-          [r.from.lat, r.from.lng],
-          [midLat, midLng],
-          [r.to.lat, r.to.lng],
-        ],
-        {
-          color: r.color,
-          weight: 2.5,
-          opacity: 0.85,
-          dashArray: "6 6",
-          className: "dm-traced-edge",
-        },
-      ).addTo(group);
-    }
+    linkedRoutes.forEach((r, idx) => {
+      const curvePts = buildCurvedLatLngs(r.from, r.to);
+
+      // Soft base track
+      L.polyline(curvePts, {
+        color: r.color,
+        weight: 4,
+        opacity: 0.22,
+      }).addTo(group);
+
+      // Animated directional dashed flow line
+      L.polyline(curvePts, {
+        color: r.color,
+        weight: 2.5,
+        opacity: 0.92,
+        dashArray: "6 6",
+        className: "dm-traced-edge",
+      }).addTo(group);
+
+      // Live tracking dot gliding along the curve
+      const initialT = r.shipment
+        ? Math.min(0.95, Math.max(0.05, r.shipment.progress_pct / 100))
+        : ((idx * 0.23) % 1);
+      const startPos = sampleQuadraticCurve(r.from, r.to, initialT);
+      const tracker = L.circleMarker(startPos, {
+        radius: r.shipment ? 5.5 : 4,
+        color: "#FFFFFF",
+        fillColor: r.color,
+        fillOpacity: 1,
+        weight: 2,
+      });
+
+      if (r.shipment) {
+        tracker.bindTooltip(
+          `<div style="font-size:11px;line-height:1.35">
+            <strong>${r.shipment.shipment_code}</strong> • ${r.shipment.po_number}<br/>
+            <span style="color:#5F7390">${r.from.id} → ${r.to.id} (${r.shipment.progress_pct}%)</span><br/>
+            <span style="color:${r.color};font-weight:600">${r.shipment.health}</span>
+          </div>`,
+          { direction: "top", offset: [0, -6] },
+        );
+      }
+
+      tracker.addTo(group);
+      movingMarkersRef.current.push({
+        route: r,
+        marker: tracker,
+        phaseOffset: initialT,
+      });
+    });
 
     for (const g of geoEntities) {
       const color = getRouteColor(g.status);
       const isSelected = selectedNodeId === g.id;
       const marker = L.circleMarker([g.lat, g.lng], {
-        radius: isSelected ? 10 : 7,
+        radius: isSelected ? 10 : 7.5,
         color,
         fillColor: "#FFFFFF",
         fillOpacity: 1,
@@ -328,6 +428,35 @@ export function SupplyNetworkMap({
     }
   }, [geoEntities, linkedRoutes, selectedNodeId, onSelectNodeId, fitBounds]);
 
+  // Continuous live-tracking movement along supplier/warehouse/customer routes
+  useEffect(() => {
+    if (linkedRoutes.length === 0) return;
+    if (typeof window === "undefined") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+
+    let rafId = 0;
+    let startTime: number | null = null;
+
+    const tick = (now: number) => {
+      if (startTime === null) startTime = now;
+      const elapsedSec = (now - startTime) / 1000;
+
+      for (const item of movingMarkersRef.current) {
+        // Complete a transit pulse every ~6.5 seconds along the route
+        const t = (item.phaseOffset + elapsedSec * 0.15) % 1;
+        const pos = sampleQuadraticCurve(item.route.from, item.route.to, t);
+        item.marker.setLatLng(pos);
+      }
+
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [linkedRoutes]);
+
   useEffect(() => {
     const map = mapInstanceRef.current;
     if (!map) return;
@@ -348,14 +477,14 @@ export function SupplyNetworkMap({
             <CardTitle>Supply Network Map</CardTitle>
             {geoEntities.length > 0 && (
               <StatusPill
-                label={`${geoEntities.length} OpenStreetMap Nodes`}
+                label={`${geoEntities.length} OpenStreetMap Nodes • ${linkedRoutes.length} Live Routes`}
                 tone="primary"
                 showDot={false}
               />
             )}
           </div>
           <CardDescription>
-            Live OpenStreetMap geographic view of suppliers, warehouses, and customer orders linked by backend relationships.
+            Live OpenStreetMap geographic tracking of suppliers, warehouses, and customer orders with animated transit movement.
           </CardDescription>
         </div>
 
@@ -432,7 +561,7 @@ export function SupplyNetworkMap({
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#DCE6F2] bg-white px-4 py-2 text-[10px] text-[#5F7390]">
               <div className="flex items-center gap-3">
                 <span className={cn("inline-flex items-center gap-1")}>
-                  <span className="h-2 w-2 rounded-full bg-[#0FA879]" /> Protected
+                  <span className="h-2 w-2 rounded-full bg-[#0FA879]" /> Protected / On Track
                 </span>
                 <span className={cn("inline-flex items-center gap-1")}>
                   <span className="h-2 w-2 rounded-full bg-[#F2A23A]" /> Delayed

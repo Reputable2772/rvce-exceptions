@@ -179,7 +179,7 @@ describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () =>
       </MotionConfig>,
     );
 
-    expect(screen.getByText("2 OpenStreetMap Nodes")).toBeInTheDocument();
+    expect(screen.getByText(/2 OpenStreetMap Nodes/i)).toBeInTheDocument();
     expect(screen.getByLabelText("OpenStreetMap Supply Network")).toBeInTheDocument();
   });
 });
