@@ -6,13 +6,12 @@ import {
   type DbAdapter,
 } from "../db/client.js";
 import { seedDatabase } from "../db/seed.js";
-import { ApiError } from "../schemas/common.js";
 import {
   AuditLogsResponseSchema,
   DemoResetResponseSchema,
   OverviewResponseSchema,
 } from "../schemas/overview.js";
-import { isDemoMode } from "./authGuard.js";
+import { mapDisruptionRow } from "./disruptions.js";
 
 interface GeoPoint {
   city: string;
@@ -41,7 +40,7 @@ const SEED_ENTITY_GEO: Record<string, GeoPoint> = {
   "ORD-8804": { city: "Dunmore, PA", lat: 41.411, lng: -75.619 },
 };
 
-function resolveGeoLocation(code: string, fallbackCity?: string | null): Partial<GeoPoint> {
+export function resolveGeoLocation(code: string, fallbackCity?: string | null): Partial<GeoPoint> {
   if (fallbackCity && CITY_GEO[fallbackCity]) {
     return CITY_GEO[fallbackCity];
   }
@@ -148,43 +147,7 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
             lng: geo.lng ?? null,
           };
         }),
-        active_disruptions: disRows.map((row) => ({
-          id: String(row.id),
-          source_type: String(row.source_type) as "EMAIL" | "PDF" | "MQTT" | "MANUAL",
-          extraction_mode: String(row.extraction_mode) as
-            | "LLM"
-            | "REGEX_FALLBACK"
-            | "HUMAN_CONFIRMED"
-            | "MQTT",
-          raw_payload: String(row.raw_payload),
-          supplier_id: row.supplier_id ? String(row.supplier_id) : null,
-          supplier_name: null,
-          po_number: row.po_id ? String(row.po_id) : null,
-          sku: row.product_id ? String(row.product_id) : null,
-          warehouse_code: null,
-          affected_qty: row.affected_qty !== null ? Number(row.affected_qty) : null,
-          original_delivery: row.original_delivery ? String(row.original_delivery) : null,
-          revised_delivery: row.revised_delivery ? String(row.revised_delivery) : null,
-          delay_days: row.delay_days !== null ? Number(row.delay_days) : null,
-          reason: row.reason ? String(row.reason) : null,
-          requires_confirmation: String(row.status) === "NEEDS_CONFIRMATION",
-          field_confidences: JSON.parse(String(row.field_confidences ?? "{}")) as Record<
-            string,
-            number
-          >,
-          validation_errors: JSON.parse(String(row.validation_errors ?? "[]")) as string[],
-          confirmed_by: row.confirmed_by ? String(row.confirmed_by) : null,
-          confirmed_at: row.confirmed_at ? String(row.confirmed_at) : null,
-          parent_disruption_id: row.parent_disruption_id
-            ? String(row.parent_disruption_id)
-            : null,
-          status: String(row.status) as
-            | "INGESTED"
-            | "NEEDS_CONFIRMATION"
-            | "ANALYZED"
-            | "PLANNED"
-            | "RESOLVED",
-        })),
+        active_disruptions: disRows.map((row) => mapDisruptionRow(row, null, null)),
         customer_orders: orderRows.map((o) => {
           const geo = resolveGeoLocation(o.order_number);
           return {
@@ -246,13 +209,6 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
       },
     },
     async () => {
-      if (!isDemoMode()) {
-        throw new ApiError(
-          403,
-          "UNAUTHORIZED_NON_DEMO",
-          "Demo reset is disabled when DEMO_MODE=false.",
-        );
-      }
       const seeded = await seedDatabase(db, { reset: true });
       return {
         status: "reset" as const,

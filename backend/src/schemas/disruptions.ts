@@ -17,8 +17,6 @@ export const IngestDisruptionRequestSchema = z.object({
   preset_key: z.string().nullable().optional(),
 });
 
-export type IngestDisruptionRequest = z.infer<typeof IngestDisruptionRequestSchema>;
-
 export const ConfirmDisruptionRequestSchema = z.object({
   supplier_id: z.string().min(1),
   po_number: z.string().min(1),
@@ -28,8 +26,6 @@ export const ConfirmDisruptionRequestSchema = z.object({
   revised_delivery: z.string().min(1),
   confirmed_by: z.string().min(1).default("Michael Scott"),
 });
-
-export type ConfirmDisruptionRequest = z.infer<typeof ConfirmDisruptionRequestSchema>;
 
 export const DisruptionRecordSchema = z.object({
   id: z.string(),
@@ -54,8 +50,6 @@ export const DisruptionRecordSchema = z.object({
   parent_disruption_id: z.string().nullable().optional(),
   status: DisruptionStatusSchema,
 });
-
-export type DisruptionRecord = z.infer<typeof DisruptionRecordSchema>;
 
 export const ImpactSummarySchema = z.object({
   warehouse_code: z.string(),
@@ -129,13 +123,9 @@ export const IngestDisruptionResponseSchema = z.object({
   blast_radius: BlastRadiusGraphSchema.nullable(),
 });
 
-export type IngestDisruptionResponse = z.infer<typeof IngestDisruptionResponseSchema>;
-
 export const BlastRadiusResponseSchema = z.object({
   impact_summary: ImpactSummarySchema,
   affected_orders: z.array(AffectedOrderSchema),
   blast_radius: BlastRadiusGraphSchema,
   network_inventory: z.array(NetworkInventoryItemSchema),
 });
-
-export type BlastRadiusResponse = z.infer<typeof BlastRadiusResponseSchema>;

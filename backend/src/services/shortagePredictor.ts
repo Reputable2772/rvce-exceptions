@@ -17,7 +17,7 @@ const RISK_ORDER: Record<z.infer<typeof ShortageRiskLevelSchema>, number> = {
 
 const DEFAULT_LEAD_DAYS = 7;
 
-function riskRank(level: ShortagePrediction["risk_level"]): number {
+export function riskRank(level: ShortagePrediction["risk_level"]): number {
   return RISK_ORDER[level];
 }
 

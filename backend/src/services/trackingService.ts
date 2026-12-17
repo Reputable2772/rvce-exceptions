@@ -8,6 +8,7 @@ import type {
   TrackingTimelineEvent,
 } from "../schemas/planning.js";
 import type { z } from "zod";
+import { resolveGeoLocation } from "../routes/overview.js";
 import { forecastDateHelpers } from "./forecastService.js";
 
 type TrackingLatestEvent = z.infer<typeof TrackingLatestEventSchema>;
@@ -19,11 +20,17 @@ interface ShipmentRow extends Record<string, unknown> {
   supplier_name: string | null;
   carrier: string;
   warehouse_code: string;
+  warehouse_name: string;
+  warehouse_location: string;
   status: string;
   last_event_at: string | null;
   expected_arrival: string;
+  revised_delivery: string | null;
   buffered_offline: number;
 }
+
+const TELEMETRY_MODE_NOTE =
+  "Simulated MQTT telemetry stream; external carrier integration is a separate enhancement.";
 
 interface MqttEventRow extends Record<string, unknown> {
   event_id: string;
@@ -63,9 +70,13 @@ function buildTrackedShipment(
 ): TrackedShipment {
   const sorted = [...events].sort((a, b) => compareTimestamps(a.event_timestamp, b.event_timestamp));
   const latest = sorted.length > 0 ? sorted[sorted.length - 1] : null;
-  const processedDelay = sorted
-    .filter(eventHealthAffectsShipment)
-    .reduce((max, event) => Math.max(max, Number(event.delay_days)), 0);
+  const delayEvents = sorted.filter(eventHealthAffectsShipment);
+  const processedDelay = delayEvents.reduce(
+    (max, event) => Math.max(max, Number(event.delay_days)),
+    0,
+  );
+  const latestDelayEvent =
+    delayEvents.length > 0 ? delayEvents[delayEvents.length - 1] : null;
 
   const today = new Date().toISOString().slice(0, 10);
   const arrivalInDays = forecastDateHelpers.daysBetween(today, shipment.expected_arrival);
@@ -73,7 +84,11 @@ function buildTrackedShipment(
   let health: TrackedShipment["health"];
   if (shipment.status === "ARRIVED") {
     health = "ARRIVED";
-  } else if (processedDelay > 0 || shipment.status === "DELAYED") {
+  } else if (
+    processedDelay > 0 ||
+    shipment.status === "DELAYED" ||
+    Boolean(shipment.revised_delivery && shipment.revised_delivery > shipment.expected_arrival)
+  ) {
     health = "DELAYED";
   } else if (arrivalInDays >= 0 && arrivalInDays <= 3) {
     health = "AT_RISK";
@@ -81,7 +96,30 @@ function buildTrackedShipment(
     health = "ON_TRACK";
   }
 
-  const delayDays = Math.max(processedDelay, latest?.processing_status === "PROCESSED" ? Number(latest.delay_days) : 0);
+  const poDelayDays =
+    shipment.revised_delivery && shipment.revised_delivery > shipment.expected_arrival
+      ? Math.max(0, forecastDateHelpers.daysBetween(shipment.expected_arrival, shipment.revised_delivery))
+      : 0;
+  const delayDays = Math.max(
+    processedDelay,
+    poDelayDays,
+    latest?.processing_status === "PROCESSED" ? Number(latest.delay_days) : 0,
+  );
+  const revisedArrival =
+    shipment.revised_delivery ??
+    (delayDays > 0
+      ? forecastDateHelpers.addDays(shipment.expected_arrival, delayDays)
+      : null);
+
+  const originCity = shipment.supplier_code
+    ? resolveGeoLocation(shipment.supplier_code).city
+    : undefined;
+  const originLabel = shipment.supplier_name
+    ? originCity
+      ? `${shipment.supplier_name} (${originCity})`
+      : shipment.supplier_name
+    : originCity ?? "Unknown Origin";
+  const destinationLabel = `${shipment.warehouse_name} (${shipment.warehouse_location})`;
 
   const latestEvent: TrackingLatestEvent | null = latest
     ? {
@@ -101,6 +139,8 @@ function buildTrackedShipment(
     po_number: shipment.po_number,
     supplier_code: shipment.supplier_code,
     supplier_name: shipment.supplier_name,
+    origin_label: originLabel,
+    destination_label: destinationLabel,
     carrier: shipment.carrier,
     warehouse_code: shipment.warehouse_code,
     sku: product.sku,
@@ -108,9 +148,13 @@ function buildTrackedShipment(
     status: shipment.status,
     health,
     expected_arrival: shipment.expected_arrival,
+    revised_arrival: revisedArrival,
     last_event_at: shipment.last_event_at,
     delay_days: delayDays,
-    event_source: latest?.event_source ?? null,
+    active_delay_alerts: delayEvents.length,
+    latest_delay_reason: latestDelayEvent?.reason || null,
+    event_source: latest?.event_source ?? "SIMULATED",
+    telemetry_mode_note: TELEMETRY_MODE_NOTE,
     buffered_offline: Boolean(shipment.buffered_offline),
     progress_pct: PROGRESS_BY_STATUS[shipment.status] ?? 0,
     telemetry_events_count: sorted.length,
@@ -126,7 +170,8 @@ async function loadShipmentContext(db: DbAdapter): Promise<{
   const shipments = await db.all<ShipmentRow>(
     `SELECT s.shipment_code, po.po_number, sup.code AS supplier_code,
             sup.name AS supplier_name, s.carrier, dw.code AS warehouse_code,
-            s.status, s.last_event_at, s.expected_arrival, s.buffered_offline
+            dw.name AS warehouse_name, dw.location AS warehouse_location,
+            s.status, s.last_event_at, s.expected_arrival, po.revised_delivery, s.buffered_offline
      FROM shipments s
      JOIN purchase_orders po ON po.id = s.po_id
      LEFT JOIN suppliers sup ON sup.id = po.supplier_id

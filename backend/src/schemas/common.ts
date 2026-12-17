@@ -1,4 +1,3 @@
-import type { FastifyReply } from "fastify";
 import { z } from "zod";
 
 export const ErrorCodeSchema = z.enum([
@@ -13,21 +12,10 @@ export const ErrorCodeSchema = z.enum([
   "APPROVAL_OVERRIDE_REQUIRED",
   "INVALID_STATE_TRANSITION",
   "MALFORMED_EVENT",
-  "UNAUTHORIZED_NON_DEMO",
   "INTERNAL_ERROR",
 ]);
 
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;
-
-export const ErrorEnvelopeSchema = z.object({
-  error: z.object({
-    code: ErrorCodeSchema,
-    message: z.string(),
-    details: z.record(z.unknown()).default({}),
-  }),
-});
-
-export type ErrorEnvelope = z.infer<typeof ErrorEnvelopeSchema>;
 
 export class ApiError extends Error {
   readonly statusCode: number;
@@ -47,7 +35,7 @@ export class ApiError extends Error {
     this.details = details;
   }
 
-  toEnvelope(): ErrorEnvelope {
+  toEnvelope() {
     return {
       error: {
         code: this.code,
@@ -57,30 +45,3 @@ export class ApiError extends Error {
     };
   }
 }
-
-export function sendError(
-  reply: FastifyReply,
-  statusCode: number,
-  code: ErrorCode,
-  message: string,
-  details: Record<string, unknown> = {},
-): FastifyReply {
-  return reply.code(statusCode).send({
-    error: {
-      code,
-      message,
-      details,
-    },
-  });
-}
-
-export const HealthResponseSchema = z.object({
-  status: z.literal("ok"),
-  demo_mode: z.boolean(),
-  components: z.object({
-    database: z.string(),
-    milp_solver: z.string(),
-    llm_provider: z.string(),
-    mqtt_simulator: z.string(),
-  }),
-});

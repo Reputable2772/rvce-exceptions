@@ -33,13 +33,20 @@ describe("T-11 forecasting, shortage prediction, restock & tracking", () => {
     const before = await inject({ method: "GET", url: "/api/v1/tracking/shipments" });
     expect(before.statusCode).toBe(200);
     const beforeBody = before.json();
-    expect(beforeBody.summary.total).toBe(1);
-    expect(beforeBody.shipments[0]).toMatchObject({
+    expect(beforeBody.summary.total).toBe(5);
+    const shp104 = beforeBody.shipments.find(
+      (s: { shipment_code: string }) => s.shipment_code === "SHP-104",
+    );
+    expect(shp104).toMatchObject({
       shipment_code: "SHP-104",
       po_number: "PO-2026-104",
+      origin_label: "Hammermill Millworks (Erie, PA)",
+      destination_label: "Scranton Hub (Scranton, PA)",
       sku: "SKU-A4-WHT",
       quantity: 1000,
       health: "AT_RISK",
+      revised_arrival: null,
+      active_delay_alerts: 0,
     });
 
     const mqtt = await inject({
@@ -69,6 +76,10 @@ describe("T-11 forecasting, shortage prediction, restock & tracking", () => {
     const detailBody = detail.json();
     expect(detailBody.shipment.health).toBe("DELAYED");
     expect(detailBody.shipment.delay_days).toBe(5);
+    expect(detailBody.shipment.revised_arrival).toBe("2026-12-25");
+    expect(detailBody.shipment.active_delay_alerts).toBe(1);
+    expect(detailBody.shipment.latest_delay_reason).toContain("Erie rail siding delay");
+    expect(detailBody.shipment.telemetry_mode_note).toContain("Simulated MQTT");
     expect(detailBody.timeline).toHaveLength(1);
     expect(detailBody.timeline[0]).toMatchObject({
       event_id: "mqtt-shp104-20261217-001",
@@ -153,7 +164,10 @@ describe("T-11 forecasting, shortage prediction, restock & tracking", () => {
 
     const recommendation = body.recommendations[0];
     expect(recommendation.warehouse_code).toBe("WH-SCR");
+    expect(recommendation.forecast_horizon_days).toBe(28);
     expect(recommendation.recommended_order_qty).toBeGreaterThan(0);
+    expect(recommendation.expected_shortage_reduction_units).toBeGreaterThan(0);
+    expect(recommendation.remaining_shortage_after_restock_units).toBeGreaterThanOrEqual(0);
     expect(recommendation.estimated_cost_usd).toBeGreaterThan(0);
     expect(recommendation.expected_delivery_date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(recommendation.strategy).toBe("INTER_WAREHOUSE_TRANSFER");

@@ -14,6 +14,7 @@ import { resolve } from "node:path";
 import { getDb, type DbAdapter } from "./db/client.js";
 import { registerDraftRoutes } from "./routes/drafts.js";
 import { registerDisruptionRoutes } from "./routes/disruptions.js";
+import { registerAnalyticsRoutes } from "./routes/analytics.js";
 import { registerMqttRoutes } from "./routes/mqtt.js";
 import { registerOverviewRoutes } from "./routes/overview.js";
 import { registerPlanningRoutes } from "./routes/planning.js";
@@ -132,6 +133,7 @@ export async function buildApp(
   registerOverviewRoutes(app, db);
   registerDraftRoutes(app, db);
   registerPlanningRoutes(app, db);
+  registerAnalyticsRoutes(app, db);
 
   return app;
 }

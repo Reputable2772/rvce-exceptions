@@ -187,14 +187,6 @@ export function getDb(): Promise<DbAdapter> {
   return sharedDbPromise;
 }
 
-export async function resetSharedDb(): Promise<void> {
-  if (sharedDbPromise) {
-    const db = await sharedDbPromise;
-    await db.close();
-    sharedDbPromise = null;
-  }
-}
-
 export interface InventoryFreshnessInput {
   physical_quantity: number;
   reserved_quantity: number;

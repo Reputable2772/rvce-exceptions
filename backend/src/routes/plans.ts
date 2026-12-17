@@ -17,7 +17,6 @@ import {
   PlanVerifyResponseSchema,
 } from "../schemas/plans.js";
 import { analyzeImpact } from "../services/impactEngine.js";
-import { requireDemoOrToken } from "./authGuard.js";
 
 async function appendAuditLog(
   tx: DbExecutor,
@@ -54,7 +53,6 @@ export function registerPlanRoutes(app: FastifyInstance, db: DbAdapter): void {
   r.post(
     "/api/v1/plans/:planId/decision",
     {
-      preHandler: requireDemoOrToken,
       schema: {
         tags: ["plans"],
         params: z.object({ planId: z.string() }),
@@ -226,7 +224,6 @@ export function registerPlanRoutes(app: FastifyInstance, db: DbAdapter): void {
   r.post(
     "/api/v1/plans/:planId/execute",
     {
-      preHandler: requireDemoOrToken,
       schema: {
         tags: ["plans"],
         params: z.object({ planId: z.string() }),
@@ -461,7 +458,6 @@ export function registerPlanRoutes(app: FastifyInstance, db: DbAdapter): void {
   r.post(
     "/api/v1/plans/:planId/verify",
     {
-      preHandler: requireDemoOrToken,
       schema: {
         tags: ["plans"],
         params: z.object({ planId: z.string() }),

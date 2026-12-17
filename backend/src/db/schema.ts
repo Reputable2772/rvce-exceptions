@@ -1,4 +1,4 @@
-/** Portable DDL for all 16 core tables + idempotency store (SQLite + PostgreSQL compatible). */
+/** Portable DDL for all 18 tables (operational twin + demand_history + idempotency_records; SQLite + PostgreSQL compatible). */
 
 export const SCHEMA_TABLES_SQL: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS suppliers (

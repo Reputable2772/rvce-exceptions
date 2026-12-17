@@ -4,9 +4,9 @@ import type {
   RestockRecommendationsResponse,
 } from "../schemas/planning.js";
 import { forecastDateHelpers } from "./forecastService.js";
-import { predictShortages } from "./shortagePredictor.js";
+import { predictShortages, riskRank } from "./shortagePredictor.js";
 
-const CO2_KG_PER_UNIT = {
+export const CO2_KG_PER_UNIT = {
   INTER_WAREHOUSE_TRANSFER: 0.08,
   EXPEDITE_SUPPLIER: 0.35,
   STANDARD_REORDER: 0.12,
@@ -30,10 +30,6 @@ interface OptionDraft {
   arrival: string;
   feasibleBeforeStockout: boolean;
   score: number;
-}
-
-function round(value: number): number {
-  return Math.round(value);
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -276,16 +272,22 @@ export async function recommendRestock(
     const minCo2 = Math.min(...options.map((option) => option.co2Kg));
     const id = `rec_${slug(prediction.warehouse_code)}_${slug(prediction.sku)}_${recommendations.length + 1}`;
 
+    const reductionUnits = Math.min(best.quantity, prediction.projected_shortage_units);
+    const remainingShortage = Math.max(0, prediction.projected_shortage_units - best.quantity);
+
     recommendations.push({
       id,
       warehouse_code: prediction.warehouse_code,
       warehouse_name: prediction.warehouse_name,
       sku: prediction.sku,
       product_name: prediction.product_name,
+      forecast_horizon_days: horizonDays,
       risk_level: prediction.risk_level,
       days_of_supply: prediction.days_of_supply,
       projected_stockout_date: prediction.projected_stockout_date,
       projected_shortage_units: prediction.projected_shortage_units,
+      expected_shortage_reduction_units: reductionUnits,
+      remaining_shortage_after_restock_units: remainingShortage,
       recommended_order_qty: best.quantity,
       reorder_point_units: prediction.reorder_point_units,
       strategy: best.strategy,
@@ -337,19 +339,4 @@ export async function recommendRestock(
     },
     recommendations,
   };
-}
-
-function riskRank(level: RestockRecommendation["risk_level"]): number {
-  switch (level) {
-    case "CRITICAL":
-      return 4;
-    case "HIGH":
-      return 3;
-    case "MEDIUM":
-      return 2;
-    case "LOW":
-      return 1;
-    default:
-      return 0;
-  }
 }

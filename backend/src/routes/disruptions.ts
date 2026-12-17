@@ -25,9 +25,8 @@ import {
   type ValidatedExtractionResult,
 } from "../services/llmExtractor.js";
 import { simulateWhatIf, solveRecoveryPlans } from "../services/solver.js";
-import { requireDemoOrToken } from "./authGuard.js";
 
-function mapDisruptionRow(
+export function mapDisruptionRow(
   row: Record<string, unknown>,
   supplierName: string | null,
   warehouseCode: string | null,
@@ -154,7 +153,6 @@ export function registerDisruptionRoutes(app: FastifyInstance, db: DbAdapter): v
   r.post(
     "/api/v1/disruptions/ingest",
     {
-      preHandler: requireDemoOrToken,
       schema: {
         tags: ["disruptions"],
         response: { 201: IngestDisruptionResponseSchema },
@@ -201,7 +199,6 @@ export function registerDisruptionRoutes(app: FastifyInstance, db: DbAdapter): v
   r.post(
     "/api/v1/disruptions/:disruptionId/confirm",
     {
-      preHandler: requireDemoOrToken,
       schema: {
         tags: ["disruptions"],
         params: z.object({ disruptionId: z.string() }),
@@ -349,7 +346,6 @@ export function registerDisruptionRoutes(app: FastifyInstance, db: DbAdapter): v
   r.post(
     "/api/v1/disruptions/:disruptionId/plans/generate",
     {
-      preHandler: requireDemoOrToken,
       schema: {
         tags: ["disruptions"],
         params: z.object({ disruptionId: z.string() }),

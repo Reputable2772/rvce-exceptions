@@ -64,6 +64,9 @@ export const DemoResetResponseSchema = z.object({
   status: z.literal("reset"),
   warehouses_seeded: z.number().int(),
   suppliers_seeded: z.number().int(),
+  purchase_orders_seeded: z.number().int(),
+  shipments_seeded: z.number().int(),
   orders_seeded: z.number().int(),
   demand_history_seeded: z.number().int(),
+  historical_recoveries_seeded: z.number().int(),
 });

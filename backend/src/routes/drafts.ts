@@ -3,7 +3,6 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { DbAdapter } from "../db/client.js";
 import { createCustomerDrafts } from "../services/customerDrafts.js";
-import { requireDemoOrToken } from "./authGuard.js";
 
 const DraftSchema = z.object({
   id: z.string(),
@@ -28,7 +27,6 @@ export function registerDraftRoutes(app: FastifyInstance, db: DbAdapter): void {
   r.post(
     "/api/v1/plans/:planId/customer-drafts",
     {
-      preHandler: requireDemoOrToken,
       schema: {
         tags: ["plans"],
         params: z.object({ planId: z.string().min(1) }),

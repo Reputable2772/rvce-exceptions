@@ -49,7 +49,7 @@ describe("T-09 full API acceptance flow", () => {
     await start();
     const response = await inject({ method: "POST", url: "/api/v1/demo/reset" });
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toMatchObject({ status: "reset", warehouses_seeded: 3, suppliers_seeded: 5, orders_seeded: 4 });
+    expect(response.json()).toMatchObject({ status: "reset", warehouses_seeded: 3, suppliers_seeded: 5, orders_seeded: 14 });
   });
 
   it("2. ingests the canonical delay as analyzed and returns impact", async () => {
@@ -114,13 +114,15 @@ describe("T-09 full API acceptance flow", () => {
     await start();
     const id = await ingestCanonical();
     const before = await db!.get<{ physical_quantity: number; reserved_quantity: number; status: string }>("SELECT i.physical_quantity, i.reserved_quantity, o.status FROM inventory i JOIN warehouses w ON w.id=i.warehouse_id JOIN customer_orders o ON o.warehouse_id=w.id WHERE w.code='WH-SCR' LIMIT 1");
+    const beforePlanCount = await db!.get<{ cnt: number }>("SELECT COUNT(*) AS cnt FROM recovery_plans");
     const response = await inject({ method: "POST", url: `/api/v1/disruptions/${id}/simulate`, payload: { delay_days: 7 } });
     expect(response.statusCode).toBe(200);
     expect(response.json().diff_from_baseline).toMatchObject({ original_delay_days: 5, simulated_delay_days: 7 });
     expect(response.json().diff_from_baseline).toHaveProperty("newly_at_risk_orders");
     const after = await db!.get<{ physical_quantity: number; reserved_quantity: number; status: string }>("SELECT i.physical_quantity, i.reserved_quantity, o.status FROM inventory i JOIN warehouses w ON w.id=i.warehouse_id JOIN customer_orders o ON o.warehouse_id=w.id WHERE w.code='WH-SCR' LIMIT 1");
     expect(after).toEqual(before);
-    expect(await db!.get("SELECT id FROM recovery_plans LIMIT 1")).toBeUndefined();
+    const afterPlanCount = await db!.get<{ cnt: number }>("SELECT COUNT(*) AS cnt FROM recovery_plans");
+    expect(afterPlanCount).toEqual(beforePlanCount);
   });
 
   it("9. rejects approval with STALE_PLAN after snapshot data changes", async () => {

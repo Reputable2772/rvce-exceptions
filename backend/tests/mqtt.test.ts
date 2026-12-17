@@ -90,7 +90,8 @@ describe("T-05 MQTT telemetry simulator reliability", () => {
     ).rejects.toMatchObject({ code: "MALFORMED_EVENT" } satisfies Partial<ApiError>);
 
     const events = await listMqttEvents(db);
-    expect(events).toHaveLength(2);
+    expect(events).toHaveLength(7);
+    expect(events.filter((ev) => ev.shipment_code === "SHP-104")).toHaveLength(2);
     mqttBus.off("dunder-mifflin/shipments/SHP-104/telemetry", listener);
   });
 });

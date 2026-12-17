@@ -4,7 +4,6 @@ import type { DbAdapter } from "../db/client.js";
 import { MqttEventsListResponseSchema, MqttSimulateResponseSchema } from "../schemas/mqtt.js";
 import { extractAndValidateDisruption } from "../services/llmExtractor.js";
 import { listMqttEvents, processMqttTelemetry } from "../services/mqttSimulator.js";
-import { requireDemoOrToken } from "./authGuard.js";
 import { persistAndAnalyzeDisruption } from "./disruptions.js";
 
 export function registerMqttRoutes(app: FastifyInstance, db: DbAdapter): void {
@@ -13,7 +12,6 @@ export function registerMqttRoutes(app: FastifyInstance, db: DbAdapter): void {
   r.post(
     "/api/v1/mqtt/simulate",
     {
-      preHandler: requireDemoOrToken,
       schema: {
         tags: ["mqtt"],
         response: {

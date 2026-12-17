@@ -23,8 +23,11 @@ describe("T-06 DB schema, ATP/freshness invariants & seed --reset", () => {
     expect(first).toEqual({
       warehouses_seeded: 3,
       suppliers_seeded: 5,
-      orders_seeded: 4,
-      demand_history_seeded: 36,
+      purchase_orders_seeded: 12,
+      shipments_seeded: 5,
+      orders_seeded: 14,
+      demand_history_seeded: 108,
+      historical_recoveries_seeded: 4,
     });
 
     // Second seed without reset stays idempotent

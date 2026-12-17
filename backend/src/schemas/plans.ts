@@ -69,8 +69,6 @@ export const GeneratePlansRequestSchema = z.object({
   include_baseline_comparison: z.boolean().default(true),
 });
 
-export type GeneratePlansRequest = z.infer<typeof GeneratePlansRequestSchema>;
-
 export const GeneratePlansResponseSchema = z.object({
   disruption_id: z.string(),
   delay_days: z.number().int(),
@@ -82,15 +80,11 @@ export const GeneratePlansResponseSchema = z.object({
   baseline_comparison: BaselineComparisonSchema.nullable(),
 });
 
-export type GeneratePlansResponse = z.infer<typeof GeneratePlansResponseSchema>;
-
 export const SimulateRequestSchema = z.object({
   delay_days: z.number().int().min(0).max(60),
   budget_cap_usd: z.number().positive().nullable().optional(),
   allow_relaxed: z.boolean().default(false),
 });
-
-export type SimulateRequest = z.infer<typeof SimulateRequestSchema>;
 
 export const DiffFromBaselineSchema = z.object({
   original_delay_days: z.number().int(),
@@ -115,8 +109,6 @@ export const SimulateResponseSchema = z.object({
   diff_from_baseline: DiffFromBaselineSchema,
 });
 
-export type SimulateResponse = z.infer<typeof SimulateResponseSchema>;
-
 export const PlanDecisionRequestSchema = z.object({
   idempotency_key: z.string().min(1),
   decision: z.enum(["APPROVE", "REJECT"]),
@@ -125,8 +117,6 @@ export const PlanDecisionRequestSchema = z.object({
   confirm_stale_stock: z.boolean().default(false),
   notes: z.string().default(""),
 });
-
-export type PlanDecisionRequest = z.infer<typeof PlanDecisionRequestSchema>;
 
 export const PlanDecisionResponseSchema = z.object({
   plan_id: z.string(),
@@ -143,15 +133,11 @@ export const PlanDecisionResponseSchema = z.object({
   }),
 });
 
-export type PlanDecisionResponse = z.infer<typeof PlanDecisionResponseSchema>;
-
 export const PlanExecuteRequestSchema = z.object({
   idempotency_key: z.string().min(1),
   simulate_execution: z.boolean().default(true),
   simulate_failure_action_index: z.number().int().min(0).nullable().optional(),
 });
-
-export type PlanExecuteRequest = z.infer<typeof PlanExecuteRequestSchema>;
 
 export const InventorySnapshotItemSchema = z.object({
   warehouse_code: z.string(),
@@ -174,14 +160,10 @@ export const PlanExecuteResponseSchema = z.object({
   audit_log_id: z.string(),
 });
 
-export type PlanExecuteResponse = z.infer<typeof PlanExecuteResponseSchema>;
-
 export const PlanVerifyRequestSchema = z.object({
   simulate_delivery_confirmation: z.boolean().default(true),
   secondary_disruption: z.boolean().default(false),
 });
-
-export type PlanVerifyRequest = z.infer<typeof PlanVerifyRequestSchema>;
 
 export const PlanVerifyResponseSchema = z.object({
   plan_id: z.string(),
@@ -193,5 +175,3 @@ export const PlanVerifyResponseSchema = z.object({
   replan_disruption_id: z.string().nullable(),
   audit_log_id: z.string(),
 });
-
-export type PlanVerifyResponse = z.infer<typeof PlanVerifyResponseSchema>;
