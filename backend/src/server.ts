@@ -22,7 +22,9 @@ function isDemoMode(): boolean {
   return raw === "1" || raw === "true" || raw === "yes";
 }
 
-export async function buildApp(options: { db?: DbAdapter } = {}): Promise<FastifyInstance> {
+export async function buildApp(
+  options: { db?: DbAdapter } = {},
+): Promise<FastifyInstance> {
   const app = Fastify({ logger: false });
   const db = options.db ?? (await getDb());
 
@@ -37,7 +39,8 @@ export async function buildApp(options: { db?: DbAdapter } = {}): Promise<Fastif
       typeof (err as { statusCode?: number }).statusCode === "number"
         ? (err as { statusCode: number }).statusCode
         : 500;
-    const message = err instanceof Error ? err.message : "Internal server error";
+    const message =
+      err instanceof Error ? err.message : "Internal server error";
     return reply.code(statusCode).send({
       error: {
         code: statusCode === 400 ? "VALIDATION_ERROR" : "INTERNAL_ERROR",
@@ -68,7 +71,9 @@ export async function buildApp(options: { db?: DbAdapter } = {}): Promise<Fastif
     let solverStatus = "down";
     try {
       const solver = await highs();
-      const result = solver.solve("Minimize\n obj: x\nSubject To\n c1: x >= 1\nEnd");
+      const result = solver.solve(
+        "Minimize\n obj: x\nSubject To\n c1: x >= 1\nEnd",
+      );
       if (result.Status === "Optimal") {
         solverStatus = "up";
       }
