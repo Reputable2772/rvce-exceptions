@@ -14,6 +14,44 @@ import {
 } from "../schemas/overview.js";
 import { isDemoMode } from "./authGuard.js";
 
+interface GeoPoint {
+  city: string;
+  lat: number;
+  lng: number;
+}
+
+const CITY_GEO: Record<string, GeoPoint> = {
+  "Scranton, PA": { city: "Scranton, PA", lat: 41.409, lng: -75.6624 },
+  "Stamford, CT": { city: "Stamford, CT", lat: 41.0534, lng: -73.5387 },
+  "Nashua, NH": { city: "Nashua, NH", lat: 42.7654, lng: -71.4676 },
+};
+
+const SEED_ENTITY_GEO: Record<string, GeoPoint> = {
+  "WH-SCR": { city: "Scranton, PA", lat: 41.409, lng: -75.6624 },
+  "WH-STM": { city: "Stamford, CT", lat: 41.0534, lng: -73.5387 },
+  "WH-NSH": { city: "Nashua, NH", lat: 42.7654, lng: -71.4676 },
+  "SUP-01": { city: "Erie, PA", lat: 42.1292, lng: -80.0851 },
+  "SUP-02": { city: "Atlanta, GA", lat: 33.749, lng: -84.388 },
+  "SUP-03": { city: "Boise, ID", lat: 43.615, lng: -116.2023 },
+  "SUP-04": { city: "Cohoes, NY", lat: 42.7742, lng: -73.7001 },
+  "SUP-05": { city: "Fort Mill, SC", lat: 35.0074, lng: -80.9451 },
+  "ORD-8801": { city: "Scranton, PA", lat: 41.418, lng: -75.642 },
+  "ORD-8802": { city: "Dunmore, PA", lat: 41.4198, lng: -75.6324 },
+  "ORD-8803": { city: "Clarks Summit, PA", lat: 41.4884, lng: -75.7085 },
+  "ORD-8804": { city: "Dunmore, PA", lat: 41.411, lng: -75.619 },
+};
+
+function resolveGeoLocation(code: string, fallbackCity?: string | null): Partial<GeoPoint> {
+  if (fallbackCity && CITY_GEO[fallbackCity]) {
+    return CITY_GEO[fallbackCity];
+  }
+  const match = SEED_ENTITY_GEO[code];
+  if (match) {
+    return match;
+  }
+  return fallbackCity ? { city: fallbackCity } : {};
+}
+
 export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): void {
   const r = app.withTypeProvider<ZodTypeProvider>();
 
@@ -29,6 +67,7 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
       const invRows = await db.all<{
         warehouse_code: string;
         warehouse_name: string;
+        warehouse_location: string;
         sku: string;
         physical_quantity: number;
         reserved_quantity: number;
@@ -37,7 +76,7 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
         stock_source: string;
         is_stale: number;
       }>(
-        `SELECT w.code AS warehouse_code, w.name AS warehouse_name, p.sku,
+        `SELECT w.code AS warehouse_code, w.name AS warehouse_name, w.location AS warehouse_location, p.sku,
                 i.physical_quantity, i.reserved_quantity, i.safety_buffer_qty,
                 i.last_verified_at, i.stock_source, i.is_stale
          FROM inventory i
@@ -82,19 +121,33 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
       );
 
       return {
-        warehouses: invRows.map((row) => ({
-          warehouse_code: row.warehouse_code,
-          warehouse_name: row.warehouse_name,
-          sku: row.sku,
-          physical: row.physical_quantity,
-          reserved: row.reserved_quantity,
-          safety_buffer_qty: row.safety_buffer_qty,
-          available_to_promise: computeAvailableToPromise(row),
-          last_verified_at: row.last_verified_at,
-          stock_source: row.stock_source,
-          is_stale: computeInventoryStale(row),
-        })),
-        suppliers: supRows,
+        warehouses: invRows.map((row) => {
+          const geo = resolveGeoLocation(row.warehouse_code, row.warehouse_location);
+          return {
+            warehouse_code: row.warehouse_code,
+            warehouse_name: row.warehouse_name,
+            sku: row.sku,
+            physical: row.physical_quantity,
+            reserved: row.reserved_quantity,
+            safety_buffer_qty: row.safety_buffer_qty,
+            available_to_promise: computeAvailableToPromise(row),
+            last_verified_at: row.last_verified_at,
+            stock_source: row.stock_source,
+            is_stale: computeInventoryStale(row),
+            city: geo.city ?? null,
+            lat: geo.lat ?? null,
+            lng: geo.lng ?? null,
+          };
+        }),
+        suppliers: supRows.map((s) => {
+          const geo = resolveGeoLocation(s.code);
+          return {
+            ...s,
+            city: geo.city ?? null,
+            lat: geo.lat ?? null,
+            lng: geo.lng ?? null,
+          };
+        }),
         active_disruptions: disRows.map((row) => ({
           id: String(row.id),
           source_type: String(row.source_type) as "EMAIL" | "PDF" | "MQTT" | "MANUAL",
@@ -132,18 +185,24 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
             | "PLANNED"
             | "RESOLVED",
         })),
-        customer_orders: orderRows.map((o) => ({
-          id: o.id,
-          order_number: o.order_number,
-          customer_name: o.customer_name,
-          warehouse_code: o.warehouse_id,
-          sku: o.sku,
-          quantity: o.quantity,
-          allocated_qty: o.allocated_qty,
-          delivery_deadline: o.delivery_deadline,
-          priority: o.priority,
-          status: o.status,
-        })),
+        customer_orders: orderRows.map((o) => {
+          const geo = resolveGeoLocation(o.order_number);
+          return {
+            id: o.id,
+            order_number: o.order_number,
+            customer_name: o.customer_name,
+            warehouse_code: o.warehouse_id,
+            sku: o.sku,
+            quantity: o.quantity,
+            allocated_qty: o.allocated_qty,
+            delivery_deadline: o.delivery_deadline,
+            priority: o.priority,
+            status: o.status,
+            city: geo.city ?? null,
+            lat: geo.lat ?? null,
+            lng: geo.lng ?? null,
+          };
+        }),
       };
     },
   );

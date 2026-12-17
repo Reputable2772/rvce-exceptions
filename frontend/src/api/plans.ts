@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "./client";
 import { blastRadiusQueryKey } from "./disruptions";
 import type {
+  CustomerDraftsResponse,
   GeneratePlansRequest,
   GeneratePlansResponse,
   PlanDecisionRequest,
@@ -128,5 +129,18 @@ export function useVerifyPlanMutation(disruptionId: string | null) {
         void queryClient.invalidateQueries({ queryKey: blastRadiusQueryKey(disruptionId) });
       }
     },
+  });
+}
+
+export async function createCustomerDrafts(planId: string): Promise<CustomerDraftsResponse> {
+  const { data } = await apiClient.post<CustomerDraftsResponse>(
+    `/plans/${encodeURIComponent(planId)}/customer-drafts`,
+  );
+  return data;
+}
+
+export function useCreateCustomerDraftsMutation() {
+  return useMutation({
+    mutationFn: (planId: string) => createCustomerDrafts(planId),
   });
 }

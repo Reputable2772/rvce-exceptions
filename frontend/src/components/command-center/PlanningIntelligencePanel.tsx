@@ -16,8 +16,10 @@ import {
   useShortagePredictionsQuery,
   useTrackingShipmentsQuery,
 } from "@/api/planning";
+import { ShipmentTimelineDrawer } from "@/components/command-center/ShipmentTimelineDrawer";
 import { EndpointUnavailableState } from "@/components/layout/EndpointUnavailableState";
 import { StatusPill } from "@/components/layout/StatusPill";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -26,6 +28,7 @@ import { formatQuantity, formatUsd } from "@/lib/formatters";
 export function PlanningIntelligencePanel() {
   const [forecastSku, setForecastSku] = useState("SKU-A4-WHT");
   const [forecastWarehouse, setForecastWarehouse] = useState("WH-SCR");
+  const [selectedShipmentCode, setSelectedShipmentCode] = useState<string | null>(null);
 
   const tracking = useTrackingShipmentsQuery();
   const forecast = useDemandForecastQuery(forecastSku, forecastWarehouse, 28);
@@ -121,6 +124,20 @@ export function PlanningIntelligencePanel() {
                           style={{ width: `${Math.min(100, Math.max(0, shp.progress_pct))}%` }}
                         />
                       </div>
+                    </div>
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="text-[10px] text-[#8290A3]">
+                        {shp.telemetry_events_count} telemetry event{shp.telemetry_events_count === 1 ? "" : "s"}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-6 px-2 text-[11px] text-[#1769AA]"
+                        onClick={() => setSelectedShipmentCode(shp.shipment_code)}
+                      >
+                        View Timeline
+                      </Button>
                     </div>
                   </div>
                 ))}
@@ -318,6 +335,10 @@ export function PlanningIntelligencePanel() {
           </TabsContent>
         </Tabs>
       </CardContent>
+      <ShipmentTimelineDrawer
+        shipmentCode={selectedShipmentCode}
+        onClose={() => setSelectedShipmentCode(null)}
+      />
     </Card>
   );
 }

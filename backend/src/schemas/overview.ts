@@ -10,6 +10,9 @@ export const SupplierOverviewSchema = z.object({
   expedite_surcharge_usd: z.number().nullable(),
   expedite_moq: z.number().int().nullable(),
   expedite_max_qty: z.number().int().nullable(),
+  city: z.string().nullable().optional(),
+  lat: z.number().nullable().optional(),
+  lng: z.number().nullable().optional(),
 });
 
 export const CustomerOrderOverviewSchema = z.object({
@@ -23,10 +26,19 @@ export const CustomerOrderOverviewSchema = z.object({
   delivery_deadline: z.string(),
   priority: z.string(),
   status: z.string(),
+  city: z.string().nullable().optional(),
+  lat: z.number().nullable().optional(),
+  lng: z.number().nullable().optional(),
+});
+
+export const OverviewWarehouseItemSchema = NetworkInventoryItemSchema.extend({
+  city: z.string().nullable().optional(),
+  lat: z.number().nullable().optional(),
+  lng: z.number().nullable().optional(),
 });
 
 export const OverviewResponseSchema = z.object({
-  warehouses: z.array(NetworkInventoryItemSchema),
+  warehouses: z.array(OverviewWarehouseItemSchema),
   suppliers: z.array(SupplierOverviewSchema),
   active_disruptions: z.array(DisruptionRecordSchema),
   customer_orders: z.array(CustomerOrderOverviewSchema),

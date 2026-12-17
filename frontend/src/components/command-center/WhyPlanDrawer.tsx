@@ -1,8 +1,11 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, CheckCircle2, Info, ShieldAlert, Sparkles, X } from "lucide-react";
-import type { RecoveryPlan } from "@/api/types";
+import { AlertTriangle, CheckCircle2, Copy, Info, Mail, ShieldAlert, Sparkles, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useCreateCustomerDraftsMutation } from "@/api/plans";
+import type { CustomerDraft, RecoveryPlan } from "@/api/types";
 import { StatusPill } from "@/components/layout/StatusPill";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { formatQuantity, formatUsd } from "@/lib/formatters";
 
 interface WhyPlanDrawerProps {
@@ -12,6 +15,50 @@ interface WhyPlanDrawerProps {
 }
 
 export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDrawerProps) {
+  const { notify } = useToast();
+  const draftsMutation = useCreateCustomerDraftsMutation();
+  const [drafts, setDrafts] = useState<CustomerDraft[] | null>(null);
+
+  useEffect(() => {
+    setDrafts(null);
+  }, [plan?.id]);
+
+  const handleGenerateDrafts = async () => {
+    if (!plan) return;
+    try {
+      const res = await draftsMutation.mutateAsync(plan.id);
+      setDrafts(res.drafts);
+      notify({
+        tone: "success",
+        title: "Customer Drafts Generated",
+        description: `Prepared ${res.drafts.length} draft notification${res.drafts.length === 1 ? "" : "s"} (status: DRAFT).`,
+      });
+    } catch (err) {
+      notify({
+        tone: "error",
+        title: "Failed to Generate Drafts",
+        description: err instanceof Error ? err.message : "Could not generate customer drafts.",
+      });
+    }
+  };
+
+  const handleCopyDraft = async (draft: CustomerDraft) => {
+    try {
+      await navigator.clipboard.writeText(`Subject: ${draft.subject}\n\n${draft.body}`);
+      notify({
+        tone: "success",
+        title: "Draft Copied",
+        description: `Copied message for ${draft.order_number} to clipboard.`,
+      });
+    } catch {
+      notify({
+        tone: "warning",
+        title: "Copy Unavailable",
+        description: "Clipboard access was blocked by the browser.",
+      });
+    }
+  };
+
   return (
     <AnimatePresence>
       {plan && (
@@ -216,6 +263,73 @@ export function WhyPlanDrawer({ plan, approvalThresholdUsd, onClose }: WhyPlanDr
                     This narrative summarizes the solver&apos;s numeric outputs. Mathematical feasibility is determined strictly by the HiGHS MILP constraints above, not by text generation.
                   </span>
                 </p>
+              </section>
+
+              <section className="space-y-3 rounded-xl border border-[#DCE4EE] bg-[#F4F7FB] p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#172338]">
+                      <Mail className="h-3.5 w-3.5 text-[#1769AA]" aria-hidden="true" />
+                      Customer Notification Drafts
+                    </h3>
+                    <p className="mt-0.5 text-[10px] text-[#52627A]">
+                      Generate review-ready DRAFT updates for impacted customer orders. Nothing is sent automatically.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleGenerateDrafts}
+                    disabled={draftsMutation.isPending}
+                  >
+                    {draftsMutation.isPending ? "Generating..." : "Generate Drafts"}
+                  </Button>
+                </div>
+
+                {drafts && drafts.length === 0 && (
+                  <p className="text-[11px] text-[#8290A3]">
+                    No customer notification drafts were returned for this plan.
+                  </p>
+                )}
+
+                {drafts && drafts.length > 0 && (
+                  <div className="space-y-2.5">
+                    {drafts.map((draft) => (
+                      <div
+                        key={draft.id}
+                        className="space-y-1.5 rounded-lg border border-[#DCE4EE] bg-white p-3"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono font-semibold text-[#172338]">
+                              {draft.order_number}
+                            </span>
+                            <span className="text-[#52627A]">{draft.customer_name}</span>
+                            <StatusPill label={draft.status} tone="primary" showDot={false} />
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-6 gap-1 px-2 text-[10px]"
+                            onClick={() => void handleCopyDraft(draft)}
+                          >
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            Copy
+                          </Button>
+                        </div>
+                        <p className="font-medium text-[#172338]">{draft.subject}</p>
+                        <p className="whitespace-pre-line text-[11px] leading-relaxed text-[#52627A]">
+                          {draft.body}
+                        </p>
+                        <p className="text-[10px] text-[#8290A3]">
+                          Estimated delivery: <span className="font-mono">{draft.estimated_delivery}</span>
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </section>
             </div>
           </motion.aside>

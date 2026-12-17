@@ -364,6 +364,24 @@ export interface PlanVerifyResponse {
   audit_log_id: string;
 }
 
+export interface CustomerDraft {
+  id: string;
+  plan_id: string;
+  order_number: string;
+  customer_name: string;
+  subject: string;
+  body: string;
+  estimated_delivery: string;
+  status: "DRAFT";
+  created_at: string;
+}
+
+export interface CustomerDraftsResponse {
+  plan_id: string;
+  status: "DRAFT";
+  drafts: CustomerDraft[];
+}
+
 // --- Phase 5: Stateless What-If Simulator ---
 
 export interface SimulateDisruptionRequest {
@@ -451,6 +469,23 @@ export interface TrackingShipmentsResponse {
     at_risk: number;
   };
   shipments: TrackedShipment[];
+}
+
+export interface TrackingTimelineEvent {
+  event_id: string;
+  event_type: string;
+  event_source: string;
+  event_timestamp: string;
+  received_at: string;
+  processing_status: string;
+  delay_days: number;
+  buffered_offline: boolean;
+  reason: string;
+}
+
+export interface TrackingDetailResponse {
+  shipment: TrackedShipment;
+  timeline: TrackingTimelineEvent[];
 }
 
 export interface DemandForecastPoint {

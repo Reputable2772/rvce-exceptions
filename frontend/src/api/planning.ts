@@ -4,6 +4,7 @@ import type {
   DemandForecastResponse,
   RestockRecommendationsResponse,
   ShortagePredictionsResponse,
+  TrackingDetailResponse,
   TrackingShipmentsResponse,
 } from "./types";
 
@@ -15,6 +16,20 @@ export function useTrackingShipmentsQuery() {
       return data;
     },
     refetchInterval: 10000,
+    retry: false,
+  });
+}
+
+export function useTrackingShipmentDetailQuery(shipmentCode: string | null) {
+  return useQuery({
+    queryKey: ["tracking", "shipment", shipmentCode],
+    queryFn: async () => {
+      const { data } = await apiClient.get<TrackingDetailResponse>(
+        `/tracking/shipments/${encodeURIComponent(shipmentCode!)}`,
+      );
+      return data;
+    },
+    enabled: Boolean(shipmentCode),
     retry: false,
   });
 }
