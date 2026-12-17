@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-bg-canvas: #f4f7fb;
+  --color-bg-card: #ffffff;
+  --color-bg-secondary: #e8eef6;
+  --color-border-subtle: #dce4ee;
+  --color-divider: #e6ebf2;
+
+  --color-text-primary: #172338;
+  --color-text-secondary: #52627a;
+  --color-text-muted: #8290a3;
+  --color-text-disabled: #a8b3c2;
+
+  --color-brand-primary: #1769aa;
+  --color-brand-hover: #12558c;
+  --color-brand-light: #e5f2fc;
+
+  --color-status-success: #159b72;
+  --color-status-critical: #e45b6b;
+  --color-status-warning: #e9a23b;
+}
+
+:root {
+  color-scheme: light;
+  --bg-canvas: #f4f7fb;
+  --bg-card: #ffffff;
+  --bg-secondary: #e8eef6;
+  --border-subtle: #dce4ee;
+  --divider: #e6ebf2;
+  --text-primary: #172338;
+  --text-secondary: #52627a;
+  --text-muted: #8290a3;
+  --brand-primary: #1769aa;
+  --brand-hover: #12558c;
+  --brand-light: #e5f2fc;
+}
+
+* {
+  border-color: var(--border-subtle);
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Refined enterprise scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f4f7fb;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #dce4ee;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8b3c2;
+}
+
+/* Accessible focus ring */
+:focus-visible {
+  outline: 2px solid #1769aa;
+  outline-offset: 2px;
+}
+
+/* Subtle graph canvas grid */
+.dm-graph-surface {
+  background-color: #ffffff;
+  background-image: radial-gradient(#dce4ee 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Directional data-flow animation for traced React Flow edges */
+@keyframes dm-edge-flow {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.dm-traced-edge {
+  stroke-dasharray: 6 6;
+  animation: dm-edge-flow 0.9s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-traced-edge {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}

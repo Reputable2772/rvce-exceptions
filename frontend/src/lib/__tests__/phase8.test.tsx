@@ -1,0 +1,124 @@
+import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { MotionConfig } from "framer-motion";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { apiClient, getSessionDemoToken, setSessionDemoToken } from "../../api/client";
+import type { BlastRadiusGraph as BlastGraphPayload } from "../../api/types";
+import { BlastRadiusGraph } from "../../components/command-center/BlastRadiusGraph";
+import { AppShell } from "../../components/layout/AppShell";
+import { ToastProvider } from "../../components/ui/toast";
+import { TooltipProvider } from "../../components/ui/tooltip";
+
+if (typeof globalThis.ResizeObserver === "undefined") {
+  globalThis.ResizeObserver = class ResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  window.sessionStorage.clear();
+});
+
+function renderWithProviders(ui: React.ReactElement) {
+  const qc = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={qc}>
+        <TooltipProvider>
+          <ToastProvider>
+            <MemoryRouter>{ui}</MemoryRouter>
+          </ToastProvider>
+        </TooltipProvider>
+      </QueryClientProvider>
+    </MotionConfig>,
+  );
+}
+
+describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () => {
+  it("renders BlastRadiusGraph legend and progressive tracing controls", () => {
+    const graph: BlastGraphPayload = {
+      nodes: [
+        { id: "S-1", type: "SUPPLIER", label: "Vendor A", status: "DISRUPTED" },
+        { id: "PO-1", type: "PURCHASE_ORDER", label: "PO-1", status: "DELAYED" },
+        { id: "ORD-1", type: "CUSTOMER_ORDER", label: "Order 1", status: "AT_RISK" },
+      ],
+      edges: [
+        { source: "S-1", target: "PO-1", label: "+5d delay" },
+        { source: "PO-1", target: "ORD-1", label: "Shortfall" },
+      ],
+    };
+
+    renderWithProviders(
+      <BlastRadiusGraph
+        graph={graph}
+        isLoading={false}
+        error={null}
+        hasActiveDisruption
+      />,
+    );
+
+    expect(screen.getByText("Normal")).toBeInTheDocument();
+    expect(screen.getAllByText("Delayed").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("At Risk / Shortage")).toBeInTheDocument();
+    expect(screen.getAllByText("Disrupted").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText("Protected / Safe")).toBeInTheDocument();
+
+    const startBtn = screen.getByRole("button", { name: /start trace/i });
+    const pauseBtn = screen.getByRole("button", { name: /pause/i });
+    const resetBtn = screen.getByRole("button", { name: /reset graph/i });
+
+    expect(startBtn).toBeEnabled();
+    expect(pauseBtn).toBeDisabled();
+
+    fireEvent.click(startBtn);
+    expect(pauseBtn).toBeEnabled();
+
+    fireEvent.click(pauseBtn);
+    expect(pauseBtn).toBeDisabled();
+
+    fireEvent.click(resetBtn);
+    expect(startBtn).toBeEnabled();
+  });
+
+  it("never embeds VITE secrets in session token storage", () => {
+    expect(getSessionDemoToken()).toBe("");
+    setSessionDemoToken("  runtime-token-123  ");
+    expect(getSessionDemoToken()).toBe("runtime-token-123");
+    setSessionDemoToken("");
+    expect(getSessionDemoToken()).toBe("");
+  });
+
+  it("renders AppShell navigation and health status cleanly", async () => {
+    vi.spyOn(apiClient, "get").mockResolvedValueOnce({
+      data: {
+        status: "ok",
+        demo_mode: true,
+        components: {
+          database: "up",
+          milp_solver: "up",
+          llm_provider: "gemini-2.5-flash",
+          mqtt_simulator: "ready",
+        },
+      },
+    } as never);
+
+    renderWithProviders(
+      <AppShell>
+        <div>Workspace Content</div>
+      </AppShell>,
+    );
+
+    expect(screen.getByText("Workspace Content")).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: /primary navigation/i })).toBeInTheDocument();
+    expect(await screen.findByText("API Online")).toBeInTheDocument();
+    expect(screen.getByText("MILP Solver Ready")).toBeInTheDocument();
+  });
+});
