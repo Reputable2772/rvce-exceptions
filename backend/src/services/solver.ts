@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { randomUUID } from "node:crypto";
 import highsLoader from "highs";
 import type { DbAdapter } from "../db/client.js";
@@ -546,6 +547,209 @@ export async function simulateWhatIf(
           ? Math.round((simMinCost - baseMinCost) * 100) / 100
           : null,
       protected_count_delta: simProtected - baseProtected,
+=======
+import highs from "highs";
+import { createSnapshotHash, type ImpactOrder, type ImpactResult, type InventoryPosition } from "./impactEngine.js";
+
+export type PlanObjective = "CHEAPEST" | "FASTEST" | "CUSTOMER_PROTECTION";
+export interface TransferLane { source: string; dest: string; cost_per_unit_usd: number; transit_hours: number; }
+export interface ExpediteSupplier { supplier_id: string; supplier_name?: string; expedite_lead_hours: number; surcharge_per_unit_usd: number; moq: number; max_qty: number; }
+export interface SolverInput {
+  disruption_id: string;
+  delay_days: number;
+  sku: string;
+  warehouse_code: string;
+  impact: ImpactResult;
+  inventory: InventoryPosition[];
+  transfer_lanes: TransferLane[];
+  expedite_suppliers?: ExpediteSupplier[];
+  budget_cap_usd?: number | null;
+  allow_relaxed?: boolean;
+}
+export interface RecoveryAction { action_type: "WAREHOUSE_TRANSFER" | "ALT_SUPPLIER_PO"; sku: string; quantity: number; source: string; dest: string; cost_usd: number; eta_hours: number; }
+export interface RecoveryPlan {
+  id: string; objective: PlanObjective; estimated_cost_usd: number; completion_hours: number;
+  orders_protected_count: number; orders_at_risk_count: number; protected_order_numbers: string[]; at_risk_order_numbers: string[];
+  constraint_status: "VALIDATED" | "RELAXED"; is_relaxed: boolean; relaxed_constraints: string[];
+  requires_manager_override: boolean; status: "PROPOSED" | "PENDING_OVERRIDE"; actions: RecoveryAction[];
+  snapshot_hash: string; why_explanation: string;
+}
+export interface PlanGeneration { disruption_id: string; delay_days: number; snapshot_hash: string; feasible_count: number; blocking_constraints: string[]; approval_threshold_usd: number; plans: RecoveryPlan[]; baseline_comparison: BaselineComparison; }
+export interface BaselineComparison {
+  manual_naive_expedite_cost_usd: number; manual_orders_protected_count: number; manual_completion_hours: number; manual_additional_actions_count: number;
+  recommended_plan_cost_usd: number; recommended_orders_protected_count: number; recommended_completion_hours: number; recommended_additional_actions_count: number;
+  estimated_savings_usd: number; sla_penalties_avoided_usd: number;
+}
+export interface SimulationDiff { original_delay_days: number; simulated_delay_days: number; newly_at_risk_orders: string[]; shortfall_delta_boxes: number; min_feasible_cost_delta_usd: number | null; protected_count_delta: number; }
+
+const APPROVAL_THRESHOLD_USD = 2500;
+const OBJECTIVES: PlanObjective[] = ["CHEAPEST", "FASTEST", "CUSTOMER_PROTECTION"];
+const number = (value: number | undefined): number => Number.isFinite(value) ? Math.max(0, value ?? 0) : 0;
+
+function makeModel(input: SolverInput, objective: PlanObjective, required: number, relaxed: boolean): { lp: string; variableNames: string[]; sources: Array<{ kind: "transfer" | "expedite"; source: string; cost: number; eta: number; variable: string }> } {
+  const localAtp = input.impact.impact_summary.available_to_promise;
+  const need = Math.max(0, required);
+  const usableLanes = input.transfer_lanes.filter((lane) => lane.dest === input.warehouse_code && lane.source !== input.warehouse_code && lane.cost_per_unit_usd >= 0 && lane.transit_hours >= 0);
+  const suppliers = input.expedite_suppliers ?? [];
+  const sources: Array<{ kind: "transfer" | "expedite"; source: string; cost: number; eta: number; variable: string }> = [];
+  const bounds: string[] = [];
+  const integer: string[] = [];
+  const terms: string[] = [];
+  const totalTerms: string[] = [];
+  const supplierRows: string[] = [];
+  usableLanes.forEach((lane, index) => {
+    const variable = `t${index}`;
+    sources.push({ kind: "transfer", source: lane.source, cost: lane.cost_per_unit_usd, eta: lane.transit_hours, variable });
+    totalTerms.push(variable);
+    integer.push(variable);
+    bounds.push(`${variable} >= 0`);
+    const coefficient = objective === "FASTEST" ? lane.transit_hours : objective === "CUSTOMER_PROTECTION" ? Math.max(0.01, lane.cost_per_unit_usd - 0.01) : lane.cost_per_unit_usd;
+    terms.push(`${coefficient} ${variable}`);
+  });
+  suppliers.forEach((supplier, index) => {
+    const variable = `e${index}`;
+    const active = `y${index}`;
+    sources.push({ kind: "expedite", source: supplier.supplier_id, cost: supplier.surcharge_per_unit_usd, eta: supplier.expedite_lead_hours, variable });
+    totalTerms.push(variable);
+    integer.push(variable, active);
+    bounds.push(`${variable} >= 0`, `${active} >= 0`, `${active} <= 1`);
+    supplierRows.push(`${variable} - ${Math.max(0, supplier.max_qty)} ${active} <= 0`, `${variable} - ${Math.max(0, supplier.moq)} ${active} >= 0`);
+    const coefficient = objective === "FASTEST" ? supplier.expedite_lead_hours : objective === "CUSTOMER_PROTECTION" ? Math.max(0.01, supplier.surcharge_per_unit_usd - 0.01) : supplier.surcharge_per_unit_usd;
+    terms.push(`${coefficient} ${variable}`);
+  });
+  const rows = [`${totalTerms.length ? totalTerms.join(" + ") : "0"} >= ${Math.max(0, need - localAtp)}`, ...supplierRows];
+  usableLanes.forEach((lane, index) => {
+    const available = input.impact.network_inventory.find((position) => position.warehouse_code === lane.source)?.available_to_promise ?? 0;
+    rows.push(`t${index} <= ${available}`);
+  });
+  if (input.budget_cap_usd !== null && input.budget_cap_usd !== undefined) {
+    rows.push(`${sources.map((source) => `${source.cost} ${source.variable}`).join(" + ") || "0"} <= ${input.budget_cap_usd}`);
+  }
+  if (relaxed) {
+    // Relaxed plans are explicitly partial: cap delivered quantity at available recovery supply.
+    rows[0] = `${totalTerms.join(" + ") || "0"} <= ${Math.max(0, need - localAtp)}`;
+  }
+  const objectiveTerms = relaxed ? sources.map((source) => `-1 ${source.variable}`) : terms;
+  const lp = `Minimize\n obj: ${objectiveTerms.join(" + ") || "0"}\nSubject To\n ${rows.map((row, i) => `c${i}: ${row}`).join("\n ")}\nBounds\n ${bounds.join("\n ")}\nGenerals\n ${integer.join(" ")}\nEnd`;
+  return { lp, variableNames: sources.map((source) => source.variable), sources };
+}
+
+async function solveObjective(input: SolverInput, objective: PlanObjective, snapshotHash: string): Promise<RecoveryPlan | null> {
+  const solver = await highs();
+  const allOrders = input.impact.affected_orders;
+  const endangered = allOrders.filter((order) => order.risk_status === "AT_RISK");
+  const required = endangered.reduce((sum, order) => sum + order.shortfall_boxes, 0);
+  const relaxed = input.allow_relaxed === true;
+  const { lp, sources } = makeModel(input, objective, required, relaxed);
+  const solution = solver.solve(lp, { output_flag: false });
+  if (solution.Status !== "Optimal") return null;
+  const actions: RecoveryAction[] = sources.map((source): RecoveryAction => ({
+    action_type: source.kind === "transfer" ? "WAREHOUSE_TRANSFER" : "ALT_SUPPLIER_PO",
+    sku: input.sku, quantity: Math.max(0, Math.round(solution.Columns[source.variable]?.Primal ?? 0)),
+    source: source.source, dest: input.warehouse_code,
+    cost_usd: Number((Math.max(0, Math.round(solution.Columns[source.variable]?.Primal ?? 0)) * source.cost).toFixed(2)),
+    eta_hours: source.eta,
+  })).filter((action) => action.quantity > 0);
+  const cost = Number(actions.reduce((sum, action) => sum + action.cost_usd, 0).toFixed(2));
+  if (!relaxed && actions.reduce((sum, action) => sum + action.quantity, 0) + input.impact.impact_summary.available_to_promise < required) return null;
+  const covered = Math.min(required, input.impact.impact_summary.available_to_promise + actions.reduce((sum, action) => sum + action.quantity, 0));
+  let remaining = covered;
+  const protectedOrders: string[] = [];
+  const atRiskOrders: string[] = [];
+  for (const order of allOrders) {
+    const need = order.risk_status === "AT_RISK" ? order.shortfall_boxes : 0;
+    const recovered = Math.min(need, remaining);
+    remaining -= recovered;
+    if (order.risk_status === "SAFE" || recovered >= need) protectedOrders.push(order.order_number);
+    else atRiskOrders.push(order.order_number);
+  }
+  const completion = actions.reduce((max, action) => Math.max(max, action.eta_hours), 0);
+  const isRelaxed = atRiskOrders.length > 0;
+  return {
+    id: `pln_${objective.toLowerCase()}_${snapshotHash.slice(7, 15)}`, objective,
+    estimated_cost_usd: cost, completion_hours: completion,
+    orders_protected_count: protectedOrders.length, orders_at_risk_count: atRiskOrders.length,
+    protected_order_numbers: protectedOrders, at_risk_order_numbers: atRiskOrders,
+    constraint_status: isRelaxed ? "RELAXED" : "VALIDATED", is_relaxed: isRelaxed,
+    relaxed_constraints: isRelaxed ? ["PARTIAL_FULFILLMENT"] : [],
+    requires_manager_override: cost > APPROVAL_THRESHOLD_USD || isRelaxed,
+    status: cost > APPROVAL_THRESHOLD_USD || isRelaxed ? "PENDING_OVERRIDE" : "PROPOSED",
+    actions, snapshot_hash: snapshotHash,
+    why_explanation: actions.length ? `${objective} recovery uses ${actions.length} action(s) costing $${cost.toFixed(2)} and completes in ${completion}h; protects ${protectedOrders.length} order(s).` : "Existing available stock covers all impacted demand; no recovery actions are required.",
+  };
+}
+
+export function calculateBaselineComparison(input: SolverInput, plans: RecoveryPlan[]): BaselineComparison {
+  const riskOrders = input.impact.affected_orders.filter((order) => order.risk_status === "AT_RISK");
+  const manualQty = riskOrders.reduce((sum, order) => sum + order.shortfall_boxes, 0);
+  const supplier = (input.expedite_suppliers ?? []).slice().sort((a, b) => a.surcharge_per_unit_usd - b.surcharge_per_unit_usd)[0];
+  const manualCost = supplier ? manualQty * supplier.surcharge_per_unit_usd : 0;
+  const recommended = plans.slice().sort((a, b) => a.estimated_cost_usd - b.estimated_cost_usd)[0];
+  const protectedCount = recommended?.orders_protected_count ?? 0;
+  const penaltyByOrder = new Map(input.impact.affected_orders.map((order) => [order.order_number, order.penalty_usd ?? 0]));
+  const avoided = recommended?.protected_order_numbers.reduce((sum, id) => sum + (penaltyByOrder.get(id) ?? 0), 0) ?? 0;
+  return {
+    manual_naive_expedite_cost_usd: Number(manualCost.toFixed(2)),
+    manual_orders_protected_count: Math.max(0, input.impact.affected_orders.length - riskOrders.length),
+    manual_completion_hours: riskOrders.length ? (supplier?.expedite_lead_hours ?? input.delay_days * 24) : 0,
+    manual_additional_actions_count: manualQty ? riskOrders.length + 1 : 0,
+    recommended_plan_cost_usd: recommended?.estimated_cost_usd ?? 0,
+    recommended_orders_protected_count: protectedCount,
+    recommended_completion_hours: recommended?.completion_hours ?? 0,
+    recommended_additional_actions_count: recommended?.actions.length ?? 0,
+    estimated_savings_usd: Number((manualCost - (recommended?.estimated_cost_usd ?? 0)).toFixed(2)),
+    sla_penalties_avoided_usd: Number(avoided.toFixed(2)),
+  };
+}
+
+export async function generatePlans(input: SolverInput): Promise<PlanGeneration> {
+  const snapshot = { disruption_id: input.disruption_id, delay_days: input.delay_days, sku: input.sku, inventory: input.inventory, orders: input.impact.affected_orders };
+  const snapshotHash = createSnapshotHash(snapshot);
+  const plans: RecoveryPlan[] = [];
+  const blocking = new Set<string>();
+  for (const objective of OBJECTIVES) {
+    const plan = await solveObjective(input, objective, snapshotHash);
+    if (plan && (!plan.is_relaxed || input.allow_relaxed)) plans.push(plan);
+    else blocking.add(input.budget_cap_usd == null ? "RECOVERY_SUPPLY_OR_DEADLINE_INFEASIBLE" : `RECOVERY_COST_EXCEEDS_BUDGET_${input.budget_cap_usd}`);
+  }
+  const strict = input.allow_relaxed ? plans.filter((plan) => !plan.is_relaxed) : plans;
+  const baselineComparison = calculateBaselineComparison(input, strict);
+  return {
+    disruption_id: input.disruption_id, delay_days: input.delay_days, snapshot_hash: snapshotHash,
+    feasible_count: strict.length, blocking_constraints: strict.length === 3 ? [] : [...blocking],
+    approval_threshold_usd: APPROVAL_THRESHOLD_USD, plans,
+    baseline_comparison: baselineComparison,
+  };
+}
+
+export interface SimulationInput extends Omit<SolverInput, "delay_days" | "impact"> {
+  disruption: { delay_days: number; revised_delivery: string };
+  requested_delay_days: number;
+  recalculateImpact: (revisedDelivery: string) => ImpactResult;
+}
+
+export async function simulateWhatIf(input: SimulationInput): Promise<PlanGeneration & { impact_summary: ImpactResult["impact_summary"]; affected_orders: ImpactOrder[]; blast_radius: ImpactResult["blast_radius"]; diff_from_baseline: SimulationDiff }> {
+  const revised = new Date(`${input.disruption.revised_delivery}T00:00:00.000Z`);
+  revised.setUTCDate(revised.getUTCDate() + input.requested_delay_days - input.disruption.delay_days);
+  const simulatedImpact = input.recalculateImpact(revised.toISOString().slice(0, 10));
+  const [baseline, simulated] = await Promise.all([
+    generatePlans({ ...input, delay_days: input.disruption.delay_days, impact: input.recalculateImpact(input.disruption.revised_delivery) }),
+    generatePlans({ ...input, delay_days: input.requested_delay_days, impact: simulatedImpact }),
+  ]);
+  const baselineAtRisk = new Set(baseline.plans.slice().sort((a, b) => b.orders_protected_count - a.orders_protected_count)[0]?.at_risk_order_numbers ?? []);
+  const simulatedBest = simulated.plans.slice().sort((a, b) => b.orders_protected_count - a.orders_protected_count)[0];
+  const baselineBest = baseline.plans.slice().sort((a, b) => b.orders_protected_count - a.orders_protected_count)[0];
+  const baselineCost = baseline.plans.length ? Math.min(...baseline.plans.map((plan) => plan.estimated_cost_usd)) : null;
+  const simulatedCost = simulated.plans.length ? Math.min(...simulated.plans.map((plan) => plan.estimated_cost_usd)) : null;
+  return {
+    ...simulated, impact_summary: simulatedImpact.impact_summary, affected_orders: simulatedImpact.affected_orders, blast_radius: simulatedImpact.blast_radius,
+    diff_from_baseline: {
+      original_delay_days: input.disruption.delay_days, simulated_delay_days: input.requested_delay_days,
+      newly_at_risk_orders: simulatedBest?.at_risk_order_numbers.filter((id) => !baselineAtRisk.has(id)) ?? [],
+      shortfall_delta_boxes: simulatedImpact.impact_summary.net_shortfall_boxes - input.recalculateImpact(input.disruption.revised_delivery).impact_summary.net_shortfall_boxes,
+      min_feasible_cost_delta_usd: baselineCost === null || simulatedCost === null ? null : Number((simulatedCost - baselineCost).toFixed(2)),
+      protected_count_delta: (simulatedBest?.orders_protected_count ?? 0) - (baselineBest?.orders_protected_count ?? 0),
+>>>>>>> 125e16a (checkpoint 1 - T4 and T5)
     },
   };
 }

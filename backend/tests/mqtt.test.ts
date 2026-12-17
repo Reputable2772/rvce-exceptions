@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import { afterEach, describe, expect, it } from "vitest";
 import { createDb, type DbAdapter } from "../src/db/client.js";
 import { seedDatabase } from "../src/db/seed.js";
@@ -92,5 +93,51 @@ describe("T-05 MQTT telemetry simulator reliability", () => {
     const events = await listMqttEvents(db);
     expect(events).toHaveLength(2);
     mqttBus.off("dunder-mifflin/shipments/SHP-104/telemetry", listener);
+=======
+import { describe, expect, it } from "vitest";
+import { MqttSimulator, type MqttTelemetryEvent } from "../src/services/mqttSimulator.js";
+
+function event(overrides: Partial<MqttTelemetryEvent> = {}): MqttTelemetryEvent {
+  return {
+    event_id: "evt-1", topic: "dunder-mifflin/shipments/SHP-104/telemetry", shipment_code: "SHP-104",
+    po_number: "PO-2026-104", event_type: "DELAY_ALERT", event_source: "SIMULATED",
+    event_timestamp: "2026-12-17T12:45:00Z", delay_days: 5, buffered_offline: false, trigger_ingest: true, ...overrides,
+  };
+}
+
+describe("in-process MQTT telemetry simulator", () => {
+  it("deduplicates event IDs and triggers ingest only for a processed delay event", () => {
+    const simulator = new MqttSimulator();
+    const first = simulator.simulate(event({ buffered_offline: true }));
+    expect(first.mqtt_event.processing_status).toBe("PROCESSED");
+    expect(first.mqtt_event.buffered_offline).toBe(true);
+    expect(first.disruption?.source_type).toBe("MQTT");
+    const duplicate = simulator.simulate(event(), "2026-12-17T12:46:00Z");
+    expect(duplicate.mqtt_event.processing_status).toBe("DUPLICATE");
+    expect(simulator.listEvents()).toHaveLength(1);
+  });
+
+  it("marks older shipment events out of order without advancing shipment time", () => {
+    const simulator = new MqttSimulator();
+    simulator.simulate(event());
+    const older = simulator.simulate(event({ event_id: "evt-old", event_timestamp: "2026-12-17T12:40:00Z" }));
+    expect(older.mqtt_event.processing_status).toBe("OUT_OF_ORDER");
+    expect(simulator.simulate(event({ event_id: "evt-new", event_timestamp: "2026-12-17T12:50:00Z" })).mqtt_event.processing_status).toBe("PROCESSED");
+  });
+
+  it("quarantines malformed events and replays buffered offline telemetry", () => {
+    const simulator = new MqttSimulator();
+    const malformed = simulator.simulate(event({ event_id: "bad", event_timestamp: "invalid" }));
+    expect(malformed.mqtt_event.processing_status).toBe("MALFORMED");
+    expect(malformed.mqtt_event.quarantine_reason).toContain("event_timestamp");
+    simulator.setOnline(false);
+    expect(simulator.simulate(event({ event_id: "offline", buffered_offline: false })).mqtt_event.processing_status).toBe("BUFFERED_OFFLINE");
+    expect(simulator.replayBuffered()).toHaveLength(0);
+    simulator.setOnline(true);
+    const replay = simulator.replayBuffered();
+    expect(replay[0].mqtt_event.processing_status).toBe("PROCESSED");
+    expect(replay[0].mqtt_event.buffered_offline).toBe(true);
+    expect(replay[0].disruption?.source_type).toBe("MQTT");
+>>>>>>> 125e16a (checkpoint 1 - T4 and T5)
   });
 });
