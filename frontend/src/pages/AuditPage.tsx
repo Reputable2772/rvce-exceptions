@@ -102,14 +102,14 @@ export function AuditPage({
       >
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-            <CardTitle className="text-xs font-medium text-[#B2ACAD]">Active Disruptions</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-[#FF676F]" aria-hidden="true" />
+            <CardTitle className="text-xs font-medium text-[var(--text-secondary)]">Active Disruptions</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-[var(--status-danger)]" aria-hidden="true" />
           </CardHeader>
           <CardContent className="pt-0">
             {overviewLoading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
-              <p className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
+              <p className="font-headline text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {totalDisruptions !== null ? totalDisruptions : "Unavailable"}
               </p>
             )}
@@ -118,14 +118,14 @@ export function AuditPage({
 
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-            <CardTitle className="text-xs font-medium text-[#B2ACAD]">Plans Verified</CardTitle>
-            <ShieldCheck className="h-4 w-4 text-[#61DF84]" aria-hidden="true" />
+            <CardTitle className="text-xs font-medium text-[var(--text-secondary)]">Plans Verified</CardTitle>
+            <ShieldCheck className="h-4 w-4 text-[var(--status-success)]" aria-hidden="true" />
           </CardHeader>
           <CardContent className="pt-0">
             {auditLoading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
-              <p className="font-headline text-2xl font-bold tabular-nums text-[#61DF84]">
+              <p className="font-headline text-2xl font-bold tabular-nums text-[var(--status-success)]">
                 {plansVerifiedCount !== null
                   ? plansVerifiedCount
                   : sdgData?.sdg_9.measured_outcomes.verified_recovery_plans_count ?? "Unavailable"}
@@ -136,14 +136,14 @@ export function AuditPage({
 
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-            <CardTitle className="text-xs font-medium text-[#B2ACAD]">Orders Protected</CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-[#28D5D1]" aria-hidden="true" />
+            <CardTitle className="text-xs font-medium text-[var(--text-secondary)]">Orders Protected</CardTitle>
+            <CheckCircle2 className="h-4 w-4 text-[var(--brand-tertiary)]" aria-hidden="true" />
           </CardHeader>
           <CardContent className="pt-0">
             {overviewLoading ? (
               <Skeleton className="h-8 w-20" />
             ) : (
-              <p className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
+              <p className="font-headline text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {ordersProtectedCount !== null
                   ? `${ordersProtectedCount} / ${overview?.customer_orders?.length ?? 0}`
                   : "Unavailable"}
@@ -154,11 +154,11 @@ export function AuditPage({
 
         <Card>
           <CardHeader className="flex-row items-center justify-between border-b-0 pb-1">
-            <CardTitle className="text-xs font-medium text-[#B2ACAD]">MILP Cost Savings</CardTitle>
-            <TrendingUp className="h-4 w-4 text-[#FF4571]" aria-hidden="true" />
+            <CardTitle className="text-xs font-medium text-[var(--text-secondary)]">MILP Cost Savings</CardTitle>
+            <TrendingUp className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
           </CardHeader>
           <CardContent className="pt-0">
-            <p className="font-headline text-2xl font-bold tabular-nums text-[#FF4571]">
+            <p className="font-headline text-2xl font-bold tabular-nums text-[var(--brand-primary)]">
               {baseline ? formatUsd(baseline.estimated_savings_usd) : "Run Plan"}
             </p>
           </CardContent>
@@ -199,7 +199,7 @@ export function AuditPage({
                 <CardHeader>
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[#61DF84]/15 text-[#61DF84]">
+                      <div className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--status-success)]/15 text-[var(--status-success)]">
                         <Leaf className="h-3.5 w-3.5" aria-hidden="true" />
                       </div>
                       <CardTitle>Sustainability &amp; SDG 9 / 12 / 13</CardTitle>
@@ -215,62 +215,62 @@ export function AuditPage({
                     <Skeleton className="h-40 w-full" />
                   ) : sdgData ? (
                     <>
-                      <div className="rounded-[6px] border border-[#2D2929] bg-[#232020] p-3">
+                      <div className="rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-[#FAF7F7]">{sdgData.sdg_9.title}</span>
+                          <span className="font-semibold text-[var(--text-primary)]">{sdgData.sdg_9.title}</span>
                           <StatusPill label="Measured" tone="success" showDot={false} />
                         </div>
-                        <p className="mt-1 text-[11px] text-[#B2ACAD]">
+                        <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
                           Verified plans:{" "}
-                          <span className="font-mono text-[#FAF7F7]">
+                          <span className="font-mono text-[var(--text-primary)]">
                             {sdgData.sdg_9.measured_outcomes.verified_recovery_plans_count}
                           </span>{" "}
                           • Executed actions:{" "}
-                          <span className="font-mono text-[#FAF7F7]">
+                          <span className="font-mono text-[var(--text-primary)]">
                             {sdgData.sdg_9.measured_outcomes.executed_actions_count}
                           </span>{" "}
                           • Human confirmed:{" "}
-                          <span className="font-mono text-[#FAF7F7]">
+                          <span className="font-mono text-[var(--text-primary)]">
                             {sdgData.sdg_9.measured_outcomes.human_confirmed_disruptions_count}
                           </span>
                         </p>
                       </div>
 
-                      <div className="rounded-[6px] border border-[#2D2929] bg-[#232020] p-3">
+                      <div className="rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-[#FAF7F7]">{sdgData.sdg_12.title}</span>
+                          <span className="font-semibold text-[var(--text-primary)]">{sdgData.sdg_12.title}</span>
                           <StatusPill label="Measured + Estimate" tone="warning" showDot={false} />
                         </div>
-                        <p className="mt-1 text-[11px] text-[#B2ACAD]">
+                        <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
                           Recovered boxes (measured):{" "}
-                          <span className="font-mono text-[#FAF7F7]">
+                          <span className="font-mono text-[var(--text-primary)]">
                             {sdgData.sdg_12.measured_outcomes.boxes_recovered_executed}
                           </span>{" "}
                           • Inventory freshness:{" "}
-                          <span className="font-mono text-[#61DF84]">
+                          <span className="font-mono text-[var(--status-success)]">
                             {sdgData.sdg_12.measured_outcomes.inventory_freshness_pct.toFixed(0)}%
                           </span>{" "}
                           • Est. waste avoided:{" "}
-                          <span className="font-mono text-[#FFC047]">
+                          <span className="font-mono text-[var(--status-warning)]">
                             {sdgData.sdg_12.estimates.restock_waste_avoided_units_estimate} units
                           </span>
                         </p>
                       </div>
 
-                      <div className="rounded-[6px] border border-[#2D2929] bg-[#232020] p-3">
+                      <div className="rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-[#FAF7F7]">{sdgData.sdg_13.title}</span>
+                          <span className="font-semibold text-[var(--text-primary)]">{sdgData.sdg_13.title}</span>
                           <StatusPill label="Modeled Estimate" tone="primary" showDot={false} />
                         </div>
-                        <p className="mt-1 text-[11px] text-[#B2ACAD]">
+                        <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
                           Transfer share (measured):{" "}
-                          <span className="font-mono text-[#FAF7F7]">
+                          <span className="font-mono text-[var(--text-primary)]">
                             {sdgData.sdg_13.measured_outcomes.executed_transfer_share_pct !== null
                               ? `${sdgData.sdg_13.measured_outcomes.executed_transfer_share_pct.toFixed(1)}%`
                               : "—"}
                           </span>{" "}
                           • Est. CO2 avoided:{" "}
-                          <span className="font-mono text-[#61DF84]">
+                          <span className="font-mono text-[var(--status-success)]">
                             {sdgData.sdg_13.estimates.estimated_co2_avoided_kg.toFixed(1)} kg
                           </span>{" "}
                           (vs {sdgData.sdg_13.estimates.naive_hotshot_baseline_co2_kg.toFixed(1)} kg hotshot)
@@ -278,7 +278,7 @@ export function AuditPage({
                       </div>
                     </>
                   ) : (
-                    <p className="text-[11px] text-[#8A8384]">
+                    <p className="text-[11px] text-[var(--text-muted)]">
                       SDG alignment endpoint unavailable.
                     </p>
                   )}

@@ -91,19 +91,19 @@ export function VerificationClosurePage() {
       <IncidentSubNav />
 
       {!selectedPlan ? (
-        <div className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6 text-xs text-[#B2ACAD]">
+        <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-xs text-[var(--text-secondary)]">
           No recovery plan selected.{" "}
-          <Link to="/incidents/execution" className="text-[#FF4571] underline">
+          <Link to="/incidents/execution" className="text-[var(--brand-primary)] underline">
             Execute a plan first
           </Link>
           .
         </div>
       ) : (
         <>
-          <section className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6">
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-headline text-lg font-semibold text-[#FAF7F7]">
+                <h2 className="font-headline text-lg font-semibold text-[var(--text-primary)]">
                   {disruption?.po_number ?? selectedPlan.id} Recovery Verification
                 </h2>
                 <StatusPill
@@ -111,18 +111,18 @@ export function VerificationClosurePage() {
                   tone={selectedPlan.status === "VERIFIED" ? "success" : "primary"}
                 />
               </div>
-              <p className="mt-1 text-xs text-[#B2ACAD]">
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 Confirm delivery arrival, verify protected customer orders, and generate draft-only customer communications.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <label className="flex items-center gap-1.5 text-xs text-[#B2ACAD]">
+              <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                 <input
                   type="checkbox"
                   checked={secondaryDisruption}
                   onChange={(e) => setSecondaryDisruption(e.target.checked)}
-                  className="accent-[#FF4571]"
+                  className="accent-[var(--brand-primary)]"
                 />
                 Simulate secondary disruption
               </label>
@@ -139,9 +139,9 @@ export function VerificationClosurePage() {
             </div>
           </section>
 
-          <section className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6">
+          <section className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-headline text-base font-semibold text-[#FAF7F7]">
+              <h3 className="font-headline text-base font-semibold text-[var(--text-primary)]">
                 Protected Customer Orders &amp; Drafts
               </h3>
               <Button
@@ -163,20 +163,20 @@ export function VerificationClosurePage() {
             </div>
 
             {draftsResult && draftsResult.drafts.length > 0 && (
-              <div className="mt-4 space-y-3 border-t border-[#2D2929] pt-4">
+              <div className="mt-4 space-y-3 border-t border-[var(--border-subtle)] pt-4">
                 {draftsResult.drafts.map((d) => (
                   <div
                     key={d.id}
-                    className="rounded-[6px] border border-[#2D2929] bg-[#232020] p-4 text-xs"
+                    className="rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 text-xs"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold text-[#FAF7F7]">
+                      <span className="font-semibold text-[var(--text-primary)]">
                         {d.customer_name} ({d.order_number})
                       </span>
                       <StatusPill label={d.status} tone="neutral" showDot={false} />
                     </div>
-                    <p className="mt-1 font-medium text-[#28D5D1]">{d.subject}</p>
-                    <p className="mt-1 whitespace-pre-line text-[#B2ACAD]">{d.body}</p>
+                    <p className="mt-1 font-medium text-[var(--brand-tertiary)]">{d.subject}</p>
+                    <p className="mt-1 whitespace-pre-line text-[var(--text-secondary)]">{d.body}</p>
                   </div>
                 ))}
               </div>

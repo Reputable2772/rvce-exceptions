@@ -64,7 +64,7 @@ export function InventoryImpactTable({
             <CardTitle>Inventory &amp; Available to Promise (ATP)</CardTitle>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Info className="h-3.5 w-3.5 text-[#FF4571] cursor-help" aria-label="ATP formula" />
+                <Info className="h-3.5 w-3.5 text-[var(--brand-primary)] cursor-help" aria-label="ATP formula" />
               </TooltipTrigger>
               <TooltipContent>
                 Available to Promise (ATP) = max(0, Physical - Reserved - Safety Buffer). Stale or unverified stock requires explicit override before transfer.
@@ -79,7 +79,7 @@ export function InventoryImpactTable({
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-48">
             <Search
-              className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#8A8384]"
+              className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]"
               aria-hidden="true"
             />
             <Input
@@ -90,7 +90,7 @@ export function InventoryImpactTable({
               className="h-8 pl-8 text-xs"
             />
           </div>
-          <div className="flex items-center rounded-lg border border-[#2D2929] bg-[#060606] p-0.5 text-[11px]">
+          <div className="flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-0.5 text-[11px]">
             {(
               [
                 { id: "all", label: "All" },
@@ -104,8 +104,8 @@ export function InventoryImpactTable({
                 onClick={() => setFilter(opt.id)}
                 className={
                   filter === opt.id
-                    ? "rounded-md px-2.5 py-1 bg-[#1B1919] text-[#FF4571] font-semibold shadow-2xs cursor-pointer"
-                    : "rounded-md px-2.5 py-1 text-[#B2ACAD] hover:text-[#FAF7F7] cursor-pointer"
+                    ? "rounded-md px-2.5 py-1 bg-[var(--bg-card)] text-[var(--brand-primary)] font-semibold shadow-2xs cursor-pointer"
+                    : "rounded-md px-2.5 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                 }
               >
                 {opt.label}
@@ -136,14 +136,14 @@ export function InventoryImpactTable({
             onRetry={onRetry}
           />
         ) : filtered.length === 0 ? (
-          <div className="py-8 text-center text-xs text-[#8A8384]">
+          <div className="py-8 text-center text-xs text-[var(--text-muted)]">
             No warehouse inventory rows match your current filter.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-[#2D2929] text-[11px] uppercase tracking-wider text-[#8A8384]">
+                <tr className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                   <th className="py-2.5 pr-3 font-semibold">Warehouse</th>
                   <th className="py-2.5 px-3 font-semibold">Product</th>
                   <th className="py-2.5 px-3 font-semibold text-right">Physical</th>
@@ -155,35 +155,35 @@ export function InventoryImpactTable({
                   <th className="py-2.5 pl-3 font-semibold text-right">Last Verified</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#2D2929]">
+              <tbody className="divide-y divide-[var(--border-subtle)]">
                 {filtered.map((row) => {
                   const prov = getProvenanceLabel(row.stock_source);
                   return (
                     <tr
                       key={`${row.warehouse_code}-${row.sku ?? "default"}`}
-                      className="hover:bg-[#060606]/80 transition-colors"
+                      className="hover:bg-[var(--bg-canvas)]/80 transition-colors"
                     >
-                      <td className="py-3 pr-3 font-medium text-[#FAF7F7]">
+                      <td className="py-3 pr-3 font-medium text-[var(--text-primary)]">
                         <span className="font-mono font-semibold">{row.warehouse_code}</span>
                         {row.warehouse_name && (
-                          <span className="ml-1.5 text-[#B2ACAD] font-normal">
+                          <span className="ml-1.5 text-[var(--text-secondary)] font-normal">
                             {row.warehouse_name}
                           </span>
                         )}
                       </td>
-                      <td className="py-3 px-3 font-mono text-[#B2ACAD]">
+                      <td className="py-3 px-3 font-mono text-[var(--text-secondary)]">
                         {row.sku ?? "All SKUs"}
                       </td>
-                      <td className="py-3 px-3 text-right tabular-nums text-[#FAF7F7]">
+                      <td className="py-3 px-3 text-right tabular-nums text-[var(--text-primary)]">
                         {formatQuantity(row.physical)}
                       </td>
-                      <td className="py-3 px-3 text-right tabular-nums text-[#B2ACAD]">
+                      <td className="py-3 px-3 text-right tabular-nums text-[var(--text-secondary)]">
                         {formatQuantity(row.reserved)}
                       </td>
-                      <td className="py-3 px-3 text-right tabular-nums text-[#B2ACAD]">
+                      <td className="py-3 px-3 text-right tabular-nums text-[var(--text-secondary)]">
                         {formatQuantity(row.safety_buffer_qty)}
                       </td>
-                      <td className="py-3 px-3 text-right font-bold tabular-nums text-[#FF4571]">
+                      <td className="py-3 px-3 text-right font-bold tabular-nums text-[var(--brand-primary)]">
                         {formatQuantity(row.available_to_promise)}
                       </td>
                       <td className="py-3 px-3">
@@ -195,7 +195,7 @@ export function InventoryImpactTable({
                       <td className="py-3 px-3">
                         <StatusPill label={prov.label} tone={prov.tone} showDot={false} />
                       </td>
-                      <td className="py-3 pl-3 text-right font-mono text-[11px] tabular-nums text-[#8A8384]">
+                      <td className="py-3 pl-3 text-right font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
                         {formatTimestamp(row.last_verified_at)}
                       </td>
                     </tr>

@@ -80,86 +80,86 @@ export function PlanApprovalPage() {
       <IncidentSubNav />
 
       {!selectedPlan ? (
-        <div className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6 text-xs text-[#B2ACAD]">
+        <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-xs text-[var(--text-secondary)]">
           No recovery plan selected.{" "}
-          <Link to="/incidents/planning" className="text-[#FF4571] underline">
+          <Link to="/incidents/planning" className="text-[var(--brand-primary)] underline">
             Generate and select a plan first
           </Link>
           .
         </div>
       ) : (
         <>
-          <section className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6">
+          <section className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-headline text-lg font-semibold text-[#FAF7F7]">
+              <h2 className="font-headline text-lg font-semibold text-[var(--text-primary)]">
                 Plan Approval Criteria and Threshold Summary
               </h2>
               <StatusPill label={selectedPlan.status} tone="primary" />
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div className="rounded-[4px] border border-[#2D2929] bg-[#232020] p-4">
-                <span className="text-xs text-[#8A8384]">Selected Strategy</span>
-                <p className="mt-1 font-headline text-base font-semibold text-[#FAF7F7]">
+              <div className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+                <span className="text-xs text-[var(--text-muted)]">Selected Strategy</span>
+                <p className="mt-1 font-headline text-base font-semibold text-[var(--text-primary)]">
                   {selectedPlan.objective}
                 </p>
               </div>
-              <div className="rounded-[4px] border border-[#2D2929] bg-[#232020] p-4">
-                <span className="text-xs text-[#8A8384]">Estimated Cost vs Threshold</span>
-                <p className="mt-1 font-mono text-base font-semibold text-[#FAF7F7]">
+              <div className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+                <span className="text-xs text-[var(--text-muted)]">Estimated Cost vs Threshold</span>
+                <p className="mt-1 font-mono text-base font-semibold text-[var(--text-primary)]">
                   {formatUsd(selectedPlan.estimated_cost_usd)} / {formatUsd(threshold)}
                 </p>
               </div>
-              <div className="rounded-[4px] border border-[#2D2929] bg-[#232020] p-4">
-                <span className="text-xs text-[#8A8384]">Orders Protected</span>
-                <p className="mt-1 font-mono text-base font-semibold text-[#61DF84]">
+              <div className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+                <span className="text-xs text-[var(--text-muted)]">Orders Protected</span>
+                <p className="mt-1 font-mono text-base font-semibold text-[var(--status-success)]">
                   {selectedPlan.orders_protected_count} orders
                 </p>
               </div>
             </div>
           </section>
 
-          <section className="flex flex-col gap-4 rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6">
-            <h3 className="font-headline text-base font-semibold text-[#FAF7F7]">
+          <section className="flex flex-col gap-4 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
+            <h3 className="font-headline text-base font-semibold text-[var(--text-primary)]">
               Managerial Approval and Override Authorization
             </h3>
 
             {hasStaleInventory && (
-              <label className="flex items-start gap-2.5 rounded-[6px] border border-[#FFC047]/50 bg-[#232020] p-3.5 text-xs">
+              <label className="flex items-start gap-2.5 rounded-[6px] border border-[var(--status-warning)]/50 bg-[var(--bg-elevated)] p-3.5 text-xs">
                 <input
                   type="checkbox"
                   checked={confirmStaleStock}
                   onChange={(e) => setConfirmStaleStock(e.target.checked)}
-                  className="mt-0.5 accent-[#FFC047]"
+                  className="mt-0.5 accent-[var(--status-warning)]"
                 />
-                <span className="text-[#FAF7F7]">
+                <span className="text-[var(--text-primary)]">
                   Stale Inventory Confirmation · Confirm physical stock freshness audit before executing transfers.
                 </span>
               </label>
             )}
 
             {needsOverride && (
-              <label className="flex items-start gap-2.5 rounded-[6px] border border-[#FF4571]/50 bg-[#461921]/35 p-3.5 text-xs">
+              <label className="flex items-start gap-2.5 rounded-[6px] border border-[var(--brand-primary)]/50 bg-[var(--brand-soft)]/35 p-3.5 text-xs">
                 <input
                   type="checkbox"
                   checked={overrideConfirmed}
                   onChange={(e) => setOverrideConfirmed(e.target.checked)}
-                  className="mt-0.5 accent-[#FF4571]"
+                  className="mt-0.5 accent-[var(--brand-primary)]"
                 />
-                <span className="text-[#FAF7F7]">
+                <span className="text-[var(--text-primary)]">
                   Managerial Override Confirmed · Plan exceeds {formatUsd(threshold)} threshold or uses relaxed constraints.
                 </span>
               </label>
             )}
 
             <label className="flex flex-col gap-1.5 text-xs">
-              <span className="font-medium text-[#FAF7F7]">Justification and Override Notes</span>
+              <span className="font-medium text-[var(--text-primary)]">Justification and Override Notes</span>
               <textarea
                 rows={3}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Entering managerial override for recovery plan execution..."
-                className="w-full rounded-[6px] border border-[#2D2929] bg-[#232020] p-3 text-xs text-[#FAF7F7] placeholder:text-[#8A8384] focus:border-[#FF4571] focus:outline-none"
+                className="w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none"
               />
             </label>
 

@@ -5,20 +5,20 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[6px] text-sm font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[#FF4571] focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-45 active:translate-y-[0.5px] cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[6px] text-sm font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-[var(--brand-primary)] focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-45 active:translate-y-[0.5px] cursor-pointer",
   {
     variants: {
       variant: {
         primary:
-          "bg-[#FF4571] text-[#280A0F] font-semibold hover:bg-[#ff5c83]",
+          "bg-[var(--brand-primary)] text-[var(--brand-primary-fg)] font-semibold hover:bg-[var(--brand-primary-hover)]",
         secondary:
-          "bg-[#232020] text-[#FAF7F7] border border-[#2D2929] hover:bg-[#2d2929]",
+          "bg-[var(--bg-elevated)] text-[var(--text-primary)] border border-[var(--border-subtle)] hover:border-[var(--brand-primary)]/40",
         outline:
-          "border border-[#2D2929] bg-[#1B1919] text-[#FAF7F7] hover:bg-[#232020] hover:border-[#461921]",
+          "border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] hover:border-[var(--brand-primary)]/50",
         ghost:
-          "bg-transparent text-[#B2ACAD] hover:bg-[#232020] hover:text-[#FAF7F7]",
+          "bg-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]",
         critical:
-          "bg-[#461921] text-[#FF676F] border border-[#FF676F]/40 hover:bg-[#FF676F]/20",
+          "bg-[var(--brand-soft)] text-[var(--status-danger)] border border-[var(--status-danger)]/40 hover:bg-[var(--status-danger)]/15",
       },
       size: {
         sm: "h-8 px-3 text-xs",

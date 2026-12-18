@@ -77,7 +77,7 @@ export function MqttTelemetryTicker() {
       <CardHeader>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#FF4571]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--brand-soft)] text-[var(--brand-primary)]">
               <Radio className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
             <CardTitle>Shipment &amp; MQTT Feed</CardTitle>
@@ -107,8 +107,8 @@ export function MqttTelemetryTicker() {
                 onClick={() => setStatusFilter(st)}
                 className={
                   statusFilter === st
-                    ? "rounded-full border border-[#FF4571]/30 bg-[#461921] px-2.5 py-0.5 text-[10px] font-semibold text-[#FF4571] cursor-pointer"
-                    : "rounded-full border border-[#2D2929] bg-[#060606] px-2.5 py-0.5 text-[10px] font-medium text-[#B2ACAD] hover:text-[#FAF7F7] cursor-pointer"
+                    ? "rounded-full border border-[var(--brand-primary)]/30 bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10px] font-semibold text-[var(--brand-primary)] cursor-pointer"
+                    : "rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
                 }
               >
                 {st}
@@ -137,7 +137,7 @@ export function MqttTelemetryTicker() {
             isRetrying={isFetching}
           />
         ) : events.length === 0 ? (
-          <div className="py-6 text-center text-xs text-[#8A8384]">
+          <div className="py-6 text-center text-xs text-[var(--text-muted)]">
             No MQTT telemetry events recorded yet.
           </div>
         ) : (
@@ -145,10 +145,10 @@ export function MqttTelemetryTicker() {
             {events.map((ev) => (
               <li
                 key={ev.event_id}
-                className="rounded-xl border border-[#2D2929] bg-[#060606]/70 p-2.5 text-[11px]"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)]/70 p-2.5 text-[11px]"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono font-semibold text-[#FAF7F7]">
+                  <span className="font-mono font-semibold text-[var(--text-primary)]">
                     {ev.shipment_code} • {ev.po_number}
                   </span>
                   <StatusPill
@@ -156,13 +156,13 @@ export function MqttTelemetryTicker() {
                     tone={getStatusTone(ev.processing_status)}
                   />
                 </div>
-                <p className="mt-1 text-[#B2ACAD] leading-snug">
+                <p className="mt-1 text-[var(--text-secondary)] leading-snug">
                   {ev.reason ?? ev.event_type}
                   {ev.delay_days !== null && ev.delay_days !== undefined && ` (+${ev.delay_days}d)`}
                 </p>
-                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#8A8384]">
+                <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
                   <span>
-                    Source: <span className="font-mono font-medium text-[#FAF7F7]">{ev.event_source}</span>
+                    Source: <span className="font-mono font-medium text-[var(--text-primary)]">{ev.event_source}</span>
                     {ev.buffered_offline ? " • Buffered Offline" : ""}
                   </span>
                   <span className="font-mono tabular-nums">

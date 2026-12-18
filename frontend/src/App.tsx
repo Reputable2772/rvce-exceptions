@@ -112,18 +112,18 @@ class AppErrorBoundary extends Component<
   render() {
     if (this.state.error) {
       return (
-        <div className="min-h-screen bg-[#060606] text-[#FAF7F7] flex items-center justify-center p-6">
-          <div className="max-w-lg w-full rounded-[8px] border border-[#FF676F]/50 bg-[#1B1919] p-6 space-y-3">
-            <h2 className="font-headline text-lg font-bold text-[#FF676F]">
+        <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex items-center justify-center p-6">
+          <div className="max-w-lg w-full rounded-[8px] border border-[var(--status-danger)]/50 bg-[var(--bg-card)] p-6 space-y-3">
+            <h2 className="font-headline text-lg font-bold text-[var(--status-danger)]">
               Runtime Render Error
             </h2>
-            <p className="font-mono text-xs text-[#FAF7F7] break-words">
+            <p className="font-mono text-xs text-[var(--text-primary)] break-words">
               {this.state.error.message}
             </p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="rounded-[6px] bg-[#FF4571] px-4 py-2 text-xs font-semibold text-[#280A0F]"
+              className="rounded-[6px] bg-[var(--brand-primary)] px-4 py-2 text-xs font-semibold text-[var(--brand-primary-fg)]"
             >
               Reload Page
             </button>

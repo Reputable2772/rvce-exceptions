@@ -83,12 +83,12 @@ export function DisruptionIntakePage() {
     <div className="flex max-w-[1040px] flex-col gap-6">
       <IncidentSubNav />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#2D2929] bg-[#1B1919] px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] px-6 py-4">
         <div>
-          <h2 className="font-headline text-lg font-semibold text-[#FAF7F7]">
+          <h2 className="font-headline text-lg font-semibold text-[var(--text-primary)]">
             Disruption Intake
           </h2>
-          <p className="text-xs text-[#B2ACAD]">
+          <p className="text-xs text-[var(--text-secondary)]">
             Paste a carrier notice, upload a selectable-text PDF manifest, or trigger a canonical Dunder Mifflin scenario.
           </p>
         </div>
@@ -116,29 +116,29 @@ export function DisruptionIntakePage() {
 
       <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-col gap-6">
         {/* Structured Parameters */}
-        <section className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6">
-          <h3 className="font-headline text-base font-semibold text-[#FAF7F7]">
+        <section className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
+          <h3 className="font-headline text-base font-semibold text-[var(--text-primary)]">
             Disruption Intake Parameters
           </h3>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-medium text-[#FAF7F7]">Supplier ID</span>
-              <span className="text-[11px] text-[#8A8384]">Assigned vendor code</span>
+              <span className="font-medium text-[var(--text-primary)]">Supplier ID</span>
+              <span className="text-[11px] text-[var(--text-muted)]">Assigned vendor code</span>
               <Input value={supplierId} onChange={(e) => setSupplierId(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-medium text-[#FAF7F7]">Purchase Order</span>
-              <span className="text-[11px] text-[#8A8384]">Linked procurement document</span>
+              <span className="font-medium text-[var(--text-primary)]">Purchase Order</span>
+              <span className="text-[11px] text-[var(--text-muted)]">Linked procurement document</span>
               <Input value={poNumber} onChange={(e) => setPoNumber(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-medium text-[#FAF7F7]">Product SKU</span>
-              <span className="text-[11px] text-[#8A8384]">Catalog item identifier</span>
+              <span className="font-medium text-[var(--text-primary)]">Product SKU</span>
+              <span className="text-[11px] text-[var(--text-muted)]">Catalog item identifier</span>
               <Input value={sku} onChange={(e) => setSku(e.target.value)} />
             </label>
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-medium text-[#FAF7F7]">Affected Quantity (boxes)</span>
-              <span className="text-[11px] text-[#8A8384]">Physical units impacted by delay</span>
+              <span className="font-medium text-[var(--text-primary)]">Affected Quantity (boxes)</span>
+              <span className="text-[11px] text-[var(--text-muted)]">Physical units impacted by delay</span>
               <Input
                 type="number"
                 min={1}
@@ -147,16 +147,16 @@ export function DisruptionIntakePage() {
               />
             </label>
             <label className="flex flex-col gap-1 text-xs">
-              <span className="font-medium text-[#FAF7F7]">Revised Delivery Date</span>
-              <span className="text-[11px] text-[#8A8384]">Updated carrier estimate</span>
+              <span className="font-medium text-[var(--text-primary)]">Revised Delivery Date</span>
+              <span className="text-[11px] text-[var(--text-muted)]">Updated carrier estimate</span>
               <Input
                 value={revisedDelivery}
                 onChange={(e) => setRevisedDelivery(e.target.value)}
               />
             </label>
             <label className="flex flex-col gap-1 text-xs md:col-span-2">
-              <span className="font-medium text-[#FAF7F7]">Disruption Reason / Raw Notice</span>
-              <span className="text-[11px] text-[#8A8384]">
+              <span className="font-medium text-[var(--text-primary)]">Disruption Reason / Raw Notice</span>
+              <span className="text-[11px] text-[var(--text-muted)]">
                 Optional raw email body (overrides structured fields above if provided)
               </span>
               <textarea
@@ -164,23 +164,23 @@ export function DisruptionIntakePage() {
                 value={rawEmail}
                 onChange={(e) => setRawEmail(e.target.value)}
                 placeholder={reason}
-                className="w-full rounded-[6px] border border-[#2D2929] bg-[#232020] p-3 text-xs text-[#FAF7F7] placeholder:text-[#8A8384] focus:border-[#FF4571] focus:outline-none"
+                className="w-full rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--brand-primary)] focus:outline-none"
               />
             </label>
           </div>
         </section>
 
         {/* Carrier Notice / PDF Upload */}
-        <section className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6">
-          <h3 className="font-headline text-base font-semibold text-[#FAF7F7]">
+        <section className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
+          <h3 className="font-headline text-base font-semibold text-[var(--text-primary)]">
             Attach Carrier Notice, Email, or PDF Manifest
           </h3>
-          <label className="mt-4 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[6px] border border-dashed border-[#2D2929] bg-[#232020] p-8 text-center hover:border-[#FF4571]">
-            <FileText className="h-7 w-7 text-[#28D5D1]" aria-hidden="true" />
-            <span className="text-xs font-medium text-[#FAF7F7]">
+          <label className="mt-4 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-[6px] border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-8 text-center hover:border-[var(--brand-primary)]">
+            <FileText className="h-7 w-7 text-[var(--brand-tertiary)]" aria-hidden="true" />
+            <span className="text-xs font-medium text-[var(--text-primary)]">
               {pdfFile ? pdfFile.name : "Select a selectable-text PDF manifest (.pdf)"}
             </span>
-            <span className="text-[11px] text-[#8A8384]">
+            <span className="text-[11px] text-[var(--text-muted)]">
               Leave empty to extract from the structured parameters or raw notice above.
             </span>
             <input

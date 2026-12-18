@@ -76,7 +76,7 @@ export function AuditTimelineTable({
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative w-52">
             <Search
-              className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#8A8384]"
+              className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]"
               aria-hidden="true"
             />
             <Input
@@ -97,7 +97,7 @@ export function AuditTimelineTable({
               setEntityFilter(e.target.value);
               setPage(1);
             }}
-            className="h-8 rounded-lg border border-[#2D2929] bg-[#1B1919] px-2.5 text-xs text-[#FAF7F7]"
+            className="h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
           >
             {entityTypes.map((et) => (
               <option key={et} value={et}>
@@ -129,7 +129,7 @@ export function AuditTimelineTable({
             onRetry={onRetry}
           />
         ) : filtered.length === 0 ? (
-          <div className="py-10 text-center text-xs text-[#8A8384]">
+          <div className="py-10 text-center text-xs text-[var(--text-muted)]">
             No audit log entries match your current filters.
           </div>
         ) : (
@@ -137,7 +137,7 @@ export function AuditTimelineTable({
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#2D2929] text-[11px] uppercase text-[#8A8384]">
+                  <tr className="border-b border-[var(--border-subtle)] text-[11px] uppercase text-[var(--text-muted)]">
                     <th className="py-2 pr-2 w-6" />
                     <th className="py-2 px-2 font-semibold">Timestamp</th>
                     <th className="py-2 px-2 font-semibold">Actor</th>
@@ -146,52 +146,52 @@ export function AuditTimelineTable({
                     <th className="py-2 pl-2 font-semibold text-right">Audit ID</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#2D2929]">
+                <tbody className="divide-y divide-[var(--border-subtle)]">
                   {paginated.map((entry) => {
                     const isExpanded = expandedId === entry.id;
                     return (
                       <Fragment key={entry.id}>
                         <tr
                           onClick={() => setExpandedId(isExpanded ? null : entry.id)}
-                          className="cursor-pointer hover:bg-[#060606] transition-colors"
+                          className="cursor-pointer hover:bg-[var(--bg-canvas)] transition-colors"
                         >
-                          <td className="py-2.5 pr-2 text-[#8A8384]">
+                          <td className="py-2.5 pr-2 text-[var(--text-muted)]">
                             {isExpanded ? (
                               <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
                             ) : (
                               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                             )}
                           </td>
-                          <td className="py-2.5 px-2 font-mono text-[11px] tabular-nums text-[#B2ACAD]">
+                          <td className="py-2.5 px-2 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
                             {formatTimestamp(entry.created_at)}
                           </td>
-                          <td className="py-2.5 px-2 font-medium text-[#FAF7F7]">{entry.actor}</td>
+                          <td className="py-2.5 px-2 font-medium text-[var(--text-primary)]">{entry.actor}</td>
                           <td className="py-2.5 px-2">
                             <StatusPill label={entry.entity_type} tone="neutral" showDot={false} />
-                            <span className="ml-2 font-mono text-[11px] text-[#FAF7F7]">
+                            <span className="ml-2 font-mono text-[11px] text-[var(--text-primary)]">
                               {entry.entity_id}
                             </span>
                           </td>
-                          <td className="py-2.5 px-2 text-[#FF4571] font-semibold">
+                          <td className="py-2.5 px-2 text-[var(--brand-primary)] font-semibold">
                             {formatActionLabel(entry.action)}
                           </td>
-                          <td className="py-2.5 pl-2 text-right font-mono text-[11px] text-[#8A8384]">
+                          <td className="py-2.5 pl-2 text-right font-mono text-[11px] text-[var(--text-muted)]">
                             {entry.id}
                           </td>
                         </tr>
                         {isExpanded && (
-                          <tr className="bg-[#060606]">
+                          <tr className="bg-[var(--bg-canvas)]">
                             <td colSpan={6} className="px-4 py-3">
                               <div className="grid grid-cols-1 gap-3 md:grid-cols-2 text-[11px]">
                                 <div>
-                                  <p className="mb-1 font-semibold text-[#B2ACAD]">Previous State</p>
-                                  <pre className="max-h-40 overflow-auto rounded-lg border border-[#2D2929] bg-[#1B1919] p-2.5 font-mono text-[10px] text-[#B2ACAD]">
+                                  <p className="mb-1 font-semibold text-[var(--text-secondary)]">Previous State</p>
+                                  <pre className="max-h-40 overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2.5 font-mono text-[10px] text-[var(--text-secondary)]">
                                     {JSON.stringify(entry.previous_state, null, 2)}
                                   </pre>
                                 </div>
                                 <div>
-                                  <p className="mb-1 font-semibold text-[#FF4571]">New State</p>
-                                  <pre className="max-h-40 overflow-auto rounded-lg border border-[#2D2929] bg-[#1B1919] p-2.5 font-mono text-[10px] text-[#FAF7F7]">
+                                  <p className="mb-1 font-semibold text-[var(--brand-primary)]">New State</p>
+                                  <pre className="max-h-40 overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] p-2.5 font-mono text-[10px] text-[var(--text-primary)]">
                                     {JSON.stringify(entry.new_state, null, 2)}
                                   </pre>
                                 </div>
@@ -207,7 +207,7 @@ export function AuditTimelineTable({
             </div>
 
             {totalPages > 1 && (
-              <div className="flex items-center justify-between border-t border-[#2D2929] pt-3 text-xs text-[#B2ACAD]">
+              <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-3 text-xs text-[var(--text-secondary)]">
                 <span>
                   Showing {(currentPage - 1) * PAGE_SIZE + 1}–
                   {Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length} entries

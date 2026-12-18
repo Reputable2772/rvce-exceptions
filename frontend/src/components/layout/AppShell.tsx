@@ -7,12 +7,14 @@ import {
   KeyRound,
   LayoutDashboard,
   Menu,
+  Moon,
   RefreshCw,
   RotateCcw,
   Search,
   Settings,
   Shield,
   ShieldAlert,
+  Sun,
   Truck,
   X,
 } from "lucide-react";
@@ -27,6 +29,7 @@ import {
 import { useHealthQuery } from "@/api/health";
 import { useDemoResetMutation, useOverviewQuery } from "@/api/overview";
 import { CommandPalette } from "@/components/layout/CommandPalette";
+import { SidebarSupplyArtwork } from "@/components/layout/SidebarSupplyArtwork";
 import { StatusPill } from "@/components/layout/StatusPill";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,6 +43,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 interface AppShellProps {
@@ -75,6 +79,7 @@ const ROUTE_TITLES: Record<string, string> = {
 export function AppShell({ children }: AppShellProps) {
   const location = useLocation();
   const { notify } = useToast();
+  const { theme, toggleTheme } = useTheme();
   const { data: health, isLoading, isError, isFetching, refetch } = useHealthQuery();
   const { data: overview } = useOverviewQuery();
   const demoResetMutation = useDemoResetMutation();
@@ -134,18 +139,18 @@ export function AppShell({ children }: AppShellProps) {
       <div className="flex flex-col gap-6">
         {/* Onyx Resilience Logo */}
         <div className="flex items-center gap-2.5 px-2 py-1">
-          <Shield className="h-6 w-6 text-[#FF4571]" aria-hidden="true" />
+          <Shield className="h-6 w-6 text-[var(--brand-primary)]" aria-hidden="true" />
           <div className="leading-tight">
-            <span className="font-headline text-[15px] font-bold tracking-tight text-[#FAF7F7]">
+            <span className="font-headline text-[15px] font-bold tracking-tight text-[var(--text-primary)]">
               Resilience
             </span>
-            <p className="text-[10px] font-medium text-[#B2ACAD]">Dunder Mifflin</p>
+            <p className="text-[10px] font-medium text-[var(--text-secondary)]">Dunder Mifflin</p>
           </div>
         </div>
 
         {/* Primary 6-route Navigation */}
         <nav aria-label="Primary navigation" className="flex flex-col gap-1">
-          <span className="px-2 mb-1 text-[11px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
+          <span className="px-2 mb-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             Navigate
           </span>
           {NAV_ITEMS.map((item) => {
@@ -160,8 +165,8 @@ export function AppShell({ children }: AppShellProps) {
                   cn(
                     "relative flex items-center gap-2.5 rounded-[6px] px-2.5 py-2 text-xs font-medium transition-colors duration-150",
                     isActive
-                      ? "bg-[#461921] text-[#FAF7F7] border border-[#FF4571]"
-                      : "text-[#B2ACAD] border border-transparent hover:bg-[#232020] hover:text-[#FAF7F7]",
+                      ? "bg-[var(--brand-soft)] text-[var(--text-primary)] border border-[var(--brand-primary)]"
+                      : "text-[var(--text-secondary)] border border-transparent hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]",
                   )
                 }
               >
@@ -172,13 +177,13 @@ export function AppShell({ children }: AppShellProps) {
                         layoutId="sidebar-active-indicator"
                         transition={{ type: "spring", stiffness: 380, damping: 30 }}
                         aria-hidden="true"
-                        className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-[#FF4571]"
+                        className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r bg-[var(--brand-primary)]"
                       />
                     )}
                     <Icon
                       className={cn(
                         "h-4 w-4 shrink-0",
-                        isActive ? "text-[#FF4571]" : "text-[#B2ACAD]",
+                        isActive ? "text-[var(--brand-primary)]" : "text-[var(--text-secondary)]",
                       )}
                       aria-hidden="true"
                     />
@@ -191,31 +196,39 @@ export function AppShell({ children }: AppShellProps) {
         </nav>
       </div>
 
+      {/* Subtle Supply Chain Watermark Illustration */}
+      <SidebarSupplyArtwork />
+
       {/* Bottom System Status Card */}
-      <div className="rounded-[8px] border border-[#2D2929] bg-[#232020] p-3">
+      <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
         <div className="flex items-center justify-between text-[11px]">
-          <span className="font-medium text-[#B2ACAD]">Active Incidents</span>
-          <span className="font-mono font-semibold text-[#FF4571] tabular-nums">
+          <span className="font-medium text-[var(--text-secondary)]">Active Incidents</span>
+          <span className="font-mono font-semibold text-[var(--brand-primary)] tabular-nums">
             {activeIncidentsCount}
           </span>
         </div>
         <div className="mt-2 flex items-center justify-between text-[11px]">
-          <span className="font-medium text-[#B2ACAD]">MILP Solver</span>
-          <span className={cn("font-mono text-[10px] font-semibold", solverUp ? "text-[#61DF84]" : "text-[#FFC047]")}>
+          <span className="font-medium text-[var(--text-secondary)]">MILP Solver</span>
+          <span
+            className={cn(
+              "font-mono text-[10px] font-semibold",
+              solverUp ? "text-[var(--status-success)]" : "text-[var(--status-warning)]",
+            )}
+          >
             {solverUp ? "HiGHS READY" : "CHECKING"}
           </span>
         </div>
-        <p className="mt-2.5 border-t border-[#2D2929] pt-2 text-[10px] text-[#8A8384]">
-          Onyx Design System • v2.0
+        <p className="mt-2.5 border-t border-[var(--border-subtle)] pt-2 text-[10px] text-[var(--text-muted)]">
+          Onyx Design System • {theme === "dark" ? "Dark" : "Light"}
         </p>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#060606] text-[#FAF7F7] flex">
+    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col border-r border-[#2D2929] bg-[#1B1919] sticky top-0 h-screen">
+      <aside className="hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-card)] sticky top-0 h-screen">
         {sidebarContent}
       </aside>
 
@@ -223,16 +236,17 @@ export function AppShell({ children }: AppShellProps) {
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-[2px]"
+            className="fixed inset-0 backdrop-blur-[2px]"
+            style={{ backgroundColor: "var(--overlay-backdrop)" }}
             onClick={() => setMobileNavOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 flex w-64 flex-col border-r border-[#2D2929] bg-[#1B1919] shadow-2xl">
+          <aside className="relative z-10 flex w-64 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-2xl">
             <button
               type="button"
               aria-label="Close navigation menu"
               onClick={() => setMobileNavOpen(false)}
-              className="absolute right-3 top-3 rounded-[6px] p-1 text-[#B2ACAD] hover:bg-[#232020] hover:text-[#FAF7F7]"
+              className="absolute right-3 top-3 rounded-[6px] p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -244,7 +258,7 @@ export function AppShell({ children }: AppShellProps) {
       {/* Right Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Onyx Top Header */}
-        <header className="sticky top-0 z-40 h-16 border-b border-[#2D2929] bg-[#1B1919]/95 backdrop-blur-sm">
+        <header className="sticky top-0 z-40 h-16 border-b border-[var(--border-subtle)] bg-[var(--bg-card)]/95 backdrop-blur-sm">
           <div className="mx-auto flex h-full max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <Button
@@ -257,7 +271,7 @@ export function AppShell({ children }: AppShellProps) {
               >
                 <Menu className="h-4 w-4" />
               </Button>
-              <h1 className="font-headline text-lg sm:text-xl font-bold tracking-tight text-[#FAF7F7] truncate">
+              <h1 className="font-headline text-lg sm:text-xl font-bold tracking-tight text-[var(--text-primary)] truncate">
                 {pageTitle}
               </h1>
             </div>
@@ -299,12 +313,34 @@ export function AppShell({ children }: AppShellProps) {
                 aria-label="Open quick command palette"
                 className="hidden sm:inline-flex gap-1.5 h-8 px-2.5 text-[11px]"
               >
-                <Search className="h-3 w-3 text-[#B2ACAD]" aria-hidden="true" />
-                <span className="text-[#B2ACAD]">Jump</span>
-                <kbd className="rounded bg-[#232020] px-1.5 py-0.5 font-mono text-[10px] text-[#FAF7F7] border border-[#2D2929]">
+                <Search className="h-3 w-3 text-[var(--text-secondary)]" aria-hidden="true" />
+                <span className="text-[var(--text-secondary)]">Jump</span>
+                <kbd className="rounded bg-[var(--bg-elevated)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-primary)] border border-[var(--border-subtle)]">
                   Ctrl+K
                 </kbd>
               </Button>
+
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    className="h-8 w-8"
+                    aria-label={theme === "dark" ? "Switch to Onyx Light mode" : "Switch to Onyx Dark mode"}
+                    onClick={toggleTheme}
+                  >
+                    {theme === "dark" ? (
+                      <Sun className="h-3.5 w-3.5 text-[var(--status-warning)]" aria-hidden="true" />
+                    ) : (
+                      <Moon className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {theme === "dark" ? "Switch to Onyx Light" : "Switch to Onyx Dark"}
+                </TooltipContent>
+              </Tooltip>
 
               <Button
                 type="button"
@@ -357,10 +393,10 @@ export function AppShell({ children }: AppShellProps) {
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-6 sm:px-6">{children}</main>
 
         {/* Footer */}
-        <footer className="border-t border-[#2D2929] bg-[#1B1919] py-3">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 text-[11px] text-[#B2ACAD] sm:px-6">
+        <footer className="border-t border-[var(--border-subtle)] bg-[var(--bg-card)] py-3">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 text-[11px] text-[var(--text-secondary)] sm:px-6">
             <span className="flex items-center gap-1.5">
-              <Activity className="h-3.5 w-3.5 text-[#FF4571]" aria-hidden="true" />
+              <Activity className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
               Dunder Mifflin Resilience Supply Recovery Platform
             </span>
             <span>Neuro-Symbolic Architecture: Gemini Extraction + HiGHS MILP Optimization</span>
@@ -380,12 +416,12 @@ export function AppShell({ children }: AppShellProps) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-[#FF4571]" aria-hidden="true" />
+              <KeyRound className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
               Session Authorization Header
             </DialogTitle>
             <DialogDescription>
-              Optional <code className="font-mono text-[#FAF7F7]">X-Demo-Token</code> stored in{" "}
-              <code className="font-mono text-[#FAF7F7]">sessionStorage</code> for mutating requests.
+              Optional <code className="font-mono text-[var(--text-primary)]">X-Demo-Token</code> stored in{" "}
+              <code className="font-mono text-[var(--text-primary)]">sessionStorage</code> for mutating requests.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -414,7 +450,7 @@ export function AppShell({ children }: AppShellProps) {
           <DialogHeader>
             <DialogTitle>Confirm Demo Scenario Reset</DialogTitle>
             <DialogDescription>
-              This calls <code className="font-mono text-[#FAF7F7]">POST /api/v1/demo/reset</code> to
+              This calls <code className="font-mono text-[var(--text-primary)]">POST /api/v1/demo/reset</code> to
               restore the seeded Dunder Mifflin scenario (3 warehouses, 5 suppliers, PO-2026-104, and
               customer orders ORD-8801..8804).
             </DialogDescription>

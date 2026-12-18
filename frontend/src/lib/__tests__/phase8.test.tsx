@@ -293,4 +293,26 @@ describe("Phase 8: Visual Polish, Graph Controls, Security & AppShell QA", () =>
 
     expect(screen.getByText(/Cost vs\. Recovery Time Trade-Off \(2 Returned Plans\)/i)).toBeInTheDocument();
   });
+
+  it("toggles between Onyx Dark and Onyx Light and persists resilience-theme", async () => {
+    window.localStorage.removeItem("resilience-theme");
+    renderWithProviders(
+      <AppShell>
+        <div>Theme Test</div>
+      </AppShell>,
+    );
+
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    const toggleBtn = await screen.findByLabelText("Switch to Onyx Light mode");
+    fireEvent.click(toggleBtn);
+
+    expect(document.documentElement.classList.contains("light")).toBe(true);
+    expect(window.localStorage.getItem("resilience-theme")).toBe("light");
+
+    const backToDark = await screen.findByLabelText("Switch to Onyx Dark mode");
+    fireEvent.click(backToDark);
+
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(window.localStorage.getItem("resilience-theme")).toBe("dark");
+  });
 });

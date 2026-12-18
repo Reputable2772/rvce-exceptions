@@ -63,12 +63,12 @@ export function ShipmentsPage() {
       transition={{ duration: 0.16 }}
       className="flex flex-col gap-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#2D2929] bg-[#1B1919] px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] px-5 py-3.5">
         <div>
-          <p className="text-xs font-semibold text-[#FAF7F7]">
+          <p className="text-xs font-semibold text-[var(--text-primary)]">
             Live Telemetry Map &amp; Warehouse Overlay
           </p>
-          <p className="text-[11px] text-[#B2ACAD]">
+          <p className="text-[11px] text-[var(--text-secondary)]">
             Geographic supplier-warehouse-customer topology paired with deduplicated MQTT event replay.
           </p>
         </div>
@@ -89,7 +89,7 @@ export function ShipmentsPage() {
         <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[#28D5D1]/15 text-[#28D5D1]">
+              <div className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--brand-tertiary)]/15 text-[var(--brand-tertiary)]">
                 <Truck className="h-3.5 w-3.5" aria-hidden="true" />
               </div>
               <CardTitle>Active Shipments</CardTitle>
@@ -109,7 +109,7 @@ export function ShipmentsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-64">
               <Search
-                className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#8A8384]"
+                className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]"
                 aria-hidden="true"
               />
               <Input
@@ -138,13 +138,13 @@ export function ShipmentsPage() {
           {trackingLoading ? (
             <Skeleton className="h-44 w-full" />
           ) : filteredShipments.length === 0 ? (
-            <p className="py-8 text-center text-xs text-[#8A8384]">
+            <p className="py-8 text-center text-xs text-[var(--text-muted)]">
               No shipments match the current filter.
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#2D2929] text-[11px] uppercase tracking-wider text-[#8A8384]">
+                <thead className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                   <tr>
                     <th className="py-2 pr-3 font-medium">Shipment ID</th>
                     <th className="py-2 pr-3 font-medium">Status</th>
@@ -155,35 +155,35 @@ export function ShipmentsPage() {
                     <th className="py-2 text-right font-medium">Timeline</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#2D2929]">
+                <tbody className="divide-y divide-[var(--border-subtle)]">
                   {filteredShipments.map((s) => (
                     <tr
                       key={s.shipment_code}
-                      className="cursor-pointer transition-colors hover:bg-[#232020]"
+                      className="cursor-pointer transition-colors hover:bg-[var(--bg-elevated)]"
                       onClick={() => setSelectedShipmentCode(s.shipment_code)}
                     >
-                      <td className="py-2.5 pr-3 font-mono font-semibold text-[#FAF7F7]">
+                      <td className="py-2.5 pr-3 font-mono font-semibold text-[var(--text-primary)]">
                         {s.shipment_code}
-                        <span className="ml-2 text-[10px] font-normal text-[#8A8384]">
+                        <span className="ml-2 text-[10px] font-normal text-[var(--text-muted)]">
                           {s.po_number}
                         </span>
                       </td>
                       <td className="py-2.5 pr-3">
                         <StatusPill label={s.health} tone={getHealthTone(s.health)} />
                       </td>
-                      <td className="py-2.5 pr-3 text-[#B2ACAD]">
-                        <span className="font-mono text-[#FAF7F7]">{s.supplier_code}</span>
+                      <td className="py-2.5 pr-3 text-[var(--text-secondary)]">
+                        <span className="font-mono text-[var(--text-primary)]">{s.supplier_code}</span>
                         {" → "}
-                        <span className="font-mono text-[#28D5D1]">{s.warehouse_code}</span>
+                        <span className="font-mono text-[var(--brand-tertiary)]">{s.warehouse_code}</span>
                       </td>
-                      <td className="py-2.5 pr-3 text-[#B2ACAD]">{s.carrier}</td>
-                      <td className="py-2.5 pr-3 font-mono tabular-nums text-[#FAF7F7]">
+                      <td className="py-2.5 pr-3 text-[var(--text-secondary)]">{s.carrier}</td>
+                      <td className="py-2.5 pr-3 font-mono tabular-nums text-[var(--text-primary)]">
                         {formatQuantity(s.quantity, "boxes")}
                       </td>
-                      <td className="py-2.5 pr-3 font-mono text-[11px] text-[#B2ACAD]">
+                      <td className="py-2.5 pr-3 font-mono text-[11px] text-[var(--text-secondary)]">
                         {formatTimestamp(s.expected_arrival)}
                         {s.delay_days > 0 && (
-                          <span className="ml-1.5 text-[#FF676F]">(+{s.delay_days}d)</span>
+                          <span className="ml-1.5 text-[var(--status-danger)]">(+{s.delay_days}d)</span>
                         )}
                       </td>
                       <td className="py-2.5 text-right">

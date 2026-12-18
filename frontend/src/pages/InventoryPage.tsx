@@ -74,12 +74,12 @@ export function InventoryPage() {
       transition={{ duration: 0.16 }}
       className="flex flex-col gap-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#2D2929] bg-[#1B1919] px-5 py-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] px-5 py-3.5">
         <div>
-          <p className="text-xs font-semibold text-[#FAF7F7]">
+          <p className="text-xs font-semibold text-[var(--text-primary)]">
             Inventory &amp; Proactive Demand Forecasting
           </p>
-          <p className="text-[11px] text-[#B2ACAD]">
+          <p className="text-[11px] text-[var(--text-secondary)]">
             Verified ATP positions, freshness audits, shortage risk horizons, and advisory restocking.
           </p>
         </div>
@@ -98,14 +98,14 @@ export function InventoryPage() {
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader className="border-b-0 pb-1 flex-row items-center justify-between">
-            <CardTitle className="text-xs font-medium text-[#B2ACAD]">Physical Stock</CardTitle>
-            <Boxes className="h-4 w-4 text-[#28D5D1]" aria-hidden="true" />
+            <CardTitle className="text-xs font-medium text-[var(--text-secondary)]">Physical Stock</CardTitle>
+            <Boxes className="h-4 w-4 text-[var(--brand-tertiary)]" aria-hidden="true" />
           </CardHeader>
           <CardContent className="pt-0">
             {overviewLoading ? (
               <Skeleton className="h-8 w-24" />
             ) : (
-              <p className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
+              <p className="font-headline text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {formatQuantity(totalPhysical, "boxes")}
               </p>
             )}
@@ -114,14 +114,14 @@ export function InventoryPage() {
 
         <Card>
           <CardHeader className="border-b-0 pb-1 flex-row items-center justify-between">
-            <CardTitle className="text-xs font-medium text-[#B2ACAD]">Reserved Stock</CardTitle>
-            <PackageCheck className="h-4 w-4 text-[#FFC047]" aria-hidden="true" />
+            <CardTitle className="text-xs font-medium text-[var(--text-secondary)]">Reserved Stock</CardTitle>
+            <PackageCheck className="h-4 w-4 text-[var(--status-warning)]" aria-hidden="true" />
           </CardHeader>
           <CardContent className="pt-0">
             {overviewLoading ? (
               <Skeleton className="h-8 w-24" />
             ) : (
-              <p className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
+              <p className="font-headline text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {formatQuantity(totalReserved, "boxes")}
               </p>
             )}
@@ -130,14 +130,14 @@ export function InventoryPage() {
 
         <Card>
           <CardHeader className="border-b-0 pb-1 flex-row items-center justify-between">
-            <CardTitle className="text-xs font-medium text-[#B2ACAD]">Available to Promise</CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-[#61DF84]" aria-hidden="true" />
+            <CardTitle className="text-xs font-medium text-[var(--text-secondary)]">Available to Promise</CardTitle>
+            <CheckCircle2 className="h-4 w-4 text-[var(--status-success)]" aria-hidden="true" />
           </CardHeader>
           <CardContent className="pt-0">
             {overviewLoading ? (
               <Skeleton className="h-8 w-24" />
             ) : (
-              <p className="font-headline text-2xl font-bold tabular-nums text-[#61DF84]">
+              <p className="font-headline text-2xl font-bold tabular-nums text-[var(--status-success)]">
                 {formatQuantity(totalAtp, "boxes")}
               </p>
             )}
@@ -146,11 +146,11 @@ export function InventoryPage() {
 
         <Card>
           <CardHeader className="border-b-0 pb-1 flex-row items-center justify-between">
-            <CardTitle className="text-xs font-medium text-[#B2ACAD]">Demand Shortfall</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-[#FF4571]" aria-hidden="true" />
+            <CardTitle className="text-xs font-medium text-[var(--text-secondary)]">Demand Shortfall</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
           </CardHeader>
           <CardContent className="pt-0">
-            <p className="font-headline text-2xl font-bold tabular-nums text-[#FF4571]">
+            <p className="font-headline text-2xl font-bold tabular-nums text-[var(--brand-primary)]">
               {totalShortfall !== null ? formatQuantity(totalShortfall, "boxes") : "Unavailable"}
             </p>
           </CardContent>

@@ -61,24 +61,24 @@ export function ExecutionMonitoringPage() {
       <IncidentSubNav />
 
       {!selectedPlan ? (
-        <div className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6 text-xs text-[#B2ACAD]">
+        <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-xs text-[var(--text-secondary)]">
           No approved plan selected.{" "}
-          <Link to="/incidents/approval" className="text-[#FF4571] underline">
+          <Link to="/incidents/approval" className="text-[var(--brand-primary)] underline">
             Approve a plan first
           </Link>
           .
         </div>
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[#2D2929] bg-[#1B1919] px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] px-6 py-4">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="font-headline text-lg font-semibold text-[#FAF7F7]">
+                <h2 className="font-headline text-lg font-semibold text-[var(--text-primary)]">
                   Execution Monitoring
                 </h2>
                 <StatusPill label={selectedPlan.status} tone="primary" />
               </div>
-              <p className="text-xs text-[#B2ACAD]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 Execute approved transfers and expedite purchase orders with idempotent state tracking.
               </p>
             </div>
@@ -105,13 +105,13 @@ export function ExecutionMonitoringPage() {
             </div>
           </div>
 
-          <section className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6">
-            <h3 className="font-headline text-base font-semibold text-[#FAF7F7]">
+          <section className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
+            <h3 className="font-headline text-base font-semibold text-[var(--text-primary)]">
               Execution Actions
             </h3>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#2D2929] text-[11px] uppercase tracking-wider text-[#8A8384]">
+                <thead className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                   <tr>
                     <th className="py-2 pr-3 font-medium">Action ID</th>
                     <th className="py-2 pr-3 font-medium">Status</th>
@@ -120,10 +120,10 @@ export function ExecutionMonitoringPage() {
                     <th className="py-2 text-right font-medium">Estimated Cost</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#2D2929]">
+                <tbody className="divide-y divide-[var(--border-subtle)]">
                   {selectedPlan.actions.map((act, idx) => (
-                    <tr key={`${act.action_type}-${idx}`} className="hover:bg-[#232020]">
-                      <td className="py-2.5 pr-3 font-mono text-[#FAF7F7]">ACT-{idx + 1}</td>
+                    <tr key={`${act.action_type}-${idx}`} className="hover:bg-[var(--bg-elevated)]">
+                      <td className="py-2.5 pr-3 font-mono text-[var(--text-primary)]">ACT-{idx + 1}</td>
                       <td className="py-2.5 pr-3">
                         <StatusPill
                           label={
@@ -144,11 +144,11 @@ export function ExecutionMonitoringPage() {
                           }
                         />
                       </td>
-                      <td className="py-2.5 pr-3 text-[#FAF7F7]">
+                      <td className="py-2.5 pr-3 text-[var(--text-primary)]">
                         {act.action_type} · {act.source} ({act.quantity} boxes)
                       </td>
-                      <td className="py-2.5 pr-3 font-mono text-[#28D5D1]">{act.dest}</td>
-                      <td className="py-2.5 text-right font-mono tabular-nums text-[#FAF7F7]">
+                      <td className="py-2.5 pr-3 font-mono text-[var(--brand-tertiary)]">{act.dest}</td>
+                      <td className="py-2.5 text-right font-mono tabular-nums text-[var(--text-primary)]">
                         {formatUsd(act.cost_usd)}
                       </td>
                     </tr>
@@ -158,8 +158,8 @@ export function ExecutionMonitoringPage() {
             </div>
 
             {executeResult?.replan_disruption_id && (
-              <div className="mt-4 flex items-center justify-between rounded-[6px] border border-[#FFC047]/60 bg-[#232020] p-3 text-xs">
-                <span className="text-[#FFC047]">
+              <div className="mt-4 flex items-center justify-between rounded-[6px] border border-[var(--status-warning)]/60 bg-[var(--bg-elevated)] p-3 text-xs">
+                <span className="text-[var(--status-warning)]">
                   Partial failure created linked replan disruption:{" "}
                   <span className="font-mono">{executeResult.replan_disruption_id}</span>
                 </span>

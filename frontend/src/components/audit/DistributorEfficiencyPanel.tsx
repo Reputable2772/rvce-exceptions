@@ -128,7 +128,7 @@ export function DistributorEfficiencyPanel({
     <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#FF4571]">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--brand-soft)] text-[var(--brand-primary)]">
             <Truck className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
           <div>
@@ -167,66 +167,66 @@ export function DistributorEfficiencyPanel({
             onRetry={onRetry}
           />
         ) : rows.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#2D2929] bg-[#232020] px-6 py-8 text-center text-xs text-[#B2ACAD]">
+          <div className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-6 py-8 text-center text-xs text-[var(--text-secondary)]">
             No warehouse or customer order records returned by the backend.
           </div>
         ) : (
           <>
             {/* Summary Metrics (Strict API-backed only) */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-xl border border-[#2D2929] bg-[#232020] p-3">
-                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
-                  <PackageCheck className="h-3 w-3 text-[#FF4571]" aria-hidden="true" />
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
+                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  <PackageCheck className="h-3 w-3 text-[var(--brand-primary)]" aria-hidden="true" />
                   Total Orders Handled
                 </p>
-                <p className="mt-1 text-xl font-bold tabular-nums text-[#FAF7F7]">{totalOrders}</p>
-                <p className="mt-0.5 text-[10px] text-[#B2ACAD]">
+                <p className="mt-1 text-xl font-bold tabular-nums text-[var(--text-primary)]">{totalOrders}</p>
+                <p className="mt-0.5 text-[10px] text-[var(--text-secondary)]">
                   {protectedCount} on-track/protected • {delayedOrRiskCount} at-risk/delayed
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#2D2929] bg-[#232020] p-3">
-                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
-                  <ShieldCheck className="h-3 w-3 text-[#61DF84]" aria-hidden="true" />
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
+                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  <ShieldCheck className="h-3 w-3 text-[var(--status-success)]" aria-hidden="true" />
                   Optimised Baseline Delta
                 </p>
-                <p className="mt-1 text-xl font-bold tabular-nums text-[#61DF84]">
+                <p className="mt-1 text-xl font-bold tabular-nums text-[var(--status-success)]">
                   {baseline ? formatUsd(baseline.estimated_savings_usd) : "Unavailable"}
                 </p>
-                <p className="mt-0.5 text-[10px] text-[#B2ACAD]">
+                <p className="mt-0.5 text-[10px] text-[var(--text-secondary)]">
                   {baseline
                     ? `SLA penalties avoided: ${formatUsd(baseline.sla_penalties_avoided_usd)}`
                     : "Run Generate Plans on / to compute"}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#2D2929] bg-[#232020] p-3">
-                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
-                  <Boxes className="h-3 w-3 text-[#FF4571]" aria-hidden="true" />
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
+                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  <Boxes className="h-3 w-3 text-[var(--brand-primary)]" aria-hidden="true" />
                   Avg Fulfilment Time &amp; Cost/Order
                 </p>
-                <p className="mt-1 text-sm font-semibold text-[#B2ACAD]">Unavailable</p>
-                <p className="mt-0.5 text-[10px] text-[#8A8384]">
+                <p className="mt-1 text-sm font-semibold text-[var(--text-secondary)]">Unavailable</p>
+                <p className="mt-0.5 text-[10px] text-[var(--text-muted)]">
                   Requires order delivery timestamps &amp; cost telemetry
                 </p>
               </div>
 
-              <div className="rounded-xl border border-[#2D2929] bg-[#232020] p-3">
-                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
-                  <Info className="h-3 w-3 text-[#B2ACAD]" aria-hidden="true" />
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3">
+                <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                  <Info className="h-3 w-3 text-[var(--text-secondary)]" aria-hidden="true" />
                   Warehouse Transfer Ledger
                 </p>
-                <p className="mt-1 text-sm font-semibold text-[#B2ACAD]">Unavailable</p>
-                <p className="mt-0.5 text-[10px] text-[#8A8384]">
+                <p className="mt-1 text-sm font-semibold text-[var(--text-secondary)]">Unavailable</p>
+                <p className="mt-0.5 text-[10px] text-[var(--text-muted)]">
                   Requires dedicated executed-transfers endpoint
                 </p>
               </div>
             </div>
 
             {/* Warehouse Breakdown Table */}
-            <div className="overflow-x-auto rounded-xl border border-[#2D2929]">
+            <div className="overflow-x-auto rounded-xl border border-[var(--border-subtle)]">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#2D2929] bg-[#232020]/65 text-[10px] font-semibold uppercase tracking-wider text-[#B2ACAD]">
+                <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)]/65 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                   <tr>
                     <th className="px-3.5 py-2.5">Warehouse</th>
                     <th className="px-3.5 py-2.5">Orders</th>
@@ -236,41 +236,41 @@ export function DistributorEfficiencyPanel({
                     <th className="px-3.5 py-2.5">Available (ATP)</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#2D2929]/70 bg-[#1B1919]">
+                <tbody className="divide-y divide-[var(--border-subtle)]/70 bg-[var(--bg-card)]">
                   {rows.map((r) => (
-                    <tr key={r.warehouseCode} className="hover:bg-[#232020]">
+                    <tr key={r.warehouseCode} className="hover:bg-[var(--bg-elevated)]">
                       <td className="px-3.5 py-2.5">
-                        <span className="font-mono font-bold text-[#FAF7F7]">
+                        <span className="font-mono font-bold text-[var(--text-primary)]">
                           {r.warehouseCode}
                         </span>
-                        <span className="ml-1.5 text-[11px] text-[#B2ACAD]">{r.warehouseName}</span>
+                        <span className="ml-1.5 text-[11px] text-[var(--text-secondary)]">{r.warehouseName}</span>
                       </td>
-                      <td className="px-3.5 py-2.5 font-mono tabular-nums text-[#FAF7F7]">
+                      <td className="px-3.5 py-2.5 font-mono tabular-nums text-[var(--text-primary)]">
                         {r.totalOrders}
                       </td>
                       <td className="px-3.5 py-2.5 text-[11px] tabular-nums">
-                        <span className="font-semibold text-[#61DF84]">
+                        <span className="font-semibold text-[var(--status-success)]">
                           {r.protectedOrders} safe
                         </span>
                         {" / "}
                         <span
                           className={cn(
                             "font-semibold",
-                            r.atRiskOrDelayedOrders > 0 ? "text-[#FF676F]" : "text-[#8A8384]",
+                            r.atRiskOrDelayedOrders > 0 ? "text-[var(--status-danger)]" : "text-[var(--text-muted)]",
                           )}
                         >
                           {r.atRiskOrDelayedOrders} risk
                         </span>
                       </td>
-                      <td className="px-3.5 py-2.5 font-mono text-[11px] tabular-nums text-[#FAF7F7]">
+                      <td className="px-3.5 py-2.5 font-mono text-[11px] tabular-nums text-[var(--text-primary)]">
                         {r.orderedBoxes > 0
                           ? `${formatQuantity(r.allocatedBoxes)} / ${formatQuantity(r.orderedBoxes)} (${r.allocationPct}%)`
                           : "—"}
                       </td>
-                      <td className="px-3.5 py-2.5 font-mono text-[11px] tabular-nums text-[#FAF7F7]">
+                      <td className="px-3.5 py-2.5 font-mono text-[11px] tabular-nums text-[var(--text-primary)]">
                         {r.utilisationPct !== null ? `${r.utilisationPct}%` : "Unavailable"}
                       </td>
-                      <td className="px-3.5 py-2.5 font-mono text-[11px] font-semibold tabular-nums text-[#FF4571]">
+                      <td className="px-3.5 py-2.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--brand-primary)]">
                         {formatQuantity(r.atpBoxes)}
                       </td>
                     </tr>

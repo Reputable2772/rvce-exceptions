@@ -5,42 +5,85 @@
   --font-display: "Archivo", "Geist", sans-serif;
   --font-headline: "Archivo", "Geist", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-
-  --color-bg-canvas: #060606;
-  --color-bg-secondary: #232020;
-  --color-bg-card: #1b1919;
-  --color-bg-elevated: #232020;
-  --color-border-subtle: #2d2929;
-
-  --color-text-primary: #faf7f7;
-  --color-text-secondary: #b2acad;
-  --color-text-muted: #8a8384;
-
-  --color-brand-primary: #ff4571;
-  --color-brand-secondary: #f27b00;
-  --color-brand-tertiary: #28d5d1;
-  --color-brand-light: #461921;
-
-  --color-status-success: #61df84;
-  --color-status-warning: #ffc047;
-  --color-status-danger: #ff676f;
-  --color-status-info: #28d5d1;
-  --color-status-purple: #b589f8;
 }
 
-:root {
+/* Onyx Dark (Default) — Stitch projects/8759331879929855366 */
+:root,
+html.dark {
   color-scheme: dark;
   --bg-canvas: #060606;
-  --bg-secondary: #232020;
   --bg-card: #1b1919;
   --bg-elevated: #232020;
   --border-subtle: #2d2929;
   --text-primary: #faf7f7;
   --text-secondary: #b2acad;
   --text-muted: #8a8384;
+
   --brand-primary: #ff4571;
+  --brand-primary-hover: #ff5c83;
+  --brand-primary-fg: #280a0f;
+  --brand-soft: #461921;
   --brand-secondary: #f27b00;
-  --brand-light: #461921;
+  --brand-tertiary: #28d5d1;
+
+  --status-success: #61df84;
+  --status-warning: #ffc047;
+  --status-danger: #ff676f;
+
+  --chart-grid: #2d2929;
+  --chart-axis: #b2acad;
+  --chart-muted-bar: #6b6465;
+  --chart-tooltip-bg: #1b1919;
+  --chart-tooltip-border: #2d2929;
+
+  --graph-canvas: #0d0c0c;
+  --graph-dot: #2d2929;
+  --graph-edge: #6b6465;
+
+  --sidebar-art-opacity: 0.78;
+  --sidebar-art-filter: brightness(0.95) contrast(1.06);
+  --sidebar-art-blend: lighten;
+
+  --overlay-backdrop: rgba(0, 0, 0, 0.75);
+}
+
+/* Onyx Light (Alternative) — Same Onyx Design System */
+html.light {
+  color-scheme: light;
+  --bg-canvas: #f6f5f5;
+  --bg-card: #ffffff;
+  --bg-elevated: #efecec;
+  --border-subtle: #dfdada;
+  --text-primary: #171515;
+  --text-secondary: #575152;
+  --text-muted: #756e6f;
+
+  --brand-primary: #d92654;
+  --brand-primary-hover: #be1d47;
+  --brand-primary-fg: #ffffff;
+  --brand-soft: #fce8ee;
+  --brand-secondary: #c96300;
+  --brand-tertiary: #0e9e9b;
+
+  --status-success: #168a3e;
+  --status-warning: #b87600;
+  --status-danger: #d6333f;
+
+  --chart-grid: #e6e2e2;
+  --chart-axis: #575152;
+  --chart-muted-bar: #a49e9f;
+  --chart-tooltip-bg: #ffffff;
+  --chart-tooltip-border: #dfdada;
+
+  --graph-canvas: #faf9f9;
+  --graph-dot: #dfdada;
+  --graph-edge: #8a8384;
+
+  --sidebar-art-opacity: 0.82;
+  --sidebar-art-filter: brightness(1.02) contrast(0.98);
+  --sidebar-art-blend: multiply;
+
+  --overlay-backdrop: rgba(23, 21, 21, 0.45);
 }
 
 * {
@@ -63,41 +106,41 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Onyx dark scrollbars */
+/* Theme-aware scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #060606;
+  background: var(--bg-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2d2929;
+  background: var(--border-subtle);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #461921;
+  background: var(--brand-soft);
 }
 
 /* Accessible focus ring */
 :focus-visible {
-  outline: 2px solid #ff4571;
+  outline: 2px solid var(--brand-primary);
   outline-offset: 2px;
 }
 
-/* Onyx graph canvas grid */
+/* Theme-aware React Flow graph canvas */
 .dm-graph-surface {
-  background-color: #0d0c0c;
-  background-image: radial-gradient(#2d2929 1px, transparent 1px);
+  background-color: var(--graph-canvas);
+  background-image: radial-gradient(var(--graph-dot) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
 .dm-command-surface {
-  background-color: #1b1919;
-  background-image: radial-gradient(rgba(255, 69, 113, 0.14) 1px, transparent 1px);
+  background-color: var(--bg-card);
+  background-image: radial-gradient(color-mix(in srgb, var(--brand-primary) 16%, transparent) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
@@ -116,14 +159,13 @@ body {
   animation: dm-edge-flow 1.8s linear infinite;
 }
 
-/* Subtle pulse ring for critical nodes */
 @keyframes dm-pulse-ring {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 69, 113, 0.25);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand-primary) 28%, transparent);
   }
   50% {
-    box-shadow: 0 0 0 6px rgba(255, 69, 113, 0);
+    box-shadow: 0 0 0 6px transparent;
   }
 }
 
@@ -138,8 +180,41 @@ body {
   }
 }
 
-/* Leaflet dark map overrides */
+/* Theme-aware Leaflet map & popups */
 .leaflet-container {
-  background: #0d0c0c;
+  background: var(--graph-canvas);
   font-family: var(--font-sans);
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip,
+.leaflet-tooltip {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.leaflet-bar a {
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  border-bottom-color: var(--border-subtle);
+}
+
+.leaflet-bar a:hover {
+  background-color: var(--bg-elevated);
+  color: var(--brand-primary);
+}
+
+/* Theme-aware sidebar illustration switcher */
+.sidebar-art-dark {
+  display: block;
+}
+.sidebar-art-light {
+  display: none;
+}
+html.light .sidebar-art-dark {
+  display: none;
+}
+html.light .sidebar-art-light {
+  display: block;
 }

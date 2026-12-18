@@ -143,8 +143,8 @@ export function CommandPalette({
         <DialogDescription className="sr-only">
           Jump to any Resilience view or trigger operational actions.
         </DialogDescription>
-        <div className="flex items-center gap-2.5 border-b border-[#2D2929] px-4 py-3">
-          <Search className="h-4 w-4 text-[#B2ACAD]" aria-hidden="true" />
+        <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] px-4 py-3">
+          <Search className="h-4 w-4 text-[var(--text-secondary)]" aria-hidden="true" />
           <Input
             aria-label="Command palette search"
             value={query}
@@ -170,7 +170,7 @@ export function CommandPalette({
         </div>
         <div className="max-h-72 overflow-y-auto p-2 space-y-1">
           {filtered.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[#B2ACAD]">No matching commands.</p>
+            <p className="py-6 text-center text-xs text-[var(--text-secondary)]">No matching commands.</p>
           ) : (
             filtered.map((item, idx) => {
               const Icon = item.icon;
@@ -183,15 +183,15 @@ export function CommandPalette({
                   className={cn(
                     "flex w-full items-center justify-between rounded-[6px] px-3 py-2 text-left text-xs transition-colors cursor-pointer",
                     isSelected
-                      ? "bg-[#461921] text-[#FAF7F7] border border-[#FF4571]/60"
-                      : "text-[#B2ACAD] hover:bg-[#232020] hover:text-[#FAF7F7] border border-transparent",
+                      ? "bg-[var(--brand-soft)] text-[var(--text-primary)] border border-[var(--brand-primary)]/60"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)] border border-transparent",
                   )}
                 >
                   <span className="flex items-center gap-2.5 font-medium">
-                    <Icon className="h-4 w-4 text-[#FF4571]" aria-hidden="true" />
+                    <Icon className="h-4 w-4 text-[var(--brand-primary)]" aria-hidden="true" />
                     {item.label}
                   </span>
-                  <span className="text-[10px] uppercase tracking-wider text-[#8A8384]">
+                  <span className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
                     {item.category}
                   </span>
                 </button>

@@ -48,7 +48,7 @@ export function ManualVsMilpChart({ baseline }: ManualVsMilpChartProps) {
     <Card>
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#FF4571]">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--brand-soft)] text-[var(--brand-primary)]">
             <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
           <div>
@@ -63,39 +63,39 @@ export function ManualVsMilpChart({ baseline }: ManualVsMilpChartProps) {
 
       <CardContent>
         {!baseline ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#2D2929] bg-[#060606]/80 px-4 py-12 text-center">
-            <Info className="h-5 w-5 text-[#8A8384]" aria-hidden="true" />
-            <p className="mt-2 text-xs font-semibold text-[#FAF7F7]">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)]/80 px-4 py-12 text-center">
+            <Info className="h-5 w-5 text-[var(--text-muted)]" aria-hidden="true" />
+            <p className="mt-2 text-xs font-semibold text-[var(--text-primary)]">
               No Baseline Comparison Available Yet
             </p>
-            <p className="mt-1 max-w-sm text-[11px] text-[#B2ACAD]">
+            <p className="mt-1 max-w-sm text-[11px] text-[var(--text-secondary)]">
               Generate recovery plans on the Recovery Command Center (/) to compute live Manual vs. MILP cost, duration, and SLA penalty deltas.
             </p>
           </div>
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 text-xs">
-              <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3">
-                <p className="text-[10px] text-[#B2ACAD]">Est. Cost Savings</p>
-                <p className="mt-1 text-base font-bold tabular-nums text-[#61DF84]">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                <p className="text-[10px] text-[var(--text-secondary)]">Est. Cost Savings</p>
+                <p className="mt-1 text-base font-bold tabular-nums text-[var(--status-success)]">
                   {formatUsd(baseline.estimated_savings_usd)}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3">
-                <p className="text-[10px] text-[#B2ACAD]">SLA Penalties Avoided</p>
-                <p className="mt-1 text-base font-bold tabular-nums text-[#FF4571]">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                <p className="text-[10px] text-[var(--text-secondary)]">SLA Penalties Avoided</p>
+                <p className="mt-1 text-base font-bold tabular-nums text-[var(--brand-primary)]">
                   {formatUsd(baseline.sla_penalties_avoided_usd)}
                 </p>
               </div>
-              <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3">
-                <p className="text-[10px] text-[#B2ACAD]">Time Saved</p>
-                <p className="mt-1 text-base font-bold tabular-nums text-[#FAF7F7]">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                <p className="text-[10px] text-[var(--text-secondary)]">Time Saved</p>
+                <p className="mt-1 text-base font-bold tabular-nums text-[var(--text-primary)]">
                   {baseline.manual_completion_hours - baseline.recommended_completion_hours} hrs
                 </p>
               </div>
-              <div className="rounded-xl border border-[#2D2929] bg-[#060606] p-3">
-                <p className="text-[10px] text-[#B2ACAD]">Protection Gain</p>
-                <p className="mt-1 text-base font-bold tabular-nums text-[#FAF7F7]">
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                <p className="text-[10px] text-[var(--text-secondary)]">Protection Gain</p>
+                <p className="mt-1 text-base font-bold tabular-nums text-[var(--text-primary)]">
                   +{baseline.recommended_orders_protected_count - baseline.manual_orders_protected_count}{" "}
                   orders
                 </p>
@@ -105,21 +105,21 @@ export function ManualVsMilpChart({ baseline }: ManualVsMilpChartProps) {
             <div className="h-[240px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
-                  <CartesianGrid stroke="#E6EBF2" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="metric" stroke="#52627A" fontSize={11} tickLine={false} />
-                  <YAxis stroke="#52627A" fontSize={11} tickLine={false} />
+                  <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
+                  <XAxis dataKey="metric" stroke="var(--chart-axis)" fontSize={11} tickLine={false} />
+                  <YAxis stroke="var(--chart-axis)" fontSize={11} tickLine={false} />
                   <RechartsTooltip
                     contentStyle={{
-                      backgroundColor: "#FFFFFF",
-                      borderColor: "#DCE4EE",
-                      color: "#172338",
+                      backgroundColor: "var(--chart-tooltip-bg)",
+                      borderColor: "var(--chart-tooltip-border)",
+                      color: "var(--text-primary)",
                       borderRadius: "8px",
                       fontSize: "12px",
                     }}
                   />
                   <Legend wrapperStyle={{ fontSize: "11px" }} />
-                  <Bar dataKey="Manual" name="Manual Baseline" fill="#A8B3C2" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="Optimized" name="HiGHS MILP" fill="#FF4571" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Manual" name="Manual Baseline" fill="var(--chart-muted-bar)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="Optimized" name="HiGHS MILP" fill="var(--brand-primary)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>

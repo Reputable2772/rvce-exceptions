@@ -57,7 +57,7 @@ export function RecoveryPerformanceChart({
     <Card>
       <CardHeader className="flex-row items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#61DF84]/10 text-[#61DF84]">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--status-success)]/10 text-[var(--status-success)]">
             <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
           <div>
@@ -86,27 +86,27 @@ export function RecoveryPerformanceChart({
             onRetry={onRetry}
           />
         ) : !hasAnyData ? (
-          <div className="py-12 text-center text-xs text-[#8A8384]">
+          <div className="py-12 text-center text-xs text-[var(--text-muted)]">
             No customer order or audit lifecycle records available yet.
           </div>
         ) : (
           <div className="h-[240px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="#E6EBF2" strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="category" stroke="#52627A" fontSize={10} tickLine={false} />
-                <YAxis stroke="#52627A" fontSize={11} tickLine={false} allowDecimals={false} />
+                <CartesianGrid stroke="var(--chart-grid)" strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="category" stroke="var(--chart-axis)" fontSize={10} tickLine={false} />
+                <YAxis stroke="var(--chart-axis)" fontSize={11} tickLine={false} allowDecimals={false} />
                 <RechartsTooltip
                   contentStyle={{
-                    backgroundColor: "#FFFFFF",
-                    borderColor: "#DCE4EE",
-                    color: "#172338",
+                    backgroundColor: "var(--chart-tooltip-bg)",
+                    borderColor: "var(--chart-tooltip-border)",
+                    color: "var(--text-primary)",
                     borderRadius: "8px",
                     fontSize: "12px",
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: "11px" }} />
-                <Bar dataKey="Count" name="Operational Count" fill="#61DF84" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="Count" name="Operational Count" fill="var(--status-success)" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

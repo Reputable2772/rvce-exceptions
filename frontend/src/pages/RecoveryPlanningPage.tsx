@@ -90,12 +90,12 @@ export function RecoveryPlanningPage() {
       <IncidentSubNav />
 
       {/* Solver Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[#2D2929] bg-[#1B1919] px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] px-6 py-4">
         <div>
-          <h2 className="font-headline text-lg font-semibold text-[#FAF7F7]">
+          <h2 className="font-headline text-lg font-semibold text-[var(--text-primary)]">
             Recovery Planning
           </h2>
-          <p className="text-xs text-[#B2ACAD]">
+          <p className="text-xs text-[var(--text-secondary)]">
             HiGHS MILP multi-objective optimization (CHEAPEST, FASTEST, CUSTOMER_PROTECTION). Only genuinely feasible plans are returned.
           </p>
         </div>
@@ -109,12 +109,12 @@ export function RecoveryPlanningPage() {
             onChange={(e) => setBudgetCap(e.target.value)}
             className="h-8 w-36 text-xs"
           />
-          <label className="flex items-center gap-1.5 text-xs text-[#B2ACAD]">
+          <label className="flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
             <input
               type="checkbox"
               checked={allowRelaxed}
               onChange={(e) => setAllowRelaxed(e.target.checked)}
-              className="accent-[#FF4571]"
+              className="accent-[var(--brand-primary)]"
             />
             Allow relaxed
           </label>
@@ -142,12 +142,12 @@ export function RecoveryPlanningPage() {
                 className={cn(
                   "cursor-pointer rounded-[8px] border p-5 transition-colors",
                   isSelected
-                    ? "border-[#FF4571] bg-[#461921]/35"
-                    : "border-[#2D2929] bg-[#1B1919] hover:bg-[#232020]",
+                    ? "border-[var(--brand-primary)] bg-[var(--brand-soft)]/35"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-card)] hover:bg-[var(--bg-elevated)]",
                 )}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-headline text-base font-semibold text-[#FAF7F7]">
+                  <h3 className="font-headline text-base font-semibold text-[var(--text-primary)]">
                     {plan.objective.replace("_", " ")} Strategy
                   </h3>
                   <StatusPill
@@ -156,15 +156,15 @@ export function RecoveryPlanningPage() {
                     showDot={false}
                   />
                 </div>
-                <p className="mt-3 font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
+                <p className="mt-3 font-headline text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                   {formatUsd(plan.estimated_cost_usd)}
                 </p>
-                <p className="mt-1 text-xs text-[#B2ACAD]">
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">
                   {plan.completion_hours}h completion · {plan.orders_protected_count} protected /{" "}
                   {plan.orders_at_risk_count} at risk
                 </p>
-                <div className="mt-4 flex items-center justify-between border-t border-[#2D2929] pt-3">
-                  <span className="font-mono text-[11px] text-[#8A8384]">
+                <div className="mt-4 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
+                  <span className="font-mono text-[11px] text-[var(--text-muted)]">
                     {plan.actions.length} action(s)
                   </span>
                   <Button
@@ -184,20 +184,20 @@ export function RecoveryPlanningPage() {
           })}
         </div>
       ) : (
-        <div className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6 text-xs text-[#B2ACAD]">
-          Click <strong className="text-[#FAF7F7]">Generate Recovery Plans</strong> to solve up to 3 MILP strategies for{" "}
-          <span className="font-mono text-[#28D5D1]">{disruption?.po_number ?? "the active disruption"}</span>.
+        <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-xs text-[var(--text-secondary)]">
+          Click <strong className="text-[var(--text-primary)]">Generate Recovery Plans</strong> to solve up to 3 MILP strategies for{" "}
+          <span className="font-mono text-[var(--brand-tertiary)]">{disruption?.po_number ?? "the active disruption"}</span>.
         </div>
       )}
 
       {/* What-If Simulation */}
-      <section className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6">
+      <section className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="font-headline text-base font-semibold text-[#FAF7F7]">
+            <h3 className="font-headline text-base font-semibold text-[var(--text-primary)]">
               What-If Simulation
             </h3>
-            <p className="text-xs text-[#B2ACAD]">
+            <p className="text-xs text-[var(--text-secondary)]">
               Stateless live MILP solve without mutating database state.
             </p>
           </div>
@@ -214,18 +214,18 @@ export function RecoveryPlanningPage() {
 
         <div className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2">
           <label className="flex flex-col gap-2 text-xs">
-            <span className="font-medium text-[#FAF7F7]">Delay Duration ({simDelay} days)</span>
+            <span className="font-medium text-[var(--text-primary)]">Delay Duration ({simDelay} days)</span>
             <input
               type="range"
               min={2}
               max={14}
               value={simDelay}
               onChange={(e) => setSimDelay(Number(e.target.value))}
-              className="accent-[#FF4571]"
+              className="accent-[var(--brand-primary)]"
             />
           </label>
           <label className="flex flex-col gap-2 text-xs">
-            <span className="font-medium text-[#FAF7F7]">
+            <span className="font-medium text-[var(--text-primary)]">
               Budget Cap ({formatUsd(simBudget)})
             </span>
             <input
@@ -235,29 +235,29 @@ export function RecoveryPlanningPage() {
               step={250}
               value={simBudget}
               onChange={(e) => setSimBudget(Number(e.target.value))}
-              className="accent-[#28D5D1]"
+              className="accent-[var(--brand-tertiary)]"
             />
           </label>
         </div>
 
         {simulationResult && (
-          <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#2D2929] pt-4 text-xs sm:grid-cols-3">
-            <div className="rounded-[4px] bg-[#232020] p-3">
-              <span className="text-[#8A8384]">Shortfall Delta</span>
-              <p className="font-mono text-base font-semibold text-[#FFC047]">
+          <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[var(--border-subtle)] pt-4 text-xs sm:grid-cols-3">
+            <div className="rounded-[4px] bg-[var(--bg-elevated)] p-3">
+              <span className="text-[var(--text-muted)]">Shortfall Delta</span>
+              <p className="font-mono text-base font-semibold text-[var(--status-warning)]">
                 {simulationResult.diff_from_baseline.shortfall_delta_boxes >= 0 ? "+" : ""}
                 {simulationResult.diff_from_baseline.shortfall_delta_boxes} boxes
               </p>
             </div>
-            <div className="rounded-[4px] bg-[#232020] p-3">
-              <span className="text-[#8A8384]">Min Cost Delta</span>
-              <p className="font-mono text-base font-semibold text-[#FAF7F7]">
+            <div className="rounded-[4px] bg-[var(--bg-elevated)] p-3">
+              <span className="text-[var(--text-muted)]">Min Cost Delta</span>
+              <p className="font-mono text-base font-semibold text-[var(--text-primary)]">
                 {formatUsd(simulationResult.diff_from_baseline.min_feasible_cost_delta_usd)}
               </p>
             </div>
-            <div className="rounded-[4px] bg-[#232020] p-3">
-              <span className="text-[#8A8384]">Newly At-Risk Orders</span>
-              <p className="font-mono text-base font-semibold text-[#FF676F]">
+            <div className="rounded-[4px] bg-[var(--bg-elevated)] p-3">
+              <span className="text-[var(--text-muted)]">Newly At-Risk Orders</span>
+              <p className="font-mono text-base font-semibold text-[var(--status-danger)]">
                 {simulationResult.diff_from_baseline.newly_at_risk_orders.join(", ") || "None"}
               </p>
             </div>

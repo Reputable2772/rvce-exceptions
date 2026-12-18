@@ -64,12 +64,12 @@ function extractCoordinates(
 
 function getRouteColor(status: string): string {
   const s = status.toUpperCase();
-  if (s === "SAFE" || s === "PROTECTED" || s === "ON_TRACK" || s === "ARRIVED") return "#61DF84";
-  if (s === "DELAYED") return "#FFC047";
+  if (s === "SAFE" || s === "PROTECTED" || s === "ON_TRACK" || s === "ARRIVED") return "var(--status-success)";
+  if (s === "DELAYED") return "var(--status-warning)";
   if (s === "AT_RISK" || s === "DISRUPTED" || s === "SHORTAGE" || s === "NEWLY_AT_RISK") {
-    return "#FF676F";
+    return "var(--status-danger)";
   }
-  return "#FF4571";
+  return "var(--brand-primary)";
 }
 
 function getKindLabel(kind: GeoEntity["kind"]): string {
@@ -271,8 +271,8 @@ export function SupplyNetworkMap({
     const scr = geoMap.get("WH-SCR");
     const stm = geoMap.get("WH-STM");
     const nsh = geoMap.get("WH-NSH");
-    if (stm && scr) addRoute("lane-stm-scr", stm, scr, "#FF4571", "NETWORK_RELATIONSHIP");
-    if (nsh && scr) addRoute("lane-nsh-scr", nsh, scr, "#FF4571", "NETWORK_RELATIONSHIP");
+    if (stm && scr) addRoute("lane-stm-scr", stm, scr, "var(--brand-primary)", "NETWORK_RELATIONSHIP");
+    if (nsh && scr) addRoute("lane-nsh-scr", nsh, scr, "var(--brand-primary)", "NETWORK_RELATIONSHIP");
 
     return routes;
   }, [shipments, graph, geoMap, geoEntities, suppliers]);
@@ -387,7 +387,7 @@ export function SupplyNetworkMap({
         tracker.bindTooltip(
           `<div style="font-size:11px;line-height:1.35">
             <strong>${r.shipment.shipment_code}</strong> • ${r.shipment.po_number}<br/>
-            <span style="color:#5F7390">${r.from.id} → ${r.to.id} (${r.shipment.progress_pct}%)</span><br/>
+            <span style="color:var(--text-secondary)">${r.from.id} → ${r.to.id} (${r.shipment.progress_pct}%)</span><br/>
             <span style="color:${r.color};font-weight:600">${r.shipment.health}</span>
           </div>`,
           { direction: "top", offset: [0, -6] },
@@ -416,7 +416,7 @@ export function SupplyNetworkMap({
       marker.bindTooltip(
         `<div style="font-size:11px;line-height:1.35">
           <strong>${g.label}</strong><br/>
-          <span style="color:#5F7390">${getKindLabel(g.kind)} • ${g.city ?? g.id}</span><br/>
+          <span style="color:var(--text-secondary)">${getKindLabel(g.kind)} • ${g.city ?? g.id}</span><br/>
           <span style="color:${color};font-weight:600">${g.status}</span>
         </div>`,
         { direction: "top", offset: [0, -6] },
@@ -478,7 +478,7 @@ export function SupplyNetworkMap({
       <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#FF4571]">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--brand-soft)] text-[var(--brand-primary)]">
               <Compass className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
             <CardTitle>Supply Network Map</CardTitle>
@@ -541,17 +541,17 @@ export function SupplyNetworkMap({
 
       <CardContent>
         {geoEntities.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#2D2929] bg-[#232020] px-6 py-10 text-center">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[#2D2929] bg-[#1B1919] text-[#8A8384] shadow-2xs">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-6 py-10 text-center">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-card)] text-[var(--text-muted)] shadow-2xs">
               <MapPin className="h-4 w-4" aria-hidden="true" />
             </div>
-            <p className="mt-3 text-xs font-semibold text-[#FAF7F7]">Location data unavailable</p>
-            <p className="mt-1 max-w-lg text-[11px] text-[#B2ACAD]">
+            <p className="mt-3 text-xs font-semibold text-[var(--text-primary)]">Location data unavailable</p>
+            <p className="mt-1 max-w-lg text-[11px] text-[var(--text-secondary)]">
               No geographic coordinates (<span className="font-mono">lat</span> &amp; <span className="font-mono">lng</span> or <span className="font-mono">latitude</span> &amp; <span className="font-mono">longitude</span>) were returned by <span className="font-mono">GET /api/v1/overview</span> on <span className="font-mono">warehouses[]</span>, <span className="font-mono">suppliers[]</span>, or <span className="font-mono">customer_orders[]</span>.
             </p>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-xl border border-[#2D2929] bg-[#232020]">
+          <div className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]">
             <div
               className="relative z-0 transition-transform duration-300 ease-out"
               style={{
@@ -562,19 +562,19 @@ export function SupplyNetworkMap({
               <div
                 ref={mapContainerRef}
                 aria-label="OpenStreetMap Supply Network"
-                className="h-[300px] sm:h-[360px] w-full bg-[#232020]"
+                className="h-[300px] sm:h-[360px] w-full bg-[var(--bg-elevated)]"
               />
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#2D2929] bg-[#1B1919] px-4 py-2 text-[10px] text-[#B2ACAD]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-[10px] text-[var(--text-secondary)]">
               <div className="flex items-center gap-3">
                 <span className={cn("inline-flex items-center gap-1")}>
-                  <span className="h-2 w-2 rounded-full bg-[#61DF84]" /> Protected / On Track
+                  <span className="h-2 w-2 rounded-full bg-[var(--status-success)]" /> Protected / On Track
                 </span>
                 <span className={cn("inline-flex items-center gap-1")}>
-                  <span className="h-2 w-2 rounded-full bg-[#FFC047]" /> Delayed
+                  <span className="h-2 w-2 rounded-full bg-[var(--status-warning)]" /> Delayed
                 </span>
                 <span className={cn("inline-flex items-center gap-1")}>
-                  <span className="h-2 w-2 rounded-full bg-[#FF676F]" /> At Risk
+                  <span className="h-2 w-2 rounded-full bg-[var(--status-danger)]" /> At Risk
                 </span>
               </div>
               <span>Click any marker to inspect node details • Tiles © OpenStreetMap</span>

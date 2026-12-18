@@ -71,12 +71,12 @@ export function IncidentWorkspacePage() {
       <IncidentSubNav />
 
       {/* Top Strategy Banner */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[#28D5D1]/40 bg-[#1B1919] px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[var(--brand-tertiary)]/40 bg-[var(--bg-card)] px-6 py-4">
         <div className="flex flex-col gap-0.5">
-          <span className="text-xs font-semibold uppercase tracking-wider text-[#28D5D1]">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[var(--brand-tertiary)]">
             {plansResult ? "Recovery Strategy Available" : "Disruption Impact & Blast Radius"}
           </span>
-          <p className="text-sm text-[#B2ACAD]">
+          <p className="text-sm text-[var(--text-secondary)]">
             {plansResult
               ? `${plansResult.feasible_count} feasible MILP plan(s) computed. Compare CHEAPEST, FASTEST, and CUSTOMER_PROTECTION.`
               : disruption?.status === "NEEDS_CONFIRMATION"
@@ -88,14 +88,14 @@ export function IncidentWorkspacePage() {
           {disruption?.status === "NEEDS_CONFIRMATION" ? (
             <Link
               to="/incidents/confirm"
-              className="rounded-[4px] border border-[#FFC047] bg-[#FFC047] px-4 py-2 text-sm font-medium text-[#060606]"
+              className="rounded-[4px] border border-[var(--status-warning)] bg-[var(--status-warning)] px-4 py-2 text-sm font-medium text-[var(--bg-canvas)]"
             >
               Confirm Extraction
             </Link>
           ) : (
             <Link
               to="/incidents/planning"
-              className="rounded-[4px] border border-[#2D2929] bg-[#232020] px-4 py-2 text-sm font-medium text-[#FAF7F7] hover:bg-[#1B1919]"
+              className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-card)]"
             >
               Review Plan Comparison
             </Link>
@@ -104,10 +104,10 @@ export function IncidentWorkspacePage() {
       </div>
 
       {/* Active Disruption Workspace Header Card */}
-      <article className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6">
+      <article className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-medium uppercase tracking-wider text-[#FF4571]">
+            <span className="text-xs font-medium uppercase tracking-wider text-[var(--brand-primary)]">
               Active Disruption Workspace
             </span>
             {disruption && (
@@ -117,12 +117,12 @@ export function IncidentWorkspacePage() {
               />
             )}
           </div>
-          <h2 className="font-headline text-xl font-semibold text-[#FAF7F7]">
+          <h2 className="font-headline text-xl font-semibold text-[var(--text-primary)]">
             {disruption
               ? `${disruption.supplier_name ?? disruption.supplier_id ?? "Supplier"} (${disruption.supplier_id ?? "—"})`
               : "No Active Disruption Selected"}
           </h2>
-          <p className="font-mono text-xs text-[#B2ACAD]">
+          <p className="font-mono text-xs text-[var(--text-secondary)]">
             {disruption
               ? `${disruption.po_number ?? "PO-Pending"} · ${disruption.sku ?? "SKU-Pending"} · ${disruption.warehouse_code ?? "WH-SCR"} · Delayed ${disruption.delay_days ?? 0} Days · Revised Delivery ${disruption.revised_delivery ?? "Pending"}`
               : "Start by registering a disruption in Intake."}
@@ -147,30 +147,30 @@ export function IncidentWorkspacePage() {
 
       {/* 4 KPI Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-4">
-          <span className="text-xs font-medium text-[#B2ACAD]">Physical Stock</span>
-          <p className="mt-1 font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
+        <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
+          <span className="text-xs font-medium text-[var(--text-secondary)]">Physical Stock</span>
+          <p className="mt-1 font-headline text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {impactSummary?.physical_stock ?? networkInventory[0]?.physical ?? 0}{" "}
-            <span className="text-xs font-normal text-[#B2ACAD]">boxes</span>
+            <span className="text-xs font-normal text-[var(--text-secondary)]">boxes</span>
           </p>
         </div>
-        <div className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-4">
-          <span className="text-xs font-medium text-[#B2ACAD]">Reserved Stock</span>
-          <p className="mt-1 font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
+        <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
+          <span className="text-xs font-medium text-[var(--text-secondary)]">Reserved Stock</span>
+          <p className="mt-1 font-headline text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {impactSummary?.reserved_stock ?? networkInventory[0]?.reserved ?? 0}{" "}
-            <span className="text-xs font-normal text-[#B2ACAD]">boxes</span>
+            <span className="text-xs font-normal text-[var(--text-secondary)]">boxes</span>
           </p>
         </div>
-        <div className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-4">
-          <span className="text-xs font-medium text-[#B2ACAD]">Available To Promise</span>
-          <p className="mt-1 font-headline text-2xl font-bold tabular-nums text-[#61DF84]">
+        <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
+          <span className="text-xs font-medium text-[var(--text-secondary)]">Available To Promise</span>
+          <p className="mt-1 font-headline text-2xl font-bold tabular-nums text-[var(--status-success)]">
             {impactSummary?.available_to_promise ?? networkInventory[0]?.available_to_promise ?? 0}{" "}
-            <span className="text-xs font-normal text-[#B2ACAD]">boxes</span>
+            <span className="text-xs font-normal text-[var(--text-secondary)]">boxes</span>
           </p>
         </div>
-        <div className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-4">
-          <span className="text-xs font-medium text-[#B2ACAD]">Net Shortfall</span>
-          <p className="mt-1 font-headline text-2xl font-bold tabular-nums text-[#FF676F]">
+        <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
+          <span className="text-xs font-medium text-[var(--text-secondary)]">Net Shortfall</span>
+          <p className="mt-1 font-headline text-2xl font-bold tabular-nums text-[var(--status-danger)]">
             {formatQuantity(impactSummary?.net_shortfall_boxes ?? 0, "boxes")}
           </p>
         </div>

@@ -79,9 +79,9 @@ export function DisruptionConfirmationPage() {
       <IncidentSubNav />
 
       {!disruption ? (
-        <div className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6 text-xs text-[#B2ACAD]">
+        <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6 text-xs text-[var(--text-secondary)]">
           No disruption selected.{" "}
-          <Link to="/incidents/intake" className="text-[#FF4571] underline">
+          <Link to="/incidents/intake" className="text-[var(--brand-primary)] underline">
             Go to Disruption Intake
           </Link>
           .
@@ -89,12 +89,12 @@ export function DisruptionConfirmationPage() {
       ) : (
         <>
           {/* Confidence Threshold Alert */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[#FFC047]/60 bg-[#1B1919] px-6 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[var(--status-warning)]/60 bg-[var(--bg-card)] px-6 py-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="mt-0.5 h-5 w-5 text-[#FFC047]" aria-hidden="true" />
+              <AlertTriangle className="mt-0.5 h-5 w-5 text-[var(--status-warning)]" aria-hidden="true" />
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-sm font-semibold text-[#FAF7F7]">
+                  <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                     Confidence Threshold Alert · {disruption.status}
                   </h2>
                   <StatusPill
@@ -102,7 +102,7 @@ export function DisruptionConfirmationPage() {
                     tone={disruption.requires_confirmation ? "warning" : "success"}
                   />
                 </div>
-                <p className="mt-0.5 text-xs text-[#B2ACAD]">
+                <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                   Planning is blocked while status is NEEDS_CONFIRMATION. Verify extracted entities against ERP records.
                 </p>
               </div>
@@ -113,33 +113,33 @@ export function DisruptionConfirmationPage() {
           </div>
 
           {showRaw && disruption.raw_payload && (
-            <pre className="overflow-x-auto rounded-[6px] border border-[#2D2929] bg-[#232020] p-4 font-mono text-[11px] text-[#B2ACAD]">
+            <pre className="overflow-x-auto rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4 font-mono text-[11px] text-[var(--text-secondary)]">
               {disruption.raw_payload}
             </pre>
           )}
 
           {/* Warehouse Stock Baseline */}
           {scrantonInv && (
-            <section className="rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-5">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#B2ACAD]">
+            <section className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Warehouse Stock Baseline ({scrantonInv.warehouse_code})
               </h3>
               <div className="mt-3 grid grid-cols-3 gap-4 text-xs">
                 <div>
-                  <span className="text-[#8A8384]">Physical</span>
-                  <p className="font-mono text-base font-semibold text-[#FAF7F7]">
+                  <span className="text-[var(--text-muted)]">Physical</span>
+                  <p className="font-mono text-base font-semibold text-[var(--text-primary)]">
                     {scrantonInv.physical} boxes
                   </p>
                 </div>
                 <div>
-                  <span className="text-[#8A8384]">Reserved</span>
-                  <p className="font-mono text-base font-semibold text-[#FAF7F7]">
+                  <span className="text-[var(--text-muted)]">Reserved</span>
+                  <p className="font-mono text-base font-semibold text-[var(--text-primary)]">
                     {scrantonInv.reserved} boxes
                   </p>
                 </div>
                 <div>
-                  <span className="text-[#8A8384]">ATP</span>
-                  <p className="font-mono text-base font-semibold text-[#61DF84]">
+                  <span className="text-[var(--text-muted)]">ATP</span>
+                  <p className="font-mono text-base font-semibold text-[var(--status-success)]">
                     {scrantonInv.available_to_promise} boxes
                   </p>
                 </div>
@@ -150,27 +150,27 @@ export function DisruptionConfirmationPage() {
           {/* Extraction Review Form */}
           <form
             onSubmit={(e) => void handleConfirm(e)}
-            className="flex flex-col gap-5 rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6"
+            className="flex flex-col gap-5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6"
           >
-            <h3 className="font-headline text-base font-semibold text-[#FAF7F7]">
+            <h3 className="font-headline text-base font-semibold text-[var(--text-primary)]">
               Disruption Extraction Review
             </h3>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <label className="flex flex-col gap-1 text-xs">
-                <span className="font-medium text-[#FAF7F7]">Supplier ID</span>
+                <span className="font-medium text-[var(--text-primary)]">Supplier ID</span>
                 <Input value={supplierId} onChange={(e) => setSupplierId(e.target.value)} />
               </label>
               <label className="flex flex-col gap-1 text-xs">
-                <span className="font-medium text-[#FAF7F7]">Purchase Order ID</span>
+                <span className="font-medium text-[var(--text-primary)]">Purchase Order ID</span>
                 <Input value={poNumber} onChange={(e) => setPoNumber(e.target.value)} />
               </label>
               <label className="flex flex-col gap-1 text-xs">
-                <span className="font-medium text-[#FAF7F7]">Product SKU</span>
+                <span className="font-medium text-[var(--text-primary)]">Product SKU</span>
                 <Input value={sku} onChange={(e) => setSku(e.target.value)} />
               </label>
               <label className="flex flex-col gap-1 text-xs">
-                <span className="font-medium text-[#FAF7F7]">Affected Quantity (boxes)</span>
+                <span className="font-medium text-[var(--text-primary)]">Affected Quantity (boxes)</span>
                 <Input
                   type="number"
                   min={1}
@@ -179,14 +179,14 @@ export function DisruptionConfirmationPage() {
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs">
-                <span className="font-medium text-[#FAF7F7]">Original Delivery Date</span>
+                <span className="font-medium text-[var(--text-primary)]">Original Delivery Date</span>
                 <Input
                   value={originalDelivery}
                   onChange={(e) => setOriginalDelivery(e.target.value)}
                 />
               </label>
               <label className="flex flex-col gap-1 text-xs">
-                <span className="font-medium text-[#FAF7F7]">Revised Delivery Date</span>
+                <span className="font-medium text-[var(--text-primary)]">Revised Delivery Date</span>
                 <Input
                   value={revisedDelivery}
                   onChange={(e) => setRevisedDelivery(e.target.value)}
@@ -194,14 +194,14 @@ export function DisruptionConfirmationPage() {
               </label>
             </div>
 
-            <label className="flex items-start gap-2.5 rounded-[6px] border border-[#2D2929] bg-[#232020] p-3.5 text-xs">
+            <label className="flex items-start gap-2.5 rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5 text-xs">
               <input
                 type="checkbox"
                 checked={confirmedCheck}
                 onChange={(e) => setConfirmedCheck(e.target.checked)}
-                className="mt-0.5 accent-[#FF4571]"
+                className="mt-0.5 accent-[var(--brand-primary)]"
               />
-              <span className="text-[#FAF7F7]">
+              <span className="text-[var(--text-primary)]">
                 Extraction Confidence Override · Confirmed by Michael Scott (Operations Manager)
               </span>
             </label>

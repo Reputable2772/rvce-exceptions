@@ -34,42 +34,42 @@ function getCategoryMeta(category: OrderCategory) {
     case "NEWLY_AT_RISK":
       return {
         label: "Newly At Risk",
-        border: "border-[#FC1D95] bg-[#FC1D95]/5 shadow-[0_0_0_1px_rgba(252,29,149,0.2)]",
+        border: "border-[var(--brand-primary)] bg-[var(--brand-soft)]",
         tone: "critical" as const,
         icon: Sparkles,
-        iconColor: "text-[#FC1D95]",
+        iconColor: "text-[var(--brand-primary)]",
       };
     case "AT_RISK":
       return {
         label: "At Risk",
-        border: "border-[#FF676F]/45 bg-[#FF676F]/5",
+        border: "border-[var(--status-danger)]/45 bg-[var(--status-danger)]/5",
         tone: "critical" as const,
         icon: ShieldAlert,
-        iconColor: "text-[#FF676F]",
+        iconColor: "text-[var(--status-danger)]",
       };
     case "PROTECTED":
       return {
         label: "Protected",
-        border: "border-[#61DF84]/40 bg-[#61DF84]/5",
+        border: "border-[var(--status-success)]/40 bg-[var(--status-success)]/5",
         tone: "success" as const,
         icon: CheckCircle2,
-        iconColor: "text-[#61DF84]",
+        iconColor: "text-[var(--status-success)]",
       };
     case "UNAFFECTED":
       return {
         label: "Unaffected",
-        border: "border-[#2D2929] bg-[#232020]",
+        border: "border-[var(--border-subtle)] bg-[var(--bg-elevated)]",
         tone: "primary" as const,
         icon: CheckCircle2,
-        iconColor: "text-[#00A3FE]",
+        iconColor: "text-[var(--brand-tertiary)]",
       };
     default:
       return {
         label: "Unknown",
-        border: "border-[#2D2929] bg-[#232020]",
+        border: "border-[var(--border-subtle)] bg-[var(--bg-elevated)]",
         tone: "neutral" as const,
         icon: HelpCircle,
-        iconColor: "text-[#8A8384]",
+        iconColor: "text-[var(--text-muted)]",
       };
   }
 }
@@ -98,7 +98,7 @@ export function CustomerImpactSpotlight({
       <CardHeader className="flex-col gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#461921] text-[#00A3FE]">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-soft)] text-[var(--brand-tertiary)]">
               <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
             <CardTitle>Customer Impact Spotlight</CardTitle>
@@ -106,7 +106,7 @@ export function CustomerImpactSpotlight({
               <StatusPill label="SIMULATED IMPACT" tone="warning" showDot={false} />
             )}
             {counts.NEWLY_AT_RISK > 0 && (
-              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#FC1D95]/40 bg-[#FC1D95]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#FC1D95]">
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[var(--brand-primary)]/40 bg-[var(--brand-soft)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--brand-primary)]">
                 <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                 {counts.NEWLY_AT_RISK} Newly At Risk
               </span>
@@ -133,7 +133,7 @@ export function CustomerImpactSpotlight({
             <Skeleton className="h-24 w-full" />
           </div>
         ) : orders.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-[#2D2929] bg-[#232020] px-6 py-8 text-center text-xs text-[#B2ACAD]">
+          <div className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-6 py-8 text-center text-xs text-[var(--text-secondary)]">
             No customer order records available yet. Connect to the backend or ingest a disruption to inspect customer exposure.
           </div>
         ) : (
@@ -153,24 +153,24 @@ export function CustomerImpactSpotlight({
                   className={cn(
                     "flex min-w-0 flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer",
                     meta.border,
-                    isSelected && "ring-2 ring-[#00A3FE] ring-offset-1",
+                    isSelected && "ring-2 ring-[var(--brand-primary)] ring-offset-1",
                     "hover:-translate-y-0.5 hover:shadow-sm",
                   )}
                 >
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="shrink-0 whitespace-nowrap font-mono text-xs font-bold text-[#FAF7F7]">
+                      <span className="shrink-0 whitespace-nowrap font-mono text-xs font-bold text-[var(--text-primary)]">
                         {order.order_number}
                       </span>
                       <StatusPill label={meta.label} tone={meta.tone} showDot={false} />
                     </div>
-                    <p className="truncate text-xs font-semibold text-[#FAF7F7]">
+                    <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
                       {order.customer_name}
                     </p>
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between border-t border-[#2D2929]/70 pt-2 text-[11px] text-[#B2ACAD]">
-                    <span className="inline-flex items-center gap-1 font-medium text-[#FAF7F7] tabular-nums">
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--border-subtle)]/70 pt-2 text-[11px] text-[var(--text-secondary)]">
+                    <span className="inline-flex items-center gap-1 font-medium text-[var(--text-primary)] tabular-nums">
                       <Icon className={cn("h-3 w-3", meta.iconColor)} aria-hidden="true" />
                       {formatQuantity(order.quantity)}
                     </span>
