@@ -124,7 +124,7 @@ export async function persistAndAnalyzeDisruption(
         | "HUMAN_CONFIRMED"
         | "MQTT",
       raw_payload: extracted.raw_payload,
-      supplier_id: extracted.supplier_id,
+      supplier_id: extracted.supplier_code,
       supplier_name: extracted.supplier_name,
       po_number: extracted.po_number,
       sku: extracted.sku,
@@ -289,11 +289,16 @@ export function registerDisruptionRoutes(app: FastifyInstance, db: DbAdapter): v
       );
 
       return {
-        disruption: mapDisruptionRow(
-          updated!,
-          validated.supplier_name,
-          validated.warehouse_code,
-        ),
+        disruption: {
+          ...mapDisruptionRow(
+            updated!,
+            validated.supplier_name,
+            validated.warehouse_code,
+          ),
+          supplier_id: validated.supplier_code,
+          po_number: validated.po_number,
+          sku: validated.sku,
+        },
         impact_summary: impact.impact_summary,
         affected_orders: impact.affected_orders,
         blast_radius: impact.blast_radius,

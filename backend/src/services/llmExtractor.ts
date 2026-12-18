@@ -19,6 +19,7 @@ export interface ValidatedExtractionResult {
   extraction_mode: "LLM" | "REGEX_FALLBACK";
   raw_payload: string;
   supplier_id: string | null;
+  supplier_code: string | null;
   supplier_name: string | null;
   po_id: string | null;
   po_number: string | null;
@@ -342,7 +343,8 @@ export async function validateAgainstDb(
   return {
     extraction_mode: extractionMode,
     raw_payload: rawPayload,
-    supplier_id: supplier?.code ?? null,
+    supplier_id: supplier?.id ?? null,
+    supplier_code: supplier?.code ?? null,
     supplier_name: supplier?.name ?? null,
     po_id: po?.id ?? null,
     po_number: po?.po_number ?? extracted.po_number,
