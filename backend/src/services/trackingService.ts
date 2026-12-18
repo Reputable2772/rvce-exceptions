@@ -19,7 +19,9 @@ interface ShipmentRow extends Record<string, unknown> {
   po_number: string;
   supplier_code: string | null;
   supplier_name: string | null;
+  supplier_location?: string | null;
   customer_name?: string | null;
+  order_location?: string | null;
   carrier: string;
   warehouse_code: string;
   warehouse_name: string;
@@ -114,9 +116,18 @@ function buildTrackedShipment(
       : null);
 
   const isOutbound = shipment.direction === "OUTBOUND";
-  const originCity = shipment.supplier_code
-    ? resolveGeoLocation(shipment.supplier_code).city
-    : undefined;
+  const whGeo = resolveGeoLocation(shipment.warehouse_code, shipment.warehouse_location);
+  const supGeo = shipment.supplier_code
+    ? resolveGeoLocation(shipment.supplier_code, shipment.supplier_location)
+    : {};
+  const ordGeo = isOutbound
+    ? resolveGeoLocation(shipment.po_number, shipment.order_location)
+    : {};
+
+  const originGeo = isOutbound ? whGeo : supGeo;
+  const destGeo = isOutbound ? ordGeo : whGeo;
+  const originCity = originGeo.city;
+
   const originLabel = isOutbound
     ? `${shipment.warehouse_name} (${shipment.warehouse_location})`
     : shipment.supplier_name
@@ -125,8 +136,17 @@ function buildTrackedShipment(
         : shipment.supplier_name
       : originCity ?? "Unknown Origin";
   const destinationLabel = isOutbound
-    ? shipment.customer_name ?? "Customer Delivery"
+    ? `${shipment.customer_name ?? "Customer Delivery"}${destGeo.city ? ` (${destGeo.city})` : ""}`
     : `${shipment.warehouse_name} (${shipment.warehouse_location})`;
+
+  const movementPings = sorted.filter(
+    (e) => e.event_type === "IN_TRANSIT" || e.event_type === "LOCATION_UPDATE",
+  ).length;
+  const baseProgress = PROGRESS_BY_STATUS[shipment.status] ?? 20;
+  const progressPct =
+    shipment.status === "ARRIVED"
+      ? 100
+      : Math.min(95, baseProgress + movementPings * 8);
 
   const latestEvent: TrackingLatestEvent | null = latest
     ? {
@@ -149,6 +169,10 @@ function buildTrackedShipment(
     supplier_name: shipment.supplier_name,
     origin_label: originLabel,
     destination_label: destinationLabel,
+    origin_lat: originGeo.lat ?? null,
+    origin_lng: originGeo.lng ?? null,
+    dest_lat: destGeo.lat ?? null,
+    dest_lng: destGeo.lng ?? null,
     carrier: shipment.carrier,
     warehouse_code: shipment.warehouse_code,
     sku: product.sku,
@@ -164,7 +188,7 @@ function buildTrackedShipment(
     event_source: latest?.event_source ?? "SIMULATED",
     telemetry_mode_note: TELEMETRY_MODE_NOTE,
     buffered_offline: Boolean(shipment.buffered_offline),
-    progress_pct: PROGRESS_BY_STATUS[shipment.status] ?? 0,
+    progress_pct: progressPct,
     telemetry_events_count: sorted.length,
     latest_event: latestEvent,
   };
@@ -177,7 +201,7 @@ async function loadShipmentContext(db: DbAdapter): Promise<{
 }> {
   const inboundShipments = await db.all<ShipmentRow>(
     `SELECT s.shipment_code, 'INBOUND' AS direction, po.po_number, sup.code AS supplier_code,
-            sup.name AS supplier_name, NULL AS customer_name, s.carrier, dw.code AS warehouse_code,
+            sup.name AS supplier_name, sup.location AS supplier_location, NULL AS customer_name, NULL AS order_location, s.carrier, dw.code AS warehouse_code,
             dw.name AS warehouse_name, dw.location AS warehouse_location,
             s.status, s.last_event_at, s.expected_arrival, po.revised_delivery, s.buffered_offline
      FROM shipments s
@@ -189,7 +213,7 @@ async function loadShipmentContext(db: DbAdapter): Promise<{
 
   const outboundShipments = await db.all<ShipmentRow>(
     `SELECT cs.shipment_code, 'OUTBOUND' AS direction, co.order_number AS po_number, dw.code AS supplier_code,
-            co.customer_name AS supplier_name, co.customer_name AS customer_name, cs.carrier, dw.code AS warehouse_code,
+            co.customer_name AS supplier_name, dw.location AS supplier_location, co.customer_name AS customer_name, co.delivery_location AS order_location, cs.carrier, dw.code AS warehouse_code,
             dw.name AS warehouse_name, dw.location AS warehouse_location,
             cs.status, cs.last_event_at, cs.expected_arrival, NULL AS revised_delivery, 0 AS buffered_offline
      FROM customer_shipments cs

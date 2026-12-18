@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { NormalizedApiError } from "@/api/client";
+import { useOverviewQuery } from "@/api/overview";
 import { useGeneratePlansMutation } from "@/api/plans";
 import { CustomerImpactSpotlight } from "@/components/command-center/CustomerImpactSpotlight";
 import { IncidentSubNav } from "@/components/incidents/IncidentSubNav";
@@ -23,8 +24,10 @@ export function IncidentWorkspacePage() {
   const generateMutation = useGeneratePlansMutation();
   const [selectedGraphNodeId, setSelectedGraphNodeId] = useState<string | null>(null);
 
+  const { data: overview } = useOverviewQuery();
   const {
     disruption,
+    setDisruption,
     impactSummary,
     affectedOrders,
     blastRadiusGraph,
@@ -35,6 +38,22 @@ export function IncidentWorkspacePage() {
     plansResult,
     setPlansResult,
   } = useIncidentContext();
+
+  const activeDisruptions = overview?.active_disruptions ?? [];
+  const matchedWarehouse =
+    networkInventory.find(
+      (w) =>
+        (!disruption?.warehouse_code || w.warehouse_code === disruption.warehouse_code) &&
+        (!disruption?.sku || !w.sku || w.sku === disruption.sku),
+    ) ??
+    (disruption?.warehouse_code
+      ? networkInventory.find((w) => w.warehouse_code === disruption.warehouse_code)
+      : undefined);
+
+  const physicalStock = impactSummary?.physical_stock ?? matchedWarehouse?.physical ?? null;
+  const reservedStock = impactSummary?.reserved_stock ?? matchedWarehouse?.reserved ?? null;
+  const atpStock = impactSummary?.available_to_promise ?? matchedWarehouse?.available_to_promise ?? null;
+  const netShortfall = impactSummary?.net_shortfall_boxes ?? null;
 
   const handleGeneratePlans = async () => {
     if (!disruption) {
@@ -124,12 +143,29 @@ export function IncidentWorkspacePage() {
           </h2>
           <p className="font-mono text-xs text-[var(--text-secondary)]">
             {disruption
-              ? `${disruption.po_number ?? "PO-Pending"} · ${disruption.sku ?? "SKU-Pending"} · ${disruption.warehouse_code ?? "WH-SCR"} · Delayed ${disruption.delay_days ?? 0} Days · Revised Delivery ${disruption.revised_delivery ?? "Pending"}`
+              ? `${disruption.po_number ?? "PO-Pending"} · ${disruption.sku ?? "SKU-Pending"} · ${disruption.warehouse_code ?? matchedWarehouse?.warehouse_code ?? "—"} · Delayed ${disruption.delay_days ?? 0} Days · Revised Delivery ${disruption.revised_delivery ?? "Pending"}`
               : "Start by registering a disruption in Intake."}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {activeDisruptions.length > 0 && (
+            <select
+              aria-label="Select active disruption"
+              value={disruption?.id ?? ""}
+              onChange={(e) => {
+                const next = activeDisruptions.find((d) => d.id === e.target.value);
+                if (next) setDisruption(next);
+              }}
+              className="h-9 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs font-mono text-[var(--text-primary)]"
+            >
+              {activeDisruptions.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.po_number ?? d.id} · {d.warehouse_code ?? "—"} ({d.status})
+                </option>
+              ))}
+            </select>
+          )}
           <Button asChild variant="outline" size="md">
             <Link to="/incidents/intake">New Disruption Intake</Link>
           </Button>
@@ -150,28 +186,46 @@ export function IncidentWorkspacePage() {
         <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
           <span className="text-xs font-medium text-[var(--text-secondary)]">Physical Stock</span>
           <p className="mt-1 font-headline text-2xl font-bold tabular-nums text-[var(--text-primary)]">
-            {impactSummary?.physical_stock ?? networkInventory[0]?.physical ?? 0}{" "}
-            <span className="text-xs font-normal text-[var(--text-secondary)]">boxes</span>
+            {physicalStock !== null ? (
+              <>
+                {physicalStock}{" "}
+                <span className="text-xs font-normal text-[var(--text-secondary)]">boxes</span>
+              </>
+            ) : (
+              "—"
+            )}
           </p>
         </div>
         <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
           <span className="text-xs font-medium text-[var(--text-secondary)]">Reserved Stock</span>
           <p className="mt-1 font-headline text-2xl font-bold tabular-nums text-[var(--text-primary)]">
-            {impactSummary?.reserved_stock ?? networkInventory[0]?.reserved ?? 0}{" "}
-            <span className="text-xs font-normal text-[var(--text-secondary)]">boxes</span>
+            {reservedStock !== null ? (
+              <>
+                {reservedStock}{" "}
+                <span className="text-xs font-normal text-[var(--text-secondary)]">boxes</span>
+              </>
+            ) : (
+              "—"
+            )}
           </p>
         </div>
         <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
           <span className="text-xs font-medium text-[var(--text-secondary)]">Available To Promise</span>
           <p className="mt-1 font-headline text-2xl font-bold tabular-nums text-[var(--status-success)]">
-            {impactSummary?.available_to_promise ?? networkInventory[0]?.available_to_promise ?? 0}{" "}
-            <span className="text-xs font-normal text-[var(--text-secondary)]">boxes</span>
+            {atpStock !== null ? (
+              <>
+                {atpStock}{" "}
+                <span className="text-xs font-normal text-[var(--text-secondary)]">boxes</span>
+              </>
+            ) : (
+              "—"
+            )}
           </p>
         </div>
         <div className="rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
           <span className="text-xs font-medium text-[var(--text-secondary)]">Net Shortfall</span>
           <p className="mt-1 font-headline text-2xl font-bold tabular-nums text-[var(--status-danger)]">
-            {formatQuantity(impactSummary?.net_shortfall_boxes ?? 0, "boxes")}
+            {netShortfall !== null ? formatQuantity(netShortfall, "boxes") : "—"}
           </p>
         </div>
       </section>

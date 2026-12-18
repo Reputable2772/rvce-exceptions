@@ -249,12 +249,36 @@ export function SupplyNetworkMap({
       routes.push({ id, from, to, color, kind, shipment });
     };
 
-    // 1. Active tracked shipments from GET /api/v1/tracking/shipments (Supplier -> Warehouse)
+    // 1. Active tracked shipments from GET /api/v1/tracking/shipments (Inbound & Outbound)
     for (const shp of shipments) {
-      if (!shp.supplier_code) continue;
-      const from = geoMap.get(shp.supplier_code);
-      const to = geoMap.get(shp.warehouse_code);
-      if (from && to) {
+      const isOutbound = shp.direction === "OUTBOUND";
+      const from =
+        (shp.supplier_code ? geoMap.get(shp.supplier_code) : undefined) ??
+        (typeof shp.origin_lat === "number" && typeof shp.origin_lng === "number"
+          ? {
+              id: shp.supplier_code ?? `orig-${shp.shipment_code}`,
+              label: shp.origin_label ?? shp.supplier_code ?? shp.warehouse_code,
+              kind: "WAREHOUSE" as const,
+              lat: shp.origin_lat,
+              lng: shp.origin_lng,
+              city: shp.origin_label,
+              status: shp.health,
+            }
+          : undefined);
+      const to =
+        (isOutbound ? geoMap.get(shp.po_number) : geoMap.get(shp.warehouse_code)) ??
+        (typeof shp.dest_lat === "number" && typeof shp.dest_lng === "number"
+          ? {
+              id: isOutbound ? shp.po_number : shp.warehouse_code,
+              label: shp.destination_label ?? shp.po_number,
+              kind: (isOutbound ? "CUSTOMER_ORDER" : "WAREHOUSE") as "CUSTOMER_ORDER" | "WAREHOUSE",
+              lat: shp.dest_lat,
+              lng: shp.dest_lng,
+              city: shp.destination_label,
+              status: shp.health,
+            }
+          : undefined);
+      if (from && to && from.id !== to.id) {
         addRoute(`shp-${shp.shipment_code}`, from, to, getRouteColor(shp.health), "TRACKED_SHIPMENT", shp);
       }
     }
@@ -467,11 +491,7 @@ export function SupplyNetworkMap({
       let tracker: L.CircleMarker | L.Marker;
       let radiusCircle: L.Circle | undefined;
       const isStopped =
-        r.shipment?.status === "DELAYED" ||
-        r.shipment?.health === "DELAYED" ||
-        (r.shipment?.delay_days ?? 0) > 0 ||
-        r.shipment?.status === "ARRIVED" ||
-        r.shipment?.health === "ARRIVED";
+        r.shipment?.status === "ARRIVED" || r.shipment?.health === "ARRIVED";
 
       if (isSelectedRoute && r.shipment) {
         radiusCircle = L.circle(startPos, {
@@ -609,8 +629,8 @@ export function SupplyNetworkMap({
           }
           continue;
         }
-        // Selected truck moves at realistic street-visible speed; overview pulses complete every ~6.5s
-        const speed = item.isSelectedTruck ? 0.0004 : 0.15;
+        // Selected truck moves at visible street-level speed; overview markers animate continuously along every path
+        const speed = item.isSelectedTruck ? 0.008 : 0.12;
         const t = (item.phaseOffset + elapsedSec * speed) % 1;
         const pos = samplePolyline(item.pathPts, t);
         item.marker.setLatLng(pos);

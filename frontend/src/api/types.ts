@@ -96,6 +96,10 @@ export interface AffectedOrder {
   status?: OrderRiskStatus;
   shortfall_boxes?: number;
   warehouse_code?: string;
+  delivery_location?: string | null;
+  city?: string | null;
+  lat?: number | null;
+  lng?: number | null;
   penalty_usd?: number;
 }
 
@@ -211,6 +215,10 @@ export interface SupplierSummary {
   id?: string;
   code: string;
   name: string;
+  location?: string | null;
+  city?: string | null;
+  lat?: number | null;
+  lng?: number | null;
   reliability_score: number;
   expedite_lead_hours?: number;
   expedite_surcharge_usd?: number;
@@ -448,6 +456,12 @@ export interface TrackedShipment {
   po_number: string;
   supplier_code: string;
   supplier_name: string;
+  origin_label?: string;
+  destination_label?: string;
+  origin_lat?: number | null;
+  origin_lng?: number | null;
+  dest_lat?: number | null;
+  dest_lng?: number | null;
   carrier: string;
   warehouse_code: string;
   sku: string;

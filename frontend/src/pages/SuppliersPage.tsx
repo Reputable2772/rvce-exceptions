@@ -52,6 +52,7 @@ export function SuppliersPage({
   const [addOpen, setAddOpen] = useState(false);
   const [supCode, setSupCode] = useState("");
   const [supName, setSupName] = useState("");
+  const [supLocation, setSupLocation] = useState("Erie, PA");
   const [supReliability, setSupReliability] = useState("0.92");
   const [supLeadHours, setSupLeadHours] = useState("24");
   const [supSurcharge, setSupSurcharge] = useState("7.50");
@@ -76,6 +77,7 @@ export function SuppliersPage({
       const res = await createSupplier.mutateAsync({
         code: supCode.trim(),
         name: supName.trim(),
+        location: supLocation.trim() || undefined,
         reliability_score: Number(supReliability),
         expedite_lead_hours: supLeadHours.trim() ? Number(supLeadHours) : null,
         expedite_surcharge_usd: supSurcharge.trim() ? Number(supSurcharge) : null,
@@ -289,6 +291,7 @@ export function SuppliersPage({
                       <thead className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
                         <tr>
                           <th className="py-2 pr-3 font-medium">Supplier</th>
+                          <th className="py-2 pr-3 font-medium">Location</th>
                           <th className="py-2 pr-3 font-medium">Configured Score</th>
                           <th className="py-2 pr-3 font-medium">Observed On-Time Rate</th>
                           <th className="py-2 pr-3 font-medium">Delay Freq</th>
@@ -314,6 +317,11 @@ export function SuppliersPage({
                               <td className="py-2.5 pr-3">
                                 <span className="font-semibold text-[var(--text-primary)]">{s.name}</span>
                                 <span className="ml-2 font-mono text-[11px] text-[var(--brand-tertiary)]">{s.code}</span>
+                              </td>
+                              <td className="py-2.5 pr-3 text-[11px] text-[var(--text-secondary)]">
+                                {suppliers.find((sup) => sup.code === s.code)?.location ??
+                                  suppliers.find((sup) => sup.code === s.code)?.city ??
+                                  "—"}
                               </td>
                         <td className="py-2.5 pr-3 font-mono tabular-nums text-[var(--text-secondary)]">
                           {Math.round(s.configured_reliability_score * 100)}%
@@ -763,15 +771,26 @@ export function SuppliersPage({
                 />
               </label>
             </div>
-            <label className="flex flex-col gap-1">
-              <span className="font-medium text-[var(--text-primary)]">Supplier Name</span>
-              <Input
-                required
-                placeholder="Weyerhaeuser Paper Co."
-                value={supName}
-                onChange={(e) => setSupName(e.target.value)}
-              />
-            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--text-primary)]">Supplier Name</span>
+                <Input
+                  required
+                  placeholder="Weyerhaeuser Paper Co."
+                  value={supName}
+                  onChange={(e) => setSupName(e.target.value)}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--text-primary)]">Location</span>
+                <Input
+                  required
+                  placeholder="Erie, PA"
+                  value={supLocation}
+                  onChange={(e) => setSupLocation(e.target.value)}
+                />
+              </label>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="flex flex-col gap-1">
                 <span className="font-medium text-[var(--text-primary)]">Expedite Lead (hrs)</span>

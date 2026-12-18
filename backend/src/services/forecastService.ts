@@ -130,7 +130,7 @@ export async function forecastDemand(
     `SELECT co.order_number, coi.quantity, co.delivery_deadline
      FROM customer_orders co
      JOIN customer_order_items coi ON coi.order_id = co.id
-     WHERE co.warehouse_id = ? AND coi.product_id = ? AND co.status != 'PROTECTED'
+     WHERE co.warehouse_id = ? AND coi.product_id = ? AND co.status NOT IN ('PROTECTED', 'FULFILLED')
      ORDER BY co.delivery_deadline ASC`,
     [warehouse.id, product.id],
   );
@@ -174,7 +174,11 @@ export async function forecastDemand(
       regression.intercept + regression.slope * (values.length - 1 + index);
     const blended =
       0.5 * latest + 0.3 * lastFourMean + 0.2 * regressionProjection;
-    const prediction = Math.max(0, round(Math.max(blended, committedWeekly[index])));
+    const liveLift = history.length >= 3 ? committedWeekly[index] * 0.25 : 0;
+    const prediction = Math.max(
+      0,
+      round(Math.max(blended + liveLift, committedWeekly[index])),
+    );
     const spread = 1.28 * Math.max(regression.residualStd, prediction * 0.05);
 
     return {

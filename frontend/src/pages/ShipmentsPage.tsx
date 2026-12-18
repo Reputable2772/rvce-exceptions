@@ -260,9 +260,11 @@ export function ShipmentsPage() {
         displayStatus: mapped.label,
         statusTone: mapped.tone,
         routeLabel:
-          s.direction === "OUTBOUND"
-            ? `${s.warehouse_code} to ${s.supplier_name ?? "Customer"}`
-            : `${s.supplier_name ?? s.supplier_code} to ${s.warehouse_code}`,
+          s.origin_label && s.destination_label
+            ? `${s.origin_label} → ${s.destination_label}`
+            : s.direction === "OUTBOUND"
+              ? `${s.warehouse_code} to ${s.supplier_name ?? "Customer"}`
+              : `${s.supplier_name ?? s.supplier_code} to ${s.warehouse_code}`,
         carrier: s.carrier,
         etaLabel: formatTimestamp(s.expected_arrival),
         delayDays: s.delay_days,
@@ -364,25 +366,57 @@ export function ShipmentsPage() {
 
   const handleSimulateLiveTick = async () => {
     try {
-      const target = featuredDelayed;
-      await simulateMqttMutation.mutateAsync({
-        event_id: `mqtt-live-${Date.now()}`,
-        topic: `dunder-mifflin/shipments/${target.shipment_code}/telemetry`,
-        shipment_code: target.shipment_code,
-        po_number: target.po_number,
-        event_type: "IN_TRANSIT",
-        event_source: "SIMULATED",
-        event_timestamp: new Date().toISOString(),
-        delay_days: target.delayDays,
-        buffered_offline: false,
-        reason: "Live telemetry GPS/RFID checkpoint ping",
-        trigger_ingest: false,
-      });
+      const liveShipments = tracking?.shipments ?? [];
+      const activeTargets = liveShipments.filter(
+        (s) => s.status !== "ARRIVED" && s.health !== "ARRIVED",
+      );
+      if (activeTargets.length === 0) {
+        const target = featuredDelayed;
+        await simulateMqttMutation.mutateAsync({
+          event_id: `mqtt-live-${Date.now()}`,
+          topic: `dunder-mifflin/shipments/${target.shipment_code}/telemetry`,
+          shipment_code: target.shipment_code,
+          po_number: target.po_number,
+          event_type: "LOCATION_UPDATE",
+          event_source: "SIMULATED",
+          event_timestamp: new Date().toISOString(),
+          delay_days: target.delayDays,
+          buffered_offline: false,
+          reason: "Live telemetry GPS/RFID checkpoint ping",
+          trigger_ingest: false,
+        });
+        await refetchTracking();
+        notify({
+          tone: "success",
+          title: `Live Telemetry Updated (${target.shipment_code})`,
+          description: "MQTT event ingested and map/table refreshed.",
+        });
+        return;
+      }
+
+      const ts = Date.now();
+      await Promise.allSettled(
+        activeTargets.map((target, idx) =>
+          simulateMqttMutation.mutateAsync({
+            event_id: `mqtt-live-${ts}-${idx}-${target.shipment_code}`,
+            topic: `dunder-mifflin/shipments/${target.shipment_code}/telemetry`,
+            shipment_code: target.shipment_code,
+            po_number: target.po_number,
+            event_type: "LOCATION_UPDATE",
+            event_source: "SIMULATED",
+            event_timestamp: new Date().toISOString(),
+            delay_days: target.delay_days,
+            buffered_offline: false,
+            reason: `Live GPS checkpoint ping (${target.origin_label ?? target.supplier_code ?? target.warehouse_code} → ${target.destination_label ?? target.warehouse_code})`,
+            trigger_ingest: false,
+          }),
+        ),
+      );
       await refetchTracking();
       notify({
         tone: "success",
-        title: `Live Telemetry Updated (${target.shipment_code})`,
-        description: "MQTT event ingested and map/table refreshed.",
+        title: `Live Telemetry Updated (${activeTargets.length} Shipments)`,
+        description: "All active shipment paths advanced and refreshed.",
       });
     } catch {
       notify({

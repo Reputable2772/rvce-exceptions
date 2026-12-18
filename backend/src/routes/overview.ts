@@ -25,6 +25,23 @@ const CITY_GEO: Record<string, GeoPoint> = {
   "Scranton, PA": { city: "Scranton, PA", lat: 41.409, lng: -75.6624 },
   "Stamford, CT": { city: "Stamford, CT", lat: 41.0534, lng: -73.5387 },
   "Nashua, NH": { city: "Nashua, NH", lat: 42.7654, lng: -71.4676 },
+  "Erie, PA": { city: "Erie, PA", lat: 42.1292, lng: -80.0851 },
+  "Atlanta, GA": { city: "Atlanta, GA", lat: 33.749, lng: -84.388 },
+  "Boise, ID": { city: "Boise, ID", lat: 43.615, lng: -116.2023 },
+  "Cohoes, NY": { city: "Cohoes, NY", lat: 42.7742, lng: -73.7001 },
+  "Fort Mill, SC": { city: "Fort Mill, SC", lat: 35.0074, lng: -80.9451 },
+  "Allentown, PA": { city: "Allentown, PA", lat: 40.6084, lng: -75.4902 },
+  "Philadelphia, PA": { city: "Philadelphia, PA", lat: 39.9526, lng: -75.1652 },
+  "Pittsburgh, PA": { city: "Pittsburgh, PA", lat: 40.4406, lng: -79.9959 },
+  "Newark, NJ": { city: "Newark, NJ", lat: 40.7357, lng: -74.1724 },
+  "New York, NY": { city: "New York, NY", lat: 40.7128, lng: -74.006 },
+  "Boston, MA": { city: "Boston, MA", lat: 42.3601, lng: -71.0589 },
+  "Buffalo, NY": { city: "Buffalo, NY", lat: 42.8864, lng: -78.8784 },
+  "Syracuse, NY": { city: "Syracuse, NY", lat: 43.0481, lng: -76.1474 },
+  "Chicago, IL": { city: "Chicago, IL", lat: 41.8781, lng: -87.6298 },
+  "Baltimore, MD": { city: "Baltimore, MD", lat: 39.2904, lng: -76.6122 },
+  "Wilkes-Barre, PA": { city: "Wilkes-Barre, PA", lat: 41.2459, lng: -75.8813 },
+  "Dunmore, PA": { city: "Dunmore, PA", lat: 41.4198, lng: -75.6324 },
 };
 
 const SEED_ENTITY_GEO: Record<string, GeoPoint> = {
@@ -53,8 +70,18 @@ const SEED_ENTITY_GEO: Record<string, GeoPoint> = {
 };
 
 export function resolveGeoLocation(code: string, fallbackCity?: string | null): Partial<GeoPoint> {
-  if (fallbackCity && CITY_GEO[fallbackCity]) {
-    return CITY_GEO[fallbackCity];
+  if (fallbackCity) {
+    const trimmed = fallbackCity.trim();
+    if (CITY_GEO[trimmed]) {
+      return CITY_GEO[trimmed];
+    }
+    const lower = trimmed.toLowerCase();
+    const matched = Object.values(CITY_GEO).find(
+      (g) => g.city.toLowerCase() === lower || g.city.toLowerCase().startsWith(lower.split(",")[0]),
+    );
+    if (matched) {
+      return { city: trimmed, lat: matched.lat, lng: matched.lng };
+    }
   }
   const match = SEED_ENTITY_GEO[code];
   if (match) {
@@ -100,6 +127,7 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
         id: string;
         code: string;
         name: string;
+        location: string | null;
         reliability_score: number;
         expedite_lead_hours: number | null;
         expedite_surcharge_usd: number | null;
@@ -126,6 +154,7 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
         id: string;
         order_number: string;
         customer_name: string;
+        delivery_location: string | null;
         warehouse_code: string;
         sku: string;
         quantity: number;
@@ -135,7 +164,7 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
         penalty_usd: number;
         status: string;
       }>(
-        `SELECT co.id, co.order_number, co.customer_name, w.code AS warehouse_code, p.sku,
+        `SELECT co.id, co.order_number, co.customer_name, co.delivery_location, w.code AS warehouse_code, p.sku,
                 coi.quantity, coi.allocated_qty, co.delivery_deadline, co.priority, co.penalty_usd, co.status
          FROM customer_orders co
          JOIN warehouses w ON w.id = co.warehouse_id
@@ -200,9 +229,10 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
           };
         }),
         suppliers: supRows.map((s) => {
-          const geo = resolveGeoLocation(s.code);
+          const geo = resolveGeoLocation(s.code, s.location);
           return {
             ...s,
+            location: s.location ?? geo.city ?? null,
             city: geo.city ?? null,
             lat: geo.lat ?? null,
             lng: geo.lng ?? null,
@@ -221,11 +251,12 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
           ),
         ),
         customer_orders: orderRows.map((o) => {
-          const geo = resolveGeoLocation(o.order_number);
+          const geo = resolveGeoLocation(o.order_number, o.delivery_location);
           return {
             id: o.id,
             order_number: o.order_number,
             customer_name: o.customer_name,
+            delivery_location: o.delivery_location ?? geo.city ?? null,
             warehouse_code: o.warehouse_code,
             sku: o.sku,
             quantity: o.quantity,

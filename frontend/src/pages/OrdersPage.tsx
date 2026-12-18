@@ -79,6 +79,7 @@ export function OrdersPage() {
   const [shipArrival, setShipArrival] = useState("2026-12-24");
   const [orderNum, setOrderNum] = useState("");
   const [customerName, setCustomerName] = useState("");
+  const [orderLocation, setOrderLocation] = useState("Scranton, PA");
   const [warehouseCode, setWarehouseCode] = useState("WH-SCR");
   const [sku, setSku] = useState("SKU-A4-WHT");
   const [qty, setQty] = useState("150");
@@ -107,6 +108,7 @@ export function OrdersPage() {
       const res = await createOrder.mutateAsync({
         order_number: orderNum.trim(),
         customer_name: customerName.trim(),
+        delivery_location: orderLocation.trim() || undefined,
         warehouse_code: warehouseCode,
         sku,
         quantity: Number(qty),
@@ -144,6 +146,7 @@ export function OrdersPage() {
         description: `${res.code} (${res.name}) registered in customer directory.`,
       });
       setCustomerName(res.name);
+      setOrderLocation(res.location);
       setPriority(res.priority_tier as typeof priority);
       setAddCustomerOpen(false);
       setCustCode("");
@@ -484,7 +487,10 @@ export function OrdersPage() {
                         {o.order_number}
                       </td>
                       <td className="py-2.5 pr-3 font-medium text-[var(--text-primary)]">
-                        {o.customer_name}
+                        <div>{o.customer_name}</div>
+                        <div className="text-[11px] font-normal text-[var(--text-muted)]">
+                          {o.delivery_location ?? o.city ?? "—"}
+                        </div>
                       </td>
                       <td className="py-2.5 pr-3 font-mono text-[var(--text-secondary)]">{o.sku}</td>
                       <td className="py-2.5 pr-3 font-mono text-[var(--brand-tertiary)]">
@@ -812,6 +818,7 @@ export function OrdersPage() {
                     const found = customers.find((c) => c.name === e.target.value);
                     if (found) {
                       setCustomerName(found.name);
+                      setOrderLocation(found.location);
                       if (found.priority_tier === "CRITICAL" || found.priority_tier === "HIGH" || found.priority_tier === "MEDIUM" || found.priority_tier === "LOW") {
                         setPriority(found.priority_tier);
                       }
@@ -828,15 +835,26 @@ export function OrdersPage() {
                 </select>
               </label>
             )}
-            <label className="flex flex-col gap-1">
-              <span className="font-medium text-[var(--text-primary)]">Customer Name</span>
-              <Input
-                required
-                placeholder="Scranton Business Park"
-                value={customerName}
-                onChange={(e) => setCustomerName(e.target.value)}
-              />
-            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--text-primary)]">Customer Name</span>
+                <Input
+                  required
+                  placeholder="Scranton Business Park"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--text-primary)]">Delivery Location</span>
+                <Input
+                  required
+                  placeholder="Scranton, PA"
+                  value={orderLocation}
+                  onChange={(e) => setOrderLocation(e.target.value)}
+                />
+              </label>
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="flex flex-col gap-1">
                 <span className="font-medium text-[var(--text-primary)]">Warehouse</span>

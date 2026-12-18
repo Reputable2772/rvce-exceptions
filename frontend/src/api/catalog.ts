@@ -12,6 +12,7 @@ export interface CatalogProduct {
 export interface CreateSupplierPayload {
   code: string;
   name: string;
+  location?: string;
   reliability_score: number;
   expedite_lead_hours?: number | null;
   expedite_surcharge_usd?: number | null;
@@ -30,6 +31,7 @@ export interface CreateProductPayload {
 export interface CreateOrderPayload {
   order_number: string;
   customer_name: string;
+  delivery_location?: string;
   warehouse_code: string;
   sku: string;
   quantity: number;
@@ -109,6 +111,9 @@ export function useCreateProductMutation() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["catalog", "products"] });
       void qc.invalidateQueries({ queryKey: ["overview"] });
+      void qc.invalidateQueries({ queryKey: ["forecasts"] });
+      void qc.invalidateQueries({ queryKey: ["shortage-predictions"] });
+      void qc.invalidateQueries({ queryKey: ["restock-recommendations"] });
       void qc.invalidateQueries({ queryKey: ["audit-logs"] });
     },
   });
@@ -124,6 +129,9 @@ export function useCreateOrderMutation() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ["overview"] });
       void qc.invalidateQueries({ queryKey: ["routes"] });
+      void qc.invalidateQueries({ queryKey: ["forecasts"] });
+      void qc.invalidateQueries({ queryKey: ["shortage-predictions"] });
+      void qc.invalidateQueries({ queryKey: ["restock-recommendations"] });
       void qc.invalidateQueries({ queryKey: ["audit-logs"] });
     },
   });
@@ -145,6 +153,9 @@ export function useFulfillOrderMutation() {
       void qc.invalidateQueries({ queryKey: ["overview"] });
       void qc.invalidateQueries({ queryKey: ["analytics"] });
       void qc.invalidateQueries({ queryKey: ["routes"] });
+      void qc.invalidateQueries({ queryKey: ["forecasts"] });
+      void qc.invalidateQueries({ queryKey: ["shortage-predictions"] });
+      void qc.invalidateQueries({ queryKey: ["restock-recommendations"] });
       void qc.invalidateQueries({ queryKey: ["audit-logs"] });
     },
   });

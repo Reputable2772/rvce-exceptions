@@ -9,7 +9,9 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useProductsQuery } from "@/api/catalog";
 import { isEndpointUnavailableError } from "@/api/client";
+import { useOverviewQuery } from "@/api/overview";
 import {
   useDemandForecastQuery,
   useRestockRecommendationsQuery,
@@ -32,6 +34,8 @@ export function PlanningIntelligencePanel() {
   const [selectedShipmentCode, setSelectedShipmentCode] = useState<string | null>(null);
 
   const tracking = useTrackingShipmentsQuery();
+  const { data: catalogProducts } = useProductsQuery();
+  const { data: overview } = useOverviewQuery();
   const forecast = useDemandForecastQuery(forecastSku, forecastWarehouse, horizonDays);
   const shortages = useShortagePredictionsQuery(horizonDays);
   const restock = useRestockRecommendationsQuery(horizonDays);
@@ -184,9 +188,18 @@ export function PlanningIntelligencePanel() {
                 onChange={(e) => setForecastSku(e.target.value)}
                 className="h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
               >
-                <option value="SKU-A4-WHT">SKU-A4-WHT</option>
-                <option value="SKU-LTR-GLS">SKU-LTR-GLS</option>
-                <option value="SKU-LGL-CRM">SKU-LGL-CRM</option>
+                {(catalogProducts && catalogProducts.length > 0
+                  ? catalogProducts
+                  : [
+                      { sku: "SKU-A4-WHT", name: "A4 White" },
+                      { sku: "SKU-LTR-GLS", name: "Letter Gloss" },
+                      { sku: "SKU-LGL-CRM", name: "Legal Cream" },
+                    ]
+                ).map((p) => (
+                  <option key={p.sku} value={p.sku}>
+                    {p.sku}
+                  </option>
+                ))}
               </select>
               <select
                 aria-label="Forecast Warehouse"
@@ -194,9 +207,22 @@ export function PlanningIntelligencePanel() {
                 onChange={(e) => setForecastWarehouse(e.target.value)}
                 className="h-8 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--text-primary)]"
               >
-                <option value="WH-SCR">WH-SCR (Scranton)</option>
-                <option value="WH-STM">WH-STM (Stamford)</option>
-                <option value="WH-NSH">WH-NSH (Nashua)</option>
+                {(overview?.warehouses && overview.warehouses.length > 0
+                  ? Array.from(
+                      new Map(
+                        overview.warehouses.map((w) => [w.warehouse_code, w.warehouse_name]),
+                      ).entries(),
+                    ).map(([code, name]) => ({ code, name }))
+                  : [
+                      { code: "WH-SCR", name: "Scranton" },
+                      { code: "WH-STM", name: "Stamford" },
+                      { code: "WH-NSH", name: "Nashua" },
+                    ]
+                ).map((w) => (
+                  <option key={w.code} value={w.code}>
+                    {w.code} ({w.name})
+                  </option>
+                ))}
               </select>
               {forecast.data && (
                 <>

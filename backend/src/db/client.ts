@@ -95,6 +95,16 @@ class SqliteAdapter extends SqliteExecutor implements DbAdapter {
     for (const ddl of SCHEMA_TABLES_SQL) {
       this.db.exec(ddl);
     }
+    for (const alter of [
+      "ALTER TABLE suppliers ADD COLUMN location TEXT",
+      "ALTER TABLE customer_orders ADD COLUMN delivery_location TEXT",
+    ]) {
+      try {
+        this.db.exec(alter);
+      } catch {
+        // Column already exists
+      }
+    }
   }
 
   async transaction<T>(fn: (tx: DbExecutor) => Promise<T>): Promise<T> {
@@ -149,6 +159,12 @@ class PostgresAdapter extends PostgresClientExecutor implements DbAdapter {
   async initSchema(): Promise<void> {
     for (const ddl of SCHEMA_TABLES_SQL) {
       await this.pool.query(ddl);
+    }
+    for (const alter of [
+      "ALTER TABLE suppliers ADD COLUMN IF NOT EXISTS location TEXT",
+      "ALTER TABLE customer_orders ADD COLUMN IF NOT EXISTS delivery_location TEXT",
+    ]) {
+      await this.pool.query(alter);
     }
   }
 

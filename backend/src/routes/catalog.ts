@@ -8,6 +8,7 @@ import { ApiError } from "../schemas/common.js";
 const CreateSupplierBodySchema = z.object({
   code: z.string().min(2).max(32),
   name: z.string().min(2).max(120),
+  location: z.string().min(2).max(120).optional(),
   reliability_score: z.number().min(0.05).max(1),
   expedite_lead_hours: z.number().int().min(1).max(240).nullable().optional(),
   expedite_surcharge_usd: z.number().min(0).max(500).nullable().optional(),
@@ -28,6 +29,7 @@ const CreateProductBodySchema = z.object({
 const CreateOrderBodySchema = z.object({
   order_number: z.string().min(2).max(40),
   customer_name: z.string().min(2).max(120),
+  delivery_location: z.string().min(2).max(120).optional(),
   warehouse_code: z.string().min(1).default("WH-SCR"),
   sku: z.string().min(1),
   quantity: z.number().int().min(1),
@@ -115,12 +117,13 @@ export function registerCatalogRoutes(app: FastifyInstance, db: DbAdapter): void
 
       await db.transaction(async (tx) => {
         await tx.run(
-          `INSERT INTO suppliers (id, code, name, reliability_score, expedite_lead_hours, expedite_surcharge_usd, expedite_moq, expedite_max_qty)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO suppliers (id, code, name, location, reliability_score, expedite_lead_hours, expedite_surcharge_usd, expedite_moq, expedite_max_qty)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             id,
             code,
             b.name.trim(),
+            b.location?.trim() || null,
             b.reliability_score,
             b.expedite_lead_hours ?? null,
             b.expedite_surcharge_usd ?? null,
@@ -243,14 +246,25 @@ export function registerCatalogRoutes(app: FastifyInstance, db: DbAdapter): void
       const itemId = `coi_${randomUUID().slice(0, 8)}`;
       const nowIso = new Date().toISOString();
 
+      const custLoc =
+        b.delivery_location?.trim() ||
+        (
+          await db.get<{ location: string }>(
+            "SELECT location FROM customers WHERE LOWER(name) = LOWER(?)",
+            [b.customer_name.trim()],
+          )
+        )?.location ||
+        null;
+
       await db.transaction(async (tx) => {
         await tx.run(
-          `INSERT INTO customer_orders (id, order_number, customer_name, warehouse_id, delivery_deadline, priority, priority_weight, penalty_usd, status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'OPEN')`,
+          `INSERT INTO customer_orders (id, order_number, customer_name, delivery_location, warehouse_id, delivery_deadline, priority, priority_weight, penalty_usd, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'OPEN')`,
           [
             orderId,
             orderNumber,
             b.customer_name.trim(),
+            custLoc,
             warehouse.id,
             b.delivery_deadline,
             b.priority,
