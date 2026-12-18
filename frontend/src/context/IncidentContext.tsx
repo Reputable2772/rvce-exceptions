@@ -247,6 +247,10 @@ export function IncidentProvider({ children }: { children: ReactNode }) {
   return <IncidentContext.Provider value={value}>{children}</IncidentContext.Provider>;
 }
 
+export function useOptionalIncidentContext() {
+  return useContext(IncidentContext);
+}
+
 export function useIncidentContext() {
   const ctx = useContext(IncidentContext);
   if (!ctx) {

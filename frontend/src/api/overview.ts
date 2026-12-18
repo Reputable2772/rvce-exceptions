@@ -29,10 +29,7 @@ export function useDemoResetMutation() {
   return useMutation({
     mutationFn: resetDemoState,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: OVERVIEW_QUERY_KEY });
-      void queryClient.invalidateQueries({ queryKey: ["audit-logs"] });
-      void queryClient.invalidateQueries({ queryKey: ["mqtt", "events"] });
-      void queryClient.invalidateQueries({ queryKey: ["analytics"] });
+      void queryClient.invalidateQueries();
       queryClient.setQueryData(BASELINE_CACHE_KEY, null);
     },
   });

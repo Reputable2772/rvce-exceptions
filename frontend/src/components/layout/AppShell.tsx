@@ -35,6 +35,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
+import { useOptionalIncidentContext } from "@/context/IncidentContext";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
@@ -74,6 +75,7 @@ const ROUTE_TITLES: Record<string, string> = {
 export function AppShell({ children }: AppShellProps) {
   const location = useLocation();
   const { notify } = useToast();
+  const incidentCtx = useOptionalIncidentContext();
   const { theme, toggleTheme } = useTheme();
   const { data: health, isLoading, isError, isFetching, refetch } = useHealthQuery();
   const { data: overview } = useOverviewQuery();
@@ -107,6 +109,7 @@ export function AppShell({ children }: AppShellProps) {
   const handleDemoReset = async () => {
     try {
       await demoResetMutation.mutateAsync();
+      incidentCtx?.resetIncidentState();
       setResetConfirmOpen(false);
       notify({
         tone: "success",

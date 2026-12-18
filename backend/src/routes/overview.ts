@@ -5,7 +5,7 @@ import {
   computeInventoryStale,
   type DbAdapter,
 } from "../db/client.js";
-import { seedDatabase } from "../db/seed.js";
+import { seedDemoScenarios } from "../db/seed.js";
 import {
   AuditLogsResponseSchema,
   DemoResetResponseSchema,
@@ -283,7 +283,7 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
       },
     },
     async () => {
-      const seeded = await seedDatabase(db, { reset: true });
+      const seeded = await seedDemoScenarios(db, { reset: true });
       return {
         status: "reset" as const,
         ...seeded,

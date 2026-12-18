@@ -12,6 +12,14 @@ import highs from "highs";
 import { readFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { getDb, type DbAdapter } from "./db/client.js";
+
+if (!process.env.VITEST) {
+  try {
+    process.loadEnvFile?.();
+  } catch {
+    // Optional .env file
+  }
+}
 import { registerDraftRoutes } from "./routes/drafts.js";
 import { registerDisruptionRoutes } from "./routes/disruptions.js";
 import { registerAnalyticsRoutes } from "./routes/analytics.js";
@@ -54,7 +62,7 @@ function loadDotenv(): void {
 loadDotenv();
 
 function isDemoMode(): boolean {
-  const raw = (process.env.DEMO_MODE ?? "true").trim().toLowerCase();
+  const raw = (process.env.DEMO_MODE ?? "false").trim().toLowerCase();
   return raw === "1" || raw === "true" || raw === "yes";
 }
 
