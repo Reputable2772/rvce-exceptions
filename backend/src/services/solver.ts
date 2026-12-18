@@ -80,7 +80,7 @@ function buildSupplyOptions(impact: ImpactAnalysisResult): SupplyOption[] {
   return options;
 }
 
-function computeDynamicBaseline(impact: ImpactAnalysisResult): {
+export function computeDynamicBaseline(impact: ImpactAnalysisResult): {
   manualCost: number;
   manualProtectedCount: number;
   manualCompletionHours: number;

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { NormalizedApiError } from "@/api/client";
+import { useOverviewQuery } from "@/api/overview";
 import { simulateDisruption, useGeneratePlansMutation } from "@/api/plans";
 import type { RecoveryPlan } from "@/api/types";
 import { WhyPlanDrawer } from "@/components/command-center/WhyPlanDrawer";
@@ -17,8 +18,9 @@ export function RecoveryPlanningPage() {
   const navigate = useNavigate();
   const { notify } = useToast();
   const generateMutation = useGeneratePlansMutation();
+  const { data: overview } = useOverviewQuery();
   const {
-    disruption,
+    disruption: contextDisruption,
     plansResult,
     setPlansResult,
     selectedPlan,
@@ -26,6 +28,7 @@ export function RecoveryPlanningPage() {
     simulationResult,
     setSimulationResult,
   } = useIncidentContext();
+  const disruption = contextDisruption ?? overview?.active_disruptions?.[0] ?? null;
 
   const [budgetCap, setBudgetCap] = useState("");
   const [allowRelaxed, setAllowRelaxed] = useState(false);
@@ -33,6 +36,13 @@ export function RecoveryPlanningPage() {
   const [simBudget, setSimBudget] = useState(3000);
   const [isSimulating, setIsSimulating] = useState(false);
   const [inspectedPlan, setInspectedPlan] = useState<RecoveryPlan | null>(null);
+  const debounceRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (disruption?.delay_days != null) {
+      setSimDelay(disruption.delay_days);
+    }
+  }, [disruption?.id, disruption?.delay_days]);
 
   const handleGenerate = async () => {
     if (!disruption) return;
@@ -61,21 +71,23 @@ export function RecoveryPlanningPage() {
     }
   };
 
-  const handleRunWhatIf = async () => {
-    if (!disruption) return;
+  const runSimulation = async (targetDelay: number, targetBudget: number, showToast = false) => {
+    if (!disruption || disruption.status === "NEEDS_CONFIRMATION") return;
     setIsSimulating(true);
     try {
       const res = await simulateDisruption(disruption.id, {
-        delay_days: simDelay,
-        budget_cap_usd: simBudget,
+        delay_days: targetDelay,
+        budget_cap_usd: targetBudget,
         allow_relaxed: allowRelaxed,
       });
       setSimulationResult(res);
-      notify({
-        tone: "info",
-        title: `Simulated ${simDelay}d Delay`,
-        description: `Shortfall delta: ${res.diff_from_baseline.shortfall_delta_boxes} boxes`,
-      });
+      if (showToast) {
+        notify({
+          tone: "info",
+          title: `Simulated ${targetDelay}d Delay (Cap ${formatUsd(targetBudget)})`,
+          description: `Shortfall delta: ${res.diff_from_baseline.shortfall_delta_boxes} boxes • ${res.feasible_count ?? res.plans.length} feasible plan(s)`,
+        });
+      }
     } catch (err) {
       const msg =
         err instanceof NormalizedApiError ? `${err.code}: ${err.message}` : "Simulation failed.";
@@ -83,6 +95,17 @@ export function RecoveryPlanningPage() {
     } finally {
       setIsSimulating(false);
     }
+  };
+
+  const handleRunWhatIf = async () => {
+    await runSimulation(simDelay, simBudget, true);
+  };
+
+  const scheduleAutoSimulate = (nextDelay: number, nextBudget: number) => {
+    if (debounceRef.current) window.clearTimeout(debounceRef.current);
+    debounceRef.current = window.setTimeout(() => {
+      void runSimulation(nextDelay, nextBudget, false);
+    }, 250);
   };
 
   return (
@@ -220,7 +243,11 @@ export function RecoveryPlanningPage() {
               min={2}
               max={14}
               value={simDelay}
-              onChange={(e) => setSimDelay(Number(e.target.value))}
+              onChange={(e) => {
+                const val = Number(e.target.value);
+                setSimDelay(val);
+                scheduleAutoSimulate(val, simBudget);
+              }}
               className="accent-[var(--brand-primary)]"
             />
           </label>
@@ -234,33 +261,51 @@ export function RecoveryPlanningPage() {
               max={10000}
               step={250}
               value={simBudget}
-              onChange={(e) => setSimBudget(Number(e.target.value))}
+              onChange={(e) => {
+                const val = Number(e.target.value);
+                setSimBudget(val);
+                scheduleAutoSimulate(simDelay, val);
+              }}
               className="accent-[var(--brand-tertiary)]"
             />
           </label>
         </div>
 
         {simulationResult && (
-          <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[var(--border-subtle)] pt-4 text-xs sm:grid-cols-3">
-            <div className="rounded-[4px] bg-[var(--bg-elevated)] p-3">
-              <span className="text-[var(--text-muted)]">Shortfall Delta</span>
-              <p className="font-mono text-base font-semibold text-[var(--status-warning)]">
-                {simulationResult.diff_from_baseline.shortfall_delta_boxes >= 0 ? "+" : ""}
-                {simulationResult.diff_from_baseline.shortfall_delta_boxes} boxes
-              </p>
+          <div className="mt-4 space-y-3 border-t border-[var(--border-subtle)] pt-4 text-xs">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+              <div className="rounded-[4px] bg-[var(--bg-elevated)] p-3">
+                <span className="text-[var(--text-muted)]">Simulated Shortfall</span>
+                <p className="font-mono text-base font-semibold text-[var(--text-primary)]">
+                  {simulationResult.impact_summary.net_shortfall_boxes} boxes
+                </p>
+              </div>
+              <div className="rounded-[4px] bg-[var(--bg-elevated)] p-3">
+                <span className="text-[var(--text-muted)]">Shortfall Delta</span>
+                <p className="font-mono text-base font-semibold text-[var(--status-warning)]">
+                  {simulationResult.diff_from_baseline.shortfall_delta_boxes >= 0 ? "+" : ""}
+                  {simulationResult.diff_from_baseline.shortfall_delta_boxes} boxes
+                </p>
+              </div>
+              <div className="rounded-[4px] bg-[var(--bg-elevated)] p-3">
+                <span className="text-[var(--text-muted)]">Min Cost Delta</span>
+                <p className="font-mono text-base font-semibold text-[var(--text-primary)]">
+                  {formatUsd(simulationResult.diff_from_baseline.min_feasible_cost_delta_usd)}
+                </p>
+              </div>
+              <div className="rounded-[4px] bg-[var(--bg-elevated)] p-3">
+                <span className="text-[var(--text-muted)]">Feasible Plans / At-Risk</span>
+                <p className="font-mono text-base font-semibold text-[var(--status-danger)]">
+                  {simulationResult.feasible_count ?? simulationResult.plans.length} plans •{" "}
+                  {simulationResult.diff_from_baseline.newly_at_risk_orders.join(", ") || "0 newly at-risk"}
+                </p>
+              </div>
             </div>
-            <div className="rounded-[4px] bg-[var(--bg-elevated)] p-3">
-              <span className="text-[var(--text-muted)]">Min Cost Delta</span>
-              <p className="font-mono text-base font-semibold text-[var(--text-primary)]">
-                {formatUsd(simulationResult.diff_from_baseline.min_feasible_cost_delta_usd)}
-              </p>
-            </div>
-            <div className="rounded-[4px] bg-[var(--bg-elevated)] p-3">
-              <span className="text-[var(--text-muted)]">Newly At-Risk Orders</span>
-              <p className="font-mono text-base font-semibold text-[var(--status-danger)]">
-                {simulationResult.diff_from_baseline.newly_at_risk_orders.join(", ") || "None"}
-              </p>
-            </div>
+            {(simulationResult.blocking_constraints?.length ?? 0) > 0 && (
+              <div className="rounded-[4px] border border-[var(--status-warning)]/40 bg-[var(--bg-elevated)] p-3 text-[11px] text-[var(--status-warning)]">
+                <strong>Blocking Constraints:</strong> {simulationResult.blocking_constraints?.join(" | ")}
+              </div>
+            )}
           </div>
         )}
       </section>

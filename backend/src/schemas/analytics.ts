@@ -72,6 +72,16 @@ export const DistributorEfficiencyResponseSchema = z.object({
 // 2. Supplier Reliability Intelligence (strictly observed, zero fabricated history)
 // ---------------------------------------------------------------------------
 
+export const SupplierPurchaseOrderSchema = z.object({
+  po_number: z.string(),
+  sku: z.string(),
+  quantity: z.number().int(),
+  warehouse_code: z.string(),
+  status: z.string(),
+  expected_delivery: z.string(),
+  revised_delivery: z.string().nullable(),
+});
+
 export const SupplierPerformanceItemSchema = z.object({
   code: z.string(),
   name: z.string(),
@@ -88,6 +98,7 @@ export const SupplierPerformanceItemSchema = z.object({
   expedite_surcharge_usd: z.number().nullable(),
   expedite_moq: z.number().int().nullable(),
   expedite_max_qty: z.number().int().nullable(),
+  purchase_orders: z.array(SupplierPurchaseOrderSchema).optional(),
 });
 
 export const SupplierTrendPointSchema = z.object({

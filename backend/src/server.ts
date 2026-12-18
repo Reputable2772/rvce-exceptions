@@ -15,10 +15,12 @@ import { getDb, type DbAdapter } from "./db/client.js";
 import { registerDraftRoutes } from "./routes/drafts.js";
 import { registerDisruptionRoutes } from "./routes/disruptions.js";
 import { registerAnalyticsRoutes } from "./routes/analytics.js";
+import { registerCatalogRoutes } from "./routes/catalog.js";
 import { registerMqttRoutes } from "./routes/mqtt.js";
 import { registerOverviewRoutes } from "./routes/overview.js";
 import { registerPlanningRoutes } from "./routes/planning.js";
 import { registerPlanRoutes } from "./routes/plans.js";
+import { registerRouteOptimizerRoutes } from "./routes/routes.js";
 import { ApiError } from "./schemas/common.js";
 
 function loadDotenv(): void {
@@ -134,6 +136,8 @@ export async function buildApp(
   registerDraftRoutes(app, db);
   registerPlanningRoutes(app, db);
   registerAnalyticsRoutes(app, db);
+  registerRouteOptimizerRoutes(app, db);
+  registerCatalogRoutes(app, db);
 
   return app;
 }

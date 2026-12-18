@@ -484,7 +484,18 @@ export async function getSupplierReliabilityAnalytics(
     status: string;
     expected_delivery: string;
     revised_delivery: string | null;
-  }>("SELECT id, po_number, supplier_id, status, expected_delivery, revised_delivery FROM purchase_orders");
+    sku: string | null;
+    quantity: number | null;
+    warehouse_code: string | null;
+  }>(
+    `SELECT po.id, po.po_number, po.supplier_id, po.status, po.expected_delivery, po.revised_delivery,
+            p.sku, poi.quantity, w.code AS warehouse_code
+     FROM purchase_orders po
+     LEFT JOIN purchase_order_items poi ON poi.po_id = po.id
+     LEFT JOIN products p ON p.id = poi.product_id
+     LEFT JOIN warehouses w ON w.id = po.dest_warehouse_id
+     ORDER BY po.expected_delivery DESC`,
+  );
 
   const disruptions = await db.all<{
     id: string;
@@ -574,6 +585,15 @@ export async function getSupplierReliabilityAnalytics(
         s.expedite_surcharge_usd !== null ? Number(s.expedite_surcharge_usd) : null,
       expedite_moq: s.expedite_moq !== null ? Number(s.expedite_moq) : null,
       expedite_max_qty: s.expedite_max_qty !== null ? Number(s.expedite_max_qty) : null,
+      purchase_orders: supPos.map((po) => ({
+        po_number: po.po_number,
+        sku: po.sku ?? "SKU-A4-WHT",
+        quantity: Number(po.quantity ?? 0),
+        warehouse_code: po.warehouse_code ?? "WH-SCR",
+        status: po.status,
+        expected_delivery: po.expected_delivery,
+        revised_delivery: po.revised_delivery,
+      })),
     };
   });
 

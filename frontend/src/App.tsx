@@ -42,6 +42,9 @@ const InventoryPage = lazy(() =>
 const SuppliersPage = lazy(() =>
   import("@/pages/SuppliersPage").then((m) => ({ default: m.SuppliersPage })),
 );
+const OrdersPage = lazy(() =>
+  import("@/pages/OrdersPage").then((m) => ({ default: m.OrdersPage })),
+);
 const AuditPage = lazy(() =>
   import("@/pages/AuditPage").then((m) => ({ default: m.AuditPage })),
 );
@@ -77,6 +80,7 @@ function AnimatedRoutes() {
         <Route path="/inventory" element={<InventoryPage />} />
         <Route path="/suppliers" element={<SuppliersPage />} />
         <Route path="/suppliers/efficiency" element={<SuppliersPage defaultTab="efficiency" />} />
+        <Route path="/orders" element={<OrdersPage />} />
         <Route path="/audit" element={<AuditPage />} />
         <Route path="/audit/analytics" element={<AuditPage defaultTab="analytics" />} />
         <Route path="*" element={<Navigate to="/" replace />} />

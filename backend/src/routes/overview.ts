@@ -12,6 +12,8 @@ import {
   OverviewResponseSchema,
 } from "../schemas/overview.js";
 import { mapDisruptionRow } from "./disruptions.js";
+import { analyzeImpact } from "../services/impactEngine.js";
+import { solveRecoveryPlans } from "../services/solver.js";
 
 interface GeoPoint {
   city: string;
@@ -130,16 +132,53 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
         allocated_qty: number;
         delivery_deadline: string;
         priority: string;
+        penalty_usd: number;
         status: string;
       }>(
         `SELECT co.id, co.order_number, co.customer_name, w.code AS warehouse_code, p.sku,
-                coi.quantity, coi.allocated_qty, co.delivery_deadline, co.priority, co.status
+                coi.quantity, coi.allocated_qty, co.delivery_deadline, co.priority, co.penalty_usd, co.status
          FROM customer_orders co
          JOIN warehouses w ON w.id = co.warehouse_id
          JOIN customer_order_items coi ON coi.order_id = co.id
          JOIN products p ON p.id = coi.product_id
          ORDER BY co.order_number ASC`,
       );
+
+      let baselineComparison: {
+        manual_naive_expedite_cost_usd: number;
+        manual_orders_protected_count: number;
+        manual_completion_hours: number;
+        manual_additional_actions_count: number;
+        recommended_plan_cost_usd: number;
+        recommended_orders_protected_count: number;
+        recommended_completion_hours: number;
+        recommended_additional_actions_count: number;
+        estimated_savings_usd: number;
+        sla_penalties_avoided_usd: number;
+      } | null = null;
+
+      try {
+        const activeDis = disRows.find(
+          (d) =>
+            (d.status === "ANALYZED" || d.status === "PLANNED") &&
+            d.joined_po_number &&
+            d.joined_sku,
+        );
+
+        if (activeDis && activeDis.joined_po_number && activeDis.joined_sku) {
+          const impact = await analyzeImpact(db, {
+            poNumber: String(activeDis.joined_po_number),
+            sku: String(activeDis.joined_sku),
+            delayDays: Number(activeDis.delay_days ?? 5),
+          });
+          if (impact.impact_summary.net_shortfall_boxes > 0) {
+            const solved = await solveRecoveryPlans(impact);
+            baselineComparison = solved.baseline_comparison;
+          }
+        }
+      } catch {
+        baselineComparison = null;
+      }
 
       return {
         warehouses: invRows.map((row) => {
@@ -193,12 +232,14 @@ export function registerOverviewRoutes(app: FastifyInstance, db: DbAdapter): voi
             allocated_qty: o.allocated_qty,
             delivery_deadline: o.delivery_deadline,
             priority: o.priority,
+            penalty_usd: Number(o.penalty_usd ?? 0),
             status: o.status,
             city: geo.city ?? null,
             lat: geo.lat ?? null,
             lng: geo.lng ?? null,
           };
         }),
+        baseline_comparison: baselineComparison,
       };
     },
   );

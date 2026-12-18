@@ -1,28 +1,98 @@
 import { FileText, Upload } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useSupplierReliabilityQuery } from "@/api/analytics";
 import { NormalizedApiError } from "@/api/client";
 import { useIngestDisruptionMutation } from "@/api/disruptions";
+import type { SupplierPerformanceItem, SupplierPurchaseOrder } from "@/api/types";
 import { IncidentSubNav } from "@/components/incidents/IncidentSubNav";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { useIncidentContext } from "@/context/IncidentContext";
+import { formatQuantity } from "@/lib/formatters";
+import { cn } from "@/lib/utils";
 
 export function DisruptionIntakePage() {
   const navigate = useNavigate();
   const { notify } = useToast();
   const ingestMutation = useIngestDisruptionMutation();
+  const { data: reliability } = useSupplierReliabilityQuery();
   const { handleDisruptionResult } = useIncidentContext();
 
   const [supplierId, setSupplierId] = useState("SUP-01");
+  const [supplierFocused, setSupplierFocused] = useState(false);
   const [poNumber, setPoNumber] = useState("PO-2026-104");
+  const [poFocused, setPoFocused] = useState(false);
   const [sku, setSku] = useState("SKU-A4-WHT");
   const [affectedQty, setAffectedQty] = useState("1000");
   const [revisedDelivery, setRevisedDelivery] = useState("2026-12-25");
   const reason = "Rail freight congestion in Erie delaying shipment by 5 days.";
   const [rawEmail, setRawEmail] = useState("");
   const [pdfFile, setPdfFile] = useState<File | null>(null);
+
+  const allSuppliers = reliability?.suppliers ?? [];
+  const matchingSuppliers = useMemo(() => {
+    const q = supplierId.trim().toLowerCase();
+    if (!q) return allSuppliers;
+    return allSuppliers.filter(
+      (s) => s.code.toLowerCase().includes(q) || s.name.toLowerCase().includes(q),
+    );
+  }, [allSuppliers, supplierId]);
+
+  const activeSupplier = useMemo(
+    () =>
+      allSuppliers.find(
+        (s) => s.code.toLowerCase() === supplierId.trim().toLowerCase(),
+      ) ?? null,
+    [allSuppliers, supplierId],
+  );
+
+  const applyPurchaseOrder = (po: SupplierPurchaseOrder, supCode?: string) => {
+    if (supCode) setSupplierId(supCode);
+    setPoNumber(po.po_number);
+    setSku(po.sku);
+    if (po.quantity > 0) setAffectedQty(String(po.quantity));
+    setRevisedDelivery(po.revised_delivery ?? po.expected_delivery);
+    setSupplierFocused(false);
+    setPoFocused(false);
+  };
+
+  const supplierPos = useMemo(() => {
+    const q = poNumber.trim().toLowerCase();
+    const source = activeSupplier
+      ? (activeSupplier.purchase_orders ?? []).map((po) => ({
+          ...po,
+          supplierCode: activeSupplier.code,
+          supplierName: activeSupplier.name,
+        }))
+      : allSuppliers.flatMap((sup) =>
+          (sup.purchase_orders ?? []).map((po) => ({
+            ...po,
+            supplierCode: sup.code,
+            supplierName: sup.name,
+          })),
+        );
+    if (!q || (activeSupplier && source.some((p) => p.po_number.toLowerCase() === q))) {
+      return source;
+    }
+    return source.filter(
+      (p) =>
+        p.po_number.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        p.warehouse_code.toLowerCase().includes(q),
+    );
+  }, [activeSupplier, allSuppliers, poNumber]);
+
+  const applySupplier = (sup: SupplierPerformanceItem) => {
+    setSupplierId(sup.code);
+    setSupplierFocused(false);
+    const pos = sup.purchase_orders ?? [];
+    const preferred = pos.find((p) => p.status === "DELAYED") ?? pos[0];
+    if (preferred) {
+      applyPurchaseOrder(preferred, sup.code);
+    }
+  };
 
   const runPreset = async (presetKey: "dunder_mifflin_5d" | "dunder_mifflin_ambiguous") => {
     try {
@@ -121,16 +191,134 @@ export function DisruptionIntakePage() {
             Disruption Intake Parameters
           </h3>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-            <label className="flex flex-col gap-1 text-xs">
-              <span className="font-medium text-[var(--text-primary)]">Supplier ID</span>
-              <span className="text-[11px] text-[var(--text-muted)]">Assigned vendor code</span>
-              <Input value={supplierId} onChange={(e) => setSupplierId(e.target.value)} />
-            </label>
-            <label className="flex flex-col gap-1 text-xs">
-              <span className="font-medium text-[var(--text-primary)]">Purchase Order</span>
-              <span className="text-[11px] text-[var(--text-muted)]">Linked procurement document</span>
-              <Input value={poNumber} onChange={(e) => setPoNumber(e.target.value)} />
-            </label>
+            <div className="relative flex flex-col gap-1 text-xs">
+              <label htmlFor="intake-supplier-id" className="font-medium text-[var(--text-primary)]">
+                Supplier ID
+              </label>
+              <span className="text-[11px] text-[var(--text-muted)]">
+                Type SUP- or vendor name to autofill supplier &amp; orders
+              </span>
+              <Input
+                id="intake-supplier-id"
+                value={supplierId}
+                onFocus={() => setSupplierFocused(true)}
+                onBlur={() => window.setTimeout(() => setSupplierFocused(false), 150)}
+                onChange={(e) => {
+                  setSupplierId(e.target.value);
+                  setSupplierFocused(true);
+                }}
+                autoComplete="off"
+              />
+              {supplierFocused && matchingSuppliers.length > 0 && (
+                <div
+                  role="listbox"
+                  aria-label="Matching suppliers"
+                  className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-72 overflow-y-auto rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-xl"
+                >
+                  {matchingSuppliers.map((sup) => (
+                    <div key={sup.code} className="border-b border-[var(--border-subtle)] last:border-b-0">
+                      <button
+                        type="button"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          applySupplier(sup);
+                        }}
+                        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-[var(--bg-elevated)]"
+                      >
+                        <div>
+                          <span className="font-mono font-semibold text-[var(--brand-tertiary)]">
+                            {sup.code}
+                          </span>
+                          <span className="ml-2 font-medium text-[var(--text-primary)]">{sup.name}</span>
+                        </div>
+                        <span className="font-mono text-[11px] text-[var(--text-secondary)]">
+                          {sup.total_purchase_orders} POs •{" "}
+                          {Math.round(sup.configured_reliability_score * 100)}%
+                        </span>
+                      </button>
+                      {sup.purchase_orders && sup.purchase_orders.length > 0 && (
+                        <div className="bg-[var(--bg-elevated)]/50 px-3 pb-2 pt-1 flex flex-col gap-1">
+                          {sup.purchase_orders.map((po) => (
+                            <button
+                              key={`${sup.code}-${po.po_number}-${po.sku}`}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                applyPurchaseOrder(po, sup.code);
+                              }}
+                              className="flex w-full items-center justify-between rounded px-2 py-1 text-left font-mono text-[11px] text-[var(--text-secondary)] hover:bg-[var(--brand-soft)] hover:text-[var(--text-primary)]"
+                            >
+                              <span>
+                                {po.po_number} · {po.sku} · {formatQuantity(po.quantity, "boxes")}
+                              </span>
+                              <span
+                                className={cn(
+                                  po.status === "DELAYED"
+                                    ? "text-[var(--status-danger)]"
+                                    : po.status === "DELIVERED"
+                                      ? "text-[var(--status-success)]"
+                                      : "text-[var(--status-warning)]",
+                                )}
+                              >
+                                {po.warehouse_code} · {po.status}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="relative flex flex-col gap-1 text-xs">
+              <label htmlFor="intake-po-number" className="font-medium text-[var(--text-primary)]">
+                Purchase Order
+              </label>
+              <span className="text-[11px] text-[var(--text-muted)]">
+                Select or type linked procurement document
+              </span>
+              <Input
+                id="intake-po-number"
+                value={poNumber}
+                onFocus={() => setPoFocused(true)}
+                onBlur={() => window.setTimeout(() => setPoFocused(false), 150)}
+                onChange={(e) => {
+                  setPoNumber(e.target.value);
+                  setPoFocused(true);
+                }}
+                autoComplete="off"
+              />
+              {poFocused && supplierPos.length > 0 && (
+                <div
+                  role="listbox"
+                  aria-label="Matching purchase orders"
+                  className="absolute left-0 right-0 top-[calc(100%+4px)] z-30 max-h-60 overflow-y-auto rounded-[6px] border border-[var(--border-subtle)] bg-[var(--bg-card)] shadow-xl"
+                >
+                  {supplierPos.map((po) => (
+                    <button
+                      key={`${po.supplierCode}-${po.po_number}-${po.sku}`}
+                      type="button"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        applyPurchaseOrder(po, po.supplierCode);
+                      }}
+                      className="flex w-full items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-2 text-left text-xs last:border-b-0 hover:bg-[var(--bg-elevated)]"
+                    >
+                      <div className="font-mono">
+                        <span className="font-semibold text-[var(--text-primary)]">{po.po_number}</span>
+                        <span className="ml-2 text-[var(--text-secondary)]">
+                          {po.sku} · {formatQuantity(po.quantity, "boxes")}
+                        </span>
+                      </div>
+                      <span className="font-mono text-[11px] text-[var(--brand-tertiary)]">
+                        {po.supplierCode} → {po.warehouse_code}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <label className="flex flex-col gap-1 text-xs">
               <span className="font-medium text-[var(--text-primary)]">Product SKU</span>
               <span className="text-[11px] text-[var(--text-muted)]">Catalog item identifier</span>

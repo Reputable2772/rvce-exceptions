@@ -64,8 +64,16 @@ export function DisruptionConfirmationPage() {
       });
       navigate("/incidents");
     } catch (err) {
+      const detailsErrors =
+        err instanceof NormalizedApiError &&
+        Array.isArray(err.details?.validation_errors) &&
+        err.details.validation_errors.length > 0
+          ? ` (${(err.details.validation_errors as string[]).join("; ")})`
+          : "";
       const msg =
-        err instanceof NormalizedApiError ? `${err.code}: ${err.message}` : "Confirmation failed.";
+        err instanceof NormalizedApiError
+          ? `${err.code}: ${err.message}${detailsErrors}`
+          : "Confirmation failed.";
       notify({ tone: "error", title: "Confirmation Failed", description: msg });
     }
   };

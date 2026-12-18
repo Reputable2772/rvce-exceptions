@@ -1,7 +1,12 @@
-import { ArrowRight, ChevronRight, Shield } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, BarChart3, ChevronRight, Shield } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useSdgAlignmentQuery } from "@/api/analytics";
 import { isEndpointUnavailableError } from "@/api/client";
-import { useOverviewQuery } from "@/api/overview";
+import { BASELINE_CACHE_KEY, useOverviewQuery } from "@/api/overview";
+import type { BaselineComparison } from "@/api/types";
+import { ManualVsMilpChart } from "@/components/audit/ManualVsMilpChart";
+import { SdgAlignmentSummaryCard } from "@/components/audit/SdgAlignmentSummaryCard";
 import { EndpointUnavailableState } from "@/components/layout/EndpointUnavailableState";
 import { StatusPill } from "@/components/layout/StatusPill";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,6 +21,12 @@ export function CommandCenterPage() {
     refetch,
   } = useOverviewQuery();
   const { disruption: contextDisruption, selectedPlan, impactSummary } = useIncidentContext();
+  const { data: sdgData, isLoading: sdgLoading } = useSdgAlignmentQuery();
+  const { data: baseline } = useQuery<BaselineComparison | null>({
+    queryKey: BASELINE_CACHE_KEY,
+    queryFn: () => null,
+    enabled: false,
+  });
 
   if (isEndpointUnavailableError(error)) {
     return (
@@ -84,6 +95,44 @@ export function CommandCenterPage() {
           {selectedPlan ? "Review Plan" : primaryDisruption ? "Generate Plans" : "Register Disruption"}
         </Link>
       </div>
+
+      {/* 1b. Differentiated Summary & Analytics: Manual vs MILP Baseline & Sustainability / SDG */}
+      <section
+        aria-label="Summary and Analytics"
+        className="rounded-[8px] border border-[var(--brand-tertiary)]/35 bg-[var(--bg-elevated)]/65 p-5 flex flex-col gap-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-[6px] bg-[var(--brand-tertiary)]/15 text-[var(--brand-tertiary)]">
+              <BarChart3 className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="font-headline text-sm font-semibold text-[var(--text-primary)]">
+                Summary &amp; Analytics · Baseline &amp; SDG Impact
+              </h2>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                Manual vs. MILP recovery comparison and SDG 9 / 12 / 13 measured vs. estimated outcomes.
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/audit/analytics"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[var(--brand-tertiary)] hover:underline"
+          >
+            Full Audit &amp; Analytics
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <ManualVsMilpChart baseline={baseline ?? overview?.baseline_comparison ?? null} />
+          </div>
+          <div className="lg:col-span-6">
+            <SdgAlignmentSummaryCard sdgData={sdgData} isLoading={sdgLoading} />
+          </div>
+        </div>
+      </section>
 
       {/* 2. Live Status Card: Critical Incident Workspace */}
       <article className="flex flex-col gap-4 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-card)] p-6">

@@ -43,6 +43,8 @@ export function registerPlanningRoutes(app: FastifyInstance, db: DbAdapter): voi
       return listTrackedShipments(db, {
         status: request.query.status,
         carrier: request.query.carrier,
+        delayedOnly: parseBoolean(request.query.delayed_only),
+        revisedEtaOnly: parseBoolean(request.query.revised_eta_only),
         limit: request.query.limit,
       });
     },

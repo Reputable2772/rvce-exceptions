@@ -375,12 +375,23 @@ Standard error `code` enum: `VALIDATION_ERROR`, `NOT_FOUND`, `EXTRACTION_FAILED`
 
 ### `GET /api/v1/tracking/shipments` & `GET /api/v1/tracking/shipments/{shipment_code}`
 - **Owner:** `networks-qa` + `backend-infra` | **Consumer:** Live Shipment Tracking Panel, Frontend Ticker & Timeline Drawer
-- **`GET /api/v1/tracking/shipments`** optional query: `status`, `carrier`, `limit` (`1–100`, default `50`).
+- **`GET /api/v1/tracking/shipments`** optional query: `status`, `carrier`, `delayed_only` (`boolean`), `revised_eta_only` (`boolean`), `limit` (`1–100`, default `50`).
   - **Response (`200`):** `generated_at`, `summary` (`total`, `dispatched`, `in_transit`, `delayed`, `arrived`, `at_risk`), and `shipments[]` (`shipment_code`, `po_number`, `supplier_code`, `supplier_name`, `origin_label`, `destination_label`, `carrier`, `warehouse_code`, `sku`, `quantity`, `status`, `health`: `"ON_TRACK" | "AT_RISK" | "DELAYED" | "ARRIVED"`, `expected_arrival`, `revised_arrival`, `last_event_at`, `delay_days`, `active_delay_alerts`, `latest_delay_reason`, `event_source`, `telemetry_mode_note`, `buffered_offline`, `progress_pct`, `telemetry_events_count`, `latest_event`).
 - **`GET /api/v1/tracking/shipments/{shipment_code}`**
   - **Response (`200`):** `{ shipment, timeline[] }` where `timeline` is ordered ascending by `event_timestamp` and includes `event_id`, `event_type`, `event_source`, `event_timestamp`, `received_at`, `processing_status`, `delay_days`, `buffered_offline`, `reason`.
   - **`404 NOT_FOUND`** if the shipment code does not exist.
 - *(Simulated telemetry note: MQTT events with `event_source: "SIMULATED"` demonstrate incoming real-time-style events from the in-process simulator; external carrier API integration is a separate enhancement.)*
+
+### `GET /api/v1/routes/optimize` & `POST /api/v1/routes/dispatch`
+- **Owner:** `ai-solver` + `backend-infra` | **Consumer:** Delivery Route Optimizer (`#topology` tab on `/shipments`)
+- **`GET /api/v1/routes/optimize`** query: `warehouse_code` (default `WH-SCR`), `mode` (`"balanced" | "fastest" | "cheapest"`, default `"balanced"`), `disruption_id?` (optional).
+  - **Response (`200`):**
+    - `route_id` (e.g. `"VRP-SCR-01"`), `warehouse_code`, `mode`, `generated_at`
+    - `kpis`: `{ total_distance_miles, distance_saved_miles, stops_sequenced, total_stops, total_load_boxes, estimated_transit_minutes, estimated_transit_label, route_cost_usd, fuel_savings_pct, co2_saved_tonnes, all_sla_windows_met }`
+    - `stops[]`: `{ stop_number, order_number, customer_name, priority, load_boxes, leg_distance_miles, eta_window, on_time }`
+    - `upstream_lanes[]`: `{ action_id, lane_label, mode, quantity_label, eta_hours, eta_tone, solver_cost_usd }`
+- **`POST /api/v1/routes/dispatch`** body: `{ route_id, warehouse_code, mode, idempotency_key }`.
+  - **Response (`200`):** `{ route_id, status: "DISPATCHED", dispatched_at, audit_log_id }`. Enforces `idempotency_key` (`409 DUPLICATE_IDEMPOTENCY_KEY` on mismatch).
 
 ### `GET /api/v1/forecasts/demand`
 - **Owner:** `ai-solver` + `backend-infra` | **Consumer:** Demand Forecast Panel, Restock Planner

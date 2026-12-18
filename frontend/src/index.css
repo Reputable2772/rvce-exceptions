@@ -4,7 +4,100 @@
   --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-display: "Archivo", "Geist", sans-serif;
   --font-headline: "Archivo", "Geist", sans-serif;
+  --font-title: "Geist", sans-serif;
+  --font-body: "Geist", sans-serif;
+  --font-label: "Geist", sans-serif;
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Stitch Onyx Design System Tokens */
+  --color-primary: var(--brand-primary);
+  --color-on-primary: var(--brand-primary-fg);
+  --color-primary-soft: var(--brand-soft);
+  --color-on-primary-soft: var(--text-primary);
+  --color-secondary: var(--brand-secondary);
+  --color-on-secondary: #060606;
+  --color-tertiary: var(--brand-tertiary);
+  --color-on-tertiary: #060606;
+  --color-background: var(--bg-canvas);
+  --color-on-background: var(--text-primary);
+  --color-surface: var(--bg-card);
+  --color-on-surface: var(--text-primary);
+  --color-surface-2: var(--bg-elevated);
+  --color-on-surface-2: var(--text-primary);
+  --color-ink: var(--text-primary);
+  --color-ink-2: var(--text-secondary);
+  --color-line: var(--border-subtle);
+  --color-inverse: var(--brand-inverse);
+  --color-on-inverse: var(--text-primary);
+  --color-success: var(--status-success);
+  --color-on-success: #060606;
+  --color-warning: var(--status-warning);
+  --color-on-warning: #060606;
+  --color-danger: var(--status-danger);
+  --color-on-danger: #060606;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+
+  --text-headline-lg: 26px;
+  --text-headline-lg--line-height: 32px;
+  --text-headline-lg--letter-spacing: -0.3px;
+  --text-headline-lg--font-weight: 700;
+
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 26px;
+  --text-headline-md--letter-spacing: -0.2px;
+  --text-headline-md--font-weight: 600;
+
+  --text-headline-sm: 16px;
+  --text-headline-sm--line-height: 22px;
+  --text-headline-sm--letter-spacing: -0.1px;
+  --text-headline-sm--font-weight: 600;
+
+  --text-title-lg: 16px;
+  --text-title-lg--line-height: 22px;
+  --text-title-lg--font-weight: 600;
+
+  --text-title-md: 14px;
+  --text-title-md--line-height: 20px;
+  --text-title-md--font-weight: 600;
+
+  --text-body-lg: 15px;
+  --text-body-lg--line-height: 22px;
+  --text-body-lg--font-weight: 400;
+
+  --text-body-md: 14px;
+  --text-body-md--line-height: 20px;
+  --text-body-md--font-weight: 400;
+
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 18px;
+  --text-body-sm--font-weight: 400;
+
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 500;
+
+  --text-label-md: 12px;
+  --text-label-md--line-height: 16px;
+  --text-label-md--letter-spacing: 0.2px;
+  --text-label-md--font-weight: 500;
+
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 14px;
+  --text-label-sm--letter-spacing: 0.3px;
+  --text-label-sm--font-weight: 500;
+
+  --text-mono-md: 13px;
+  --text-mono-md--line-height: 18px;
+  --text-mono-md--font-weight: 500;
+
+  --text-mono-sm: 12px;
+  --text-mono-sm--line-height: 16px;
+  --text-mono-sm--font-weight: 400;
 }
 
 /* Onyx Dark (Default) — Stitch projects/8759331879929855366 */
@@ -23,6 +116,7 @@ html.dark {
   --brand-primary-hover: #ff5c83;
   --brand-primary-fg: #280a0f;
   --brand-soft: #461921;
+  --brand-inverse: #41141d;
   --brand-secondary: #f27b00;
   --brand-tertiary: #28d5d1;
 
@@ -62,6 +156,7 @@ html.light {
   --brand-primary-hover: #be1d47;
   --brand-primary-fg: #ffffff;
   --brand-soft: #fce8ee;
+  --brand-inverse: #f7dbe2;
   --brand-secondary: #c96300;
   --brand-tertiary: #0e9e9b;
 
@@ -106,23 +201,40 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Theme-aware scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
 }
 
-::-webkit-scrollbar-track {
-  background: var(--bg-canvas);
+:root {
+  scrollbar-color: var(--border-subtle) var(--bg-canvas);
 }
 
-::-webkit-scrollbar-thumb {
-  background: var(--border-subtle);
-  border-radius: 3px;
-}
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
 
-::-webkit-scrollbar-thumb:hover {
-  background: var(--brand-soft);
+  ::-webkit-scrollbar-track {
+    background: var(--bg-canvas);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-subtle);
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--brand-soft);
+  }
 }
 
 /* Accessible focus ring */

@@ -15,9 +15,11 @@ type TrackingLatestEvent = z.infer<typeof TrackingLatestEventSchema>;
 
 interface ShipmentRow extends Record<string, unknown> {
   shipment_code: string;
+  direction?: "INBOUND" | "OUTBOUND";
   po_number: string;
   supplier_code: string | null;
   supplier_name: string | null;
+  customer_name?: string | null;
   carrier: string;
   warehouse_code: string;
   warehouse_name: string;
@@ -111,15 +113,20 @@ function buildTrackedShipment(
       ? forecastDateHelpers.addDays(shipment.expected_arrival, delayDays)
       : null);
 
+  const isOutbound = shipment.direction === "OUTBOUND";
   const originCity = shipment.supplier_code
     ? resolveGeoLocation(shipment.supplier_code).city
     : undefined;
-  const originLabel = shipment.supplier_name
-    ? originCity
-      ? `${shipment.supplier_name} (${originCity})`
-      : shipment.supplier_name
-    : originCity ?? "Unknown Origin";
-  const destinationLabel = `${shipment.warehouse_name} (${shipment.warehouse_location})`;
+  const originLabel = isOutbound
+    ? `${shipment.warehouse_name} (${shipment.warehouse_location})`
+    : shipment.supplier_name
+      ? originCity
+        ? `${shipment.supplier_name} (${originCity})`
+        : shipment.supplier_name
+      : originCity ?? "Unknown Origin";
+  const destinationLabel = isOutbound
+    ? shipment.customer_name ?? "Customer Delivery"
+    : `${shipment.warehouse_name} (${shipment.warehouse_location})`;
 
   const latestEvent: TrackingLatestEvent | null = latest
     ? {
@@ -136,6 +143,7 @@ function buildTrackedShipment(
 
   return {
     shipment_code: shipment.shipment_code,
+    direction: shipment.direction ?? "INBOUND",
     po_number: shipment.po_number,
     supplier_code: shipment.supplier_code,
     supplier_name: shipment.supplier_name,
@@ -167,9 +175,9 @@ async function loadShipmentContext(db: DbAdapter): Promise<{
   productsByPo: Map<string, { sku: string | null; quantity: number }>;
   eventsByShipment: Map<string, MqttEventRow[]>;
 }> {
-  const shipments = await db.all<ShipmentRow>(
-    `SELECT s.shipment_code, po.po_number, sup.code AS supplier_code,
-            sup.name AS supplier_name, s.carrier, dw.code AS warehouse_code,
+  const inboundShipments = await db.all<ShipmentRow>(
+    `SELECT s.shipment_code, 'INBOUND' AS direction, po.po_number, sup.code AS supplier_code,
+            sup.name AS supplier_name, NULL AS customer_name, s.carrier, dw.code AS warehouse_code,
             dw.name AS warehouse_name, dw.location AS warehouse_location,
             s.status, s.last_event_at, s.expected_arrival, po.revised_delivery, s.buffered_offline
      FROM shipments s
@@ -178,6 +186,19 @@ async function loadShipmentContext(db: DbAdapter): Promise<{
      JOIN warehouses dw ON dw.id = po.dest_warehouse_id
      ORDER BY s.shipment_code ASC`,
   );
+
+  const outboundShipments = await db.all<ShipmentRow>(
+    `SELECT cs.shipment_code, 'OUTBOUND' AS direction, co.order_number AS po_number, dw.code AS supplier_code,
+            co.customer_name AS supplier_name, co.customer_name AS customer_name, cs.carrier, dw.code AS warehouse_code,
+            dw.name AS warehouse_name, dw.location AS warehouse_location,
+            cs.status, cs.last_event_at, cs.expected_arrival, NULL AS revised_delivery, 0 AS buffered_offline
+     FROM customer_shipments cs
+     JOIN customer_orders co ON co.id = cs.order_id
+     JOIN warehouses dw ON dw.id = co.warehouse_id
+     ORDER BY cs.shipment_code ASC`,
+  );
+
+  const shipments = [...inboundShipments, ...outboundShipments];
 
   const itemRows = await db.all<{
     po_number: string;
@@ -189,7 +210,13 @@ async function loadShipmentContext(db: DbAdapter): Promise<{
      JOIN purchase_orders po ON po.id = poi.po_id
      JOIN products p ON p.id = poi.product_id
      GROUP BY po.po_number, p.sku
-     ORDER BY po.po_number ASC, p.sku ASC`,
+     UNION ALL
+     SELECT co.order_number AS po_number, p.sku, SUM(coi.quantity) AS quantity
+     FROM customer_order_items coi
+     JOIN customer_orders co ON co.id = coi.order_id
+     JOIN products p ON p.id = coi.product_id
+     GROUP BY co.order_number, p.sku
+     ORDER BY po_number ASC, sku ASC`,
   );
   const productsByPo = new Map<string, { sku: string | null; quantity: number }>();
   for (const row of itemRows) {
@@ -222,7 +249,13 @@ async function loadShipmentContext(db: DbAdapter): Promise<{
 
 export async function listTrackedShipments(
   db: DbAdapter,
-  options: { status?: string; carrier?: string; limit?: number } = {},
+  options: {
+    status?: string;
+    carrier?: string;
+    delayedOnly?: boolean;
+    revisedEtaOnly?: boolean;
+    limit?: number;
+  } = {},
 ): Promise<TrackingListResponse> {
   const { shipments, productsByPo, eventsByShipment } = await loadShipmentContext(db);
 
@@ -242,6 +275,16 @@ export async function listTrackedShipments(
     const wanted = options.carrier.toLowerCase();
     tracked = tracked.filter((shipment) =>
       shipment.carrier.toLowerCase().includes(wanted),
+    );
+  }
+  if (options.delayedOnly) {
+    tracked = tracked.filter(
+      (shipment) => shipment.delay_days > 0 || shipment.health === "DELAYED",
+    );
+  }
+  if (options.revisedEtaOnly) {
+    tracked = tracked.filter(
+      (shipment) => shipment.revised_arrival !== null || shipment.delay_days > 0,
     );
   }
   tracked = tracked.slice(0, options.limit ?? 50);

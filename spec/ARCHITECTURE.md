@@ -102,7 +102,7 @@ All inventory-mutating actions run inside ACID DB transactions separating **Phys
 - [ ] No real user signup, OAuth, password reset, or multi-tenant RBAC login screens.
 - [ ] No full ERP inventory/catalog/order CRUD admin panels outside the disruption-recovery workflow.
 - [ ] No image-based Tesseract/VLM OCR for scanned image PDFs (support selectable-text `.pdf` via `unpdf` + raw email/text + MQTT JSON).
-- [ ] No live GPS carrier integrations or multi-stop Vehicle Routing Problem (VRP) fleet dispatch.
+- [ ] No live external GPS/carrier APIs (use in-process simulated MQTT telemetry; multi-stop customer delivery route optimization is solved deterministically via HiGHS MILP/VRP).
 - [ ] No autonomous multi-agent LLM debate loops (use one deterministic orchestration pipeline per Paper #5).
 - [ ] No regional-language voice/ASR input or automated outbound customer email sending (draft-only if Stretch 1 is built).
 

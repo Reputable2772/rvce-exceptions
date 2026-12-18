@@ -223,6 +223,7 @@ export interface OverviewResponse {
   suppliers: SupplierSummary[];
   active_disruptions: DisruptionRecord[];
   customer_orders: AffectedOrder[];
+  baseline_comparison?: BaselineComparison | null;
 }
 
 // --- Phase 4: Recovery Plans, Approval, Execution & Verification ---
@@ -400,6 +401,10 @@ export interface SimulationDiffFromBaseline {
 }
 
 export interface SimulateDisruptionResponse {
+  disruption_id?: string;
+  delay_days?: number;
+  feasible_count?: number;
+  blocking_constraints?: string[];
   impact_summary: ImpactSummary;
   affected_orders: AffectedOrder[];
   plans: RecoveryPlan[];
@@ -439,6 +444,7 @@ export type ShipmentHealth = "ON_TRACK" | "AT_RISK" | "DELAYED" | "ARRIVED" | st
 
 export interface TrackedShipment {
   shipment_code: string;
+  direction?: "INBOUND" | "OUTBOUND";
   po_number: string;
   supplier_code: string;
   supplier_name: string;
@@ -667,6 +673,16 @@ export interface DistributorEfficiencyResponse {
   lane_benchmarks: TransferLaneBenchmark[];
 }
 
+export interface SupplierPurchaseOrder {
+  po_number: string;
+  sku: string;
+  quantity: number;
+  warehouse_code: string;
+  status: string;
+  expected_delivery: string;
+  revised_delivery: string | null;
+}
+
 export interface SupplierPerformanceItem {
   code: string;
   name: string;
@@ -683,6 +699,7 @@ export interface SupplierPerformanceItem {
   expedite_surcharge_usd: number | null;
   expedite_moq: number | null;
   expedite_max_qty: number | null;
+  purchase_orders?: SupplierPurchaseOrder[];
 }
 
 export interface SupplierReliabilityResponse {

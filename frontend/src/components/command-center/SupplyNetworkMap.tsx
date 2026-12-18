@@ -41,6 +41,9 @@ interface SupplyNetworkMapProps {
   graph?: BlastRadiusGraph | null;
   selectedNodeId?: string | null;
   onSelectNodeId?: (id: string) => void;
+  selectedShipmentCode?: string | null;
+  onSelectShipmentCode?: (code: string) => void;
+  mapHeightClassName?: string;
 }
 
 function extractCoordinates(
@@ -106,6 +109,37 @@ function buildCurvedLatLngs(from: GeoEntity, to: GeoEntity, segments = 24): [num
   return pts;
 }
 
+const roadGeometryCache = new Map<string, [number, number][]>();
+
+function samplePolyline(pts: [number, number][], t: number): [number, number] {
+  if (pts.length === 0) return [0, 0];
+  if (pts.length === 1 || t <= 0) return pts[0];
+  if (t >= 1) return pts[pts.length - 1];
+
+  const segLengths: number[] = [];
+  let totalLen = 0;
+  for (let i = 1; i < pts.length; i += 1) {
+    const len = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    segLengths.push(len);
+    totalLen += len;
+  }
+  if (totalLen === 0) return pts[0];
+
+  const target = t * totalLen;
+  let acc = 0;
+  for (let i = 0; i < segLengths.length; i += 1) {
+    const segLen = segLengths[i];
+    if (acc + segLen >= target && segLen > 0) {
+      const localT = (target - acc) / segLen;
+      const p0 = pts[i];
+      const p1 = pts[i + 1];
+      return [p0[0] + (p1[0] - p0[0]) * localT, p0[1] + (p1[1] - p0[1]) * localT];
+    }
+    acc += segLen;
+  }
+  return pts[pts.length - 1];
+}
+
 export function SupplyNetworkMap({
   warehouses = [],
   suppliers = [],
@@ -113,12 +147,26 @@ export function SupplyNetworkMap({
   graph,
   selectedNodeId,
   onSelectNodeId,
+  selectedShipmentCode,
+  onSelectShipmentCode,
+  mapHeightClassName = "h-[300px] sm:h-[360px]",
 }: SupplyNetworkMapProps) {
   const [tilted3d, setTilted3d] = useState(false);
+  const [roadRoutes, setRoadRoutes] = useState<Record<string, [number, number][]>>({});
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
-  const movingMarkersRef = useRef<Array<{ route: NetworkRoute; marker: L.CircleMarker; phaseOffset: number }>>([]);
+  const movingMarkersRef = useRef<
+    Array<{
+      route: NetworkRoute;
+      pathPts: [number, number][];
+      marker: L.CircleMarker | L.Marker;
+      radiusCircle?: L.Circle;
+      phaseOffset: number;
+      isSelectedTruck?: boolean;
+      isStopped?: boolean;
+    }>
+  >([]);
   const hasFittedRef = useRef(false);
 
   const trackingQuery = useTrackingShipmentsQuery();
@@ -343,6 +391,41 @@ export function SupplyNetworkMap({
     };
   }, [geoEntities.length > 0]);
 
+  // Fetch real road-network driving geometry from OSRM for tracked shipments
+  useEffect(() => {
+    const tracked = linkedRoutes.filter((r) => r.kind === "TRACKED_SHIPMENT");
+    if (tracked.length === 0) return;
+
+    let cancelled = false;
+    for (const r of tracked) {
+      const key = `${r.from.id}->${r.to.id}`;
+      if (roadGeometryCache.has(key)) {
+        const cached = roadGeometryCache.get(key)!;
+        setRoadRoutes((prev) => (prev[key] ? prev : { ...prev, [key]: cached }));
+        continue;
+      }
+      const url = `https://router.project-osrm.org/route/v1/driving/${r.from.lng},${r.from.lat};${r.to.lng},${r.to.lat}?overview=full&geometries=geojson`;
+      fetch(url)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (cancelled || !data?.routes?.[0]?.geometry?.coordinates) return;
+          const coords = (data.routes[0].geometry.coordinates as [number, number][]).map(
+            ([lng, lat]) => [lat, lng] as [number, number],
+          );
+          if (coords.length > 1) {
+            roadGeometryCache.set(key, coords);
+            setRoadRoutes((prev) => ({ ...prev, [key]: coords }));
+          }
+        })
+        .catch(() => {
+          // Fallback silently to Bezier arc if offline
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [linkedRoutes]);
+
   useEffect(() => {
     const map = mapInstanceRef.current;
     const group = layerGroupRef.current;
@@ -352,53 +435,110 @@ export function SupplyNetworkMap({
     movingMarkersRef.current = [];
 
     linkedRoutes.forEach((r, idx) => {
-      const curvePts = buildCurvedLatLngs(r.from, r.to);
+      const key = `${r.from.id}->${r.to.id}`;
+      const roadPts = r.kind === "TRACKED_SHIPMENT" ? roadRoutes[key] : undefined;
+      const curvePts = roadPts && roadPts.length > 1 ? roadPts : buildCurvedLatLngs(r.from, r.to);
+      const isSelectedRoute = Boolean(
+        selectedShipmentCode && r.shipment?.shipment_code === selectedShipmentCode,
+      );
 
       // Soft base track
       L.polyline(curvePts, {
         color: r.color,
-        weight: 4,
-        opacity: 0.22,
+        weight: isSelectedRoute ? 6 : 4,
+        opacity: isSelectedRoute ? 0.38 : 0.22,
       }).addTo(group);
 
       // Animated directional dashed flow line
       L.polyline(curvePts, {
         color: r.color,
-        weight: 2.5,
-        opacity: 0.92,
+        weight: isSelectedRoute ? 3.5 : 2.5,
+        opacity: isSelectedRoute ? 1 : 0.92,
         dashArray: "6 6",
         className: "dm-traced-edge",
       }).addTo(group);
 
-      // Live tracking dot gliding along the curve
+      // Live tracking marker gliding along the road polyline
       const initialT = r.shipment
         ? Math.min(0.95, Math.max(0.05, r.shipment.progress_pct / 100))
         : ((idx * 0.23) % 1);
-      const startPos = sampleQuadraticCurve(r.from, r.to, initialT);
-      const tracker = L.circleMarker(startPos, {
-        radius: r.shipment ? 5.5 : 4,
-        color: "#FFFFFF",
-        fillColor: r.color,
-        fillOpacity: 1,
-        weight: 2,
-      });
+      const startPos = samplePolyline(curvePts, initialT);
 
-      if (r.shipment) {
-        tracker.bindTooltip(
-          `<div style="font-size:11px;line-height:1.35">
-            <strong>${r.shipment.shipment_code}</strong> • ${r.shipment.po_number}<br/>
-            <span style="color:var(--text-secondary)">${r.from.id} → ${r.to.id} (${r.shipment.progress_pct}%)</span><br/>
-            <span style="color:${r.color};font-weight:600">${r.shipment.health}</span>
+      let tracker: L.CircleMarker | L.Marker;
+      let radiusCircle: L.Circle | undefined;
+      const isStopped =
+        r.shipment?.status === "DELAYED" ||
+        r.shipment?.health === "DELAYED" ||
+        (r.shipment?.delay_days ?? 0) > 0 ||
+        r.shipment?.status === "ARRIVED" ||
+        r.shipment?.health === "ARRIVED";
+
+      if (isSelectedRoute && r.shipment) {
+        radiusCircle = L.circle(startPos, {
+          radius: 100, // 100-meter pin-point GPS accuracy radius
+          color: r.color,
+          fillColor: r.color,
+          fillOpacity: 0.18,
+          weight: 2,
+          dashArray: "4 4",
+        }).addTo(group);
+
+        const truckIcon = L.divIcon({
+          className: "dm-truck-marker",
+          html: `<div style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9999px;background:#060606;border:2.5px solid ${r.color};box-shadow:0 0 16px ${r.color};color:#FAF7F7;">
+            <span class="material-symbols-outlined" style="font-size:18px;color:${r.color};">local_shipping</span>
           </div>`,
-          { direction: "top", offset: [0, -6] },
+          iconSize: [32, 32],
+          iconAnchor: [16, 16],
+        });
+        tracker = L.marker(startPos, { icon: truckIcon, zIndexOffset: 1000 });
+        const statusDetail =
+          r.shipment.health === "DELAYED" || r.shipment.health === "AT_RISK"
+            ? `${r.shipment.health} • Stopped (Customs / Transit Hold)`
+            : r.shipment.health === "ARRIVED"
+              ? "ARRIVED • At Destination Hub"
+              : `${r.shipment.health} • Moving (100m GPS Lock)`;
+        tracker.bindTooltip(
+          `<div style="font-size:11px;line-height:1.4">
+            <strong>LIVE TRUCK • ${r.shipment.shipment_code}</strong><br/>
+            <span>${r.from.city ?? r.from.id} → ${r.to.city ?? r.to.id}</span><br/>
+            <span style="color:${r.color};font-weight:600">${statusDetail}</span>
+          </div>`,
+          { permanent: true, direction: "top", offset: [0, -16] },
         );
+      } else {
+        tracker = L.circleMarker(startPos, {
+          radius: r.shipment ? 6 : 4,
+          color: "#FFFFFF",
+          fillColor: r.color,
+          fillOpacity: 1,
+          weight: 2,
+        });
+
+        if (r.shipment) {
+          tracker.bindTooltip(
+            `<div style="font-size:11px;line-height:1.35">
+              <strong>${r.shipment.shipment_code}</strong> • ${r.shipment.po_number}<br/>
+              <span style="color:var(--text-secondary)">${r.from.id} → ${r.to.id} (${r.shipment.progress_pct}%)</span><br/>
+              <span style="color:${r.color};font-weight:600">${r.shipment.health}</span>
+            </div>`,
+            { direction: "top", offset: [0, -6] },
+          );
+          tracker.on("click", () => {
+            onSelectShipmentCode?.(r.shipment!.shipment_code);
+          });
+        }
       }
 
       tracker.addTo(group);
       movingMarkersRef.current.push({
         route: r,
+        pathPts: curvePts,
         marker: tracker,
+        radiusCircle,
         phaseOffset: initialT,
+        isSelectedTruck: isSelectedRoute,
+        isStopped,
       });
     });
 
@@ -433,9 +573,22 @@ export function SupplyNetworkMap({
       fitBounds();
       hasFittedRef.current = true;
     }
-  }, [geoEntities, linkedRoutes, selectedNodeId, onSelectNodeId, fitBounds]);
+  }, [geoEntities, linkedRoutes, roadRoutes, selectedNodeId, onSelectNodeId, selectedShipmentCode, onSelectShipmentCode, fitBounds]);
 
-  // Continuous live-tracking movement along supplier/warehouse/customer routes
+  // Smoothly zoom in to street-level (~100m radius) on the selected shipment's live truck
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!map || !selectedShipmentCode) return;
+    const match = linkedRoutes.find((r) => r.shipment?.shipment_code === selectedShipmentCode);
+    if (!match || !match.shipment) return;
+    const key = `${match.from.id}->${match.to.id}`;
+    const pts = roadRoutes[key] ?? buildCurvedLatLngs(match.from, match.to);
+    const t = Math.min(0.95, Math.max(0.05, match.shipment.progress_pct / 100));
+    const truckPos = samplePolyline(pts, t);
+    map.setView(truckPos, 17, { animate: true });
+  }, [selectedShipmentCode, linkedRoutes, roadRoutes]);
+
+  // Continuous live-tracking movement along road polylines
   useEffect(() => {
     if (linkedRoutes.length === 0) return;
     if (typeof window === "undefined") return;
@@ -449,10 +602,19 @@ export function SupplyNetworkMap({
       const elapsedSec = (now - startTime) / 1000;
 
       for (const item of movingMarkersRef.current) {
-        // Complete a transit pulse every ~6.5 seconds along the route
-        const t = (item.phaseOffset + elapsedSec * 0.15) % 1;
-        const pos = sampleQuadraticCurve(item.route.from, item.route.to, t);
+        if (item.isStopped) {
+          // Hold stationary at customs/delay checkpoint or destination, gently pulsing the 100m ring
+          if (item.radiusCircle) {
+            item.radiusCircle.setRadius(95 + Math.sin(elapsedSec * 3) * 12);
+          }
+          continue;
+        }
+        // Selected truck moves at realistic street-visible speed; overview pulses complete every ~6.5s
+        const speed = item.isSelectedTruck ? 0.0004 : 0.15;
+        const t = (item.phaseOffset + elapsedSec * speed) % 1;
+        const pos = samplePolyline(item.pathPts, t);
         item.marker.setLatLng(pos);
+        item.radiusCircle?.setLatLng(pos);
       }
 
       rafId = window.requestAnimationFrame(tick);
@@ -562,7 +724,7 @@ export function SupplyNetworkMap({
               <div
                 ref={mapContainerRef}
                 aria-label="OpenStreetMap Supply Network"
-                className="h-[300px] sm:h-[360px] w-full bg-[var(--bg-elevated)]"
+                className={cn("w-full bg-[var(--bg-elevated)]", mapHeightClassName)}
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] bg-[var(--bg-card)] px-4 py-2 text-[10px] text-[var(--text-secondary)]">

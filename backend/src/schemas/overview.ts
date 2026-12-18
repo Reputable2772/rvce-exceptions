@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DisruptionRecordSchema, NetworkInventoryItemSchema } from "./disruptions.js";
+import { BaselineComparisonSchema } from "./plans.js";
 
 export const SupplierOverviewSchema = z.object({
   id: z.string(),
@@ -25,6 +26,7 @@ export const CustomerOrderOverviewSchema = z.object({
   allocated_qty: z.number().int(),
   delivery_deadline: z.string(),
   priority: z.string(),
+  penalty_usd: z.number().optional(),
   status: z.string(),
   city: z.string().nullable().optional(),
   lat: z.number().nullable().optional(),
@@ -42,6 +44,7 @@ export const OverviewResponseSchema = z.object({
   suppliers: z.array(SupplierOverviewSchema),
   active_disruptions: z.array(DisruptionRecordSchema),
   customer_orders: z.array(CustomerOrderOverviewSchema),
+  baseline_comparison: BaselineComparisonSchema.nullable().optional(),
 });
 
 export const AuditLogItemSchema = z.object({

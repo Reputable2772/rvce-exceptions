@@ -198,6 +198,22 @@ export const SCHEMA_TABLES_SQL: readonly string[] = [
     response_payload TEXT NOT NULL,
     created_at TEXT NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS customers (
+    id TEXT PRIMARY KEY,
+    code TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
+    location TEXT NOT NULL,
+    priority_tier TEXT NOT NULL DEFAULT 'HIGH'
+  )`,
+  `CREATE TABLE IF NOT EXISTS customer_shipments (
+    id TEXT PRIMARY KEY,
+    shipment_code TEXT NOT NULL UNIQUE,
+    order_id TEXT NOT NULL REFERENCES customer_orders(id),
+    carrier TEXT NOT NULL,
+    status TEXT NOT NULL,
+    last_event_at TEXT,
+    expected_arrival TEXT NOT NULL
+  )`,
 ];
 
 export const ALL_TABLE_NAMES_DELETE_ORDER: readonly string[] = [
@@ -209,9 +225,11 @@ export const ALL_TABLE_NAMES_DELETE_ORDER: readonly string[] = [
   "recovery_plans",
   "disruption_events",
   "mqtt_events",
+  "customer_shipments",
   "shipments",
   "customer_order_items",
   "customer_orders",
+  "customers",
   "purchase_order_items",
   "purchase_orders",
   "transfer_lanes",

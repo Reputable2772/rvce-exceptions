@@ -19,6 +19,7 @@ export const TrackingLatestEventSchema = z.object({
 
 export const TrackedShipmentSchema = z.object({
   shipment_code: z.string(),
+  direction: z.enum(["INBOUND", "OUTBOUND"]).optional(),
   po_number: z.string(),
   supplier_code: z.string().nullable(),
   supplier_name: z.string().nullable(),
@@ -79,6 +80,8 @@ export const TrackingDetailResponseSchema = z.object({
 export const TrackingListQuerySchema = z.object({
   status: z.string().optional(),
   carrier: z.string().optional(),
+  delayed_only: z.union([z.boolean(), z.enum(["true", "false", "1", "0"])]).optional(),
+  revised_eta_only: z.union([z.boolean(), z.enum(["true", "false", "1", "0"])]).optional(),
   limit: z.coerce.number().int().min(1).max(100).optional(),
 });
 

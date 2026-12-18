@@ -1,17 +1,28 @@
 import { motion } from "framer-motion";
-import { Factory, Search, ShieldCheck, Timer, Truck, Zap } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { Factory, Plus, Search, ShieldCheck, Timer, Truck, Zap } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   useDistributorEfficiencyQuery,
   useSupplierReliabilityQuery,
 } from "@/api/analytics";
+import { useCreatePurchaseOrderMutation, useCreateSupplierMutation, useProductsQuery } from "@/api/catalog";
+import { NormalizedApiError } from "@/api/client";
 import { useOverviewQuery } from "@/api/overview";
 import { SupplierReliabilityChart } from "@/components/audit/SupplierReliabilityChart";
 import { StatusPill } from "@/components/layout/StatusPill";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/components/ui/toast";
 import { formatQuantity, formatUsd } from "@/lib/formatters";
 
 export function SuppliersPage({
@@ -32,10 +43,96 @@ export function SuppliersPage({
   useEffect(() => {
     setActiveTab(defaultTab);
   }, [defaultTab]);
+  const { notify } = useToast();
+  const createSupplier = useCreateSupplierMutation();
+  const createPurchaseOrder = useCreatePurchaseOrderMutation();
+  const { data: catalogProducts } = useProductsQuery();
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedSupplierCode, setSelectedSupplierCode] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [supCode, setSupCode] = useState("");
+  const [supName, setSupName] = useState("");
+  const [supReliability, setSupReliability] = useState("0.92");
+  const [supLeadHours, setSupLeadHours] = useState("24");
+  const [supSurcharge, setSupSurcharge] = useState("7.50");
+
+  const [poOpen, setPoOpen] = useState(false);
+  const [poNumber, setPoNumber] = useState("");
+  const [poSku, setPoSku] = useState("SKU-A4-WHT");
+  const [poQty, setPoQty] = useState("500");
+  const [poWarehouse, setPoWarehouse] = useState("WH-SCR");
+  const [poDelivery, setPoDelivery] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 4);
+    return d.toISOString().slice(0, 10);
+  });
+  const [poCreateShipment, setPoCreateShipment] = useState(true);
+  const [poCarrier, setPoCarrier] = useState("Dunder Freight");
+  const [poShipmentCode, setPoShipmentCode] = useState("");
+
+  const handleAddSupplier = async (e: FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await createSupplier.mutateAsync({
+        code: supCode.trim(),
+        name: supName.trim(),
+        reliability_score: Number(supReliability),
+        expedite_lead_hours: supLeadHours.trim() ? Number(supLeadHours) : null,
+        expedite_surcharge_usd: supSurcharge.trim() ? Number(supSurcharge) : null,
+      });
+      notify({
+        tone: "success",
+        title: "Supplier Added",
+        description: `${res.code} (${res.name}) added to supplier directory.`,
+      });
+      setAddOpen(false);
+      setSupCode("");
+      setSupName("");
+    } catch (err) {
+      const msg =
+        err instanceof NormalizedApiError ? `${err.code}: ${err.message}` : "Failed to add supplier.";
+      notify({ tone: "error", title: "Create Supplier Failed", description: msg });
+    }
+  };
+
+  const handleCreatePurchaseOrder = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedSupplier) return;
+    try {
+      const res = await createPurchaseOrder.mutateAsync({
+        supplier_code: selectedSupplier.code,
+        po_number: poNumber.trim(),
+        sku: poSku,
+        quantity: Number(poQty),
+        warehouse_code: poWarehouse,
+        expected_delivery: poDelivery,
+        create_shipment: poCreateShipment,
+        carrier: poCreateShipment ? poCarrier.trim() || "Dunder Freight" : undefined,
+        shipment_code: poCreateShipment && poShipmentCode.trim() ? poShipmentCode.trim() : undefined,
+      });
+      notify({
+        tone: "success",
+        title: "Purchase Order Created",
+        description: res.shipment_code
+          ? `${res.po_number} (${res.quantity} ${res.sku} → ${res.warehouse_code}) dispatched as ${res.shipment_code}.`
+          : `${res.po_number} (${res.quantity} ${res.sku} → ${res.warehouse_code}) registered.`,
+      });
+      setPoOpen(false);
+      setPoNumber("");
+      setPoShipmentCode("");
+    } catch (err) {
+      const msg =
+        err instanceof NormalizedApiError ? `${err.code}: ${err.message}` : "Failed to create purchase order.";
+      notify({ tone: "error", title: "Create PO Failed", description: msg });
+    }
+  };
 
   const suppliers = overview?.suppliers ?? [];
   const perfItems = reliability?.suppliers ?? [];
+  const selectedSupplier = useMemo(
+    () => perfItems.find((s) => s.code === selectedSupplierCode) ?? null,
+    [perfItems, selectedSupplierCode],
+  );
 
   const filteredPerf = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -72,18 +169,24 @@ export function SuppliersPage({
           </TabsList>
 
           {activeTab === "performance" && (
-            <div className="relative w-64">
-              <Search
-                className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]"
-                aria-hidden="true"
-              />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search suppliers or mill IDs"
-                aria-label="Search suppliers or mill IDs"
-                className="h-8 pl-8 text-xs"
-              />
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-64">
+                <Search
+                  className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)]"
+                  aria-hidden="true"
+                />
+                <Input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search suppliers or mill IDs"
+                  aria-label="Search suppliers or mill IDs"
+                  className="h-8 pl-8 text-xs"
+                />
+              </div>
+              <Button type="button" size="sm" onClick={() => setAddOpen(true)}>
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Add Supplier
+              </Button>
             </div>
           )}
         </div>
@@ -177,29 +280,41 @@ export function SuppliersPage({
             <Card>
               <CardHeader>
                 <CardTitle>Observed Supplier Reliability Matrix</CardTitle>
-                <CardDescription>
-                  Observed PO delivery rates, delay frequencies, and expedite SLA terms (zero fabricated history).
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
-                    <tr>
-                      <th className="py-2 pr-3 font-medium">Supplier</th>
-                      <th className="py-2 pr-3 font-medium">Configured Score</th>
-                      <th className="py-2 pr-3 font-medium">Observed On-Time Rate</th>
-                      <th className="py-2 pr-3 font-medium">Delay Freq</th>
-                      <th className="py-2 pr-3 font-medium">Avg Delay</th>
-                      <th className="py-2 text-right font-medium">Expedite Terms</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border-subtle)]">
-                    {filteredPerf.map((s) => (
-                      <tr key={s.code} className="hover:bg-[var(--bg-elevated)]">
-                        <td className="py-2.5 pr-3">
-                          <span className="font-semibold text-[var(--text-primary)]">{s.name}</span>
-                          <span className="ml-2 font-mono text-[11px] text-[var(--brand-tertiary)]">{s.code}</span>
-                        </td>
+                    <CardDescription>
+                      Observed PO delivery rates, delay frequencies, and expedite SLA terms. Click any supplier row to inspect all purchase orders placed with them.
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                        <tr>
+                          <th className="py-2 pr-3 font-medium">Supplier</th>
+                          <th className="py-2 pr-3 font-medium">Configured Score</th>
+                          <th className="py-2 pr-3 font-medium">Observed On-Time Rate</th>
+                          <th className="py-2 pr-3 font-medium">Delay Freq</th>
+                          <th className="py-2 pr-3 font-medium">Avg Delay</th>
+                          <th className="py-2 text-right font-medium">Expedite Terms</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border-subtle)]">
+                        {filteredPerf.map((s) => {
+                          const isSelected = selectedSupplierCode === s.code;
+                          return (
+                            <tr
+                              key={s.code}
+                              onClick={() =>
+                                setSelectedSupplierCode((prev) => (prev === s.code ? null : s.code))
+                              }
+                              className={
+                                isSelected
+                                  ? "cursor-pointer bg-[var(--brand-soft)] text-[var(--text-primary)]"
+                                  : "cursor-pointer hover:bg-[var(--bg-elevated)]"
+                              }
+                            >
+                              <td className="py-2.5 pr-3">
+                                <span className="font-semibold text-[var(--text-primary)]">{s.name}</span>
+                                <span className="ml-2 font-mono text-[11px] text-[var(--brand-tertiary)]">{s.code}</span>
+                              </td>
                         <td className="py-2.5 pr-3 font-mono tabular-nums text-[var(--text-secondary)]">
                           {Math.round(s.configured_reliability_score * 100)}%
                         </td>
@@ -222,9 +337,102 @@ export function SuppliersPage({
                             : "Standard only"}
                         </td>
                       </tr>
-                    ))}
+                          );
+                        })}
                   </tbody>
                 </table>
+              </CardContent>
+            </Card>
+          )}
+
+          {selectedSupplier && (
+            <Card>
+              <CardHeader className="flex-row items-center justify-between gap-2">
+                <div>
+                  <CardTitle>
+                    Purchase Orders with {selectedSupplier.name} ({selectedSupplier.code})
+                  </CardTitle>
+                  <CardDescription>
+                    All recorded purchase orders and delivery schedules for this supplier.
+                  </CardDescription>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => {
+                      setPoNumber(`PO-2026-${Math.floor(200 + Math.random() * 799)}`);
+                      setPoSku(catalogProducts?.[0]?.sku ?? "SKU-A4-WHT");
+                      setPoWarehouse(overview?.warehouses?.[0]?.warehouse_code ?? "WH-SCR");
+                      setPoOpen(true);
+                    }}
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Add PO / Shipment
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedSupplierCode(null)}
+                    className="rounded border border-[var(--border-subtle)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)] hover:text-[var(--text-primary)]"
+                  >
+                    Close
+                  </button>
+                </div>
+              </CardHeader>
+              <CardContent className="overflow-x-auto">
+                {!selectedSupplier.purchase_orders || selectedSupplier.purchase_orders.length === 0 ? (
+                  <p className="py-4 text-xs text-[var(--text-muted)]">
+                    No purchase orders recorded for {selectedSupplier.name}.
+                  </p>
+                ) : (
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-[var(--border-subtle)] text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                      <tr>
+                        <th className="py-2 pr-3 font-medium">PO Number</th>
+                        <th className="py-2 pr-3 font-medium">SKU</th>
+                        <th className="py-2 pr-3 font-medium">Quantity</th>
+                        <th className="py-2 pr-3 font-medium">Warehouse</th>
+                        <th className="py-2 pr-3 font-medium">Status</th>
+                        <th className="py-2 pr-3 font-medium">Expected</th>
+                        <th className="py-2 text-right font-medium">Revised</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
+                      {selectedSupplier.purchase_orders.map((po) => (
+                        <tr key={`${po.po_number}-${po.sku}`} className="hover:bg-[var(--bg-elevated)]">
+                          <td className="py-2 pr-3 font-mono font-semibold text-[var(--text-primary)]">
+                            {po.po_number}
+                          </td>
+                          <td className="py-2 pr-3 font-mono text-[var(--text-secondary)]">{po.sku}</td>
+                          <td className="py-2 pr-3 font-mono tabular-nums text-[var(--text-primary)]">
+                            {formatQuantity(po.quantity, "boxes")}
+                          </td>
+                          <td className="py-2 pr-3 font-mono text-[var(--brand-tertiary)]">
+                            {po.warehouse_code}
+                          </td>
+                          <td className="py-2 pr-3">
+                            <StatusPill
+                              label={po.status}
+                              tone={
+                                po.status === "DELAYED"
+                                  ? "critical"
+                                  : po.status === "DELIVERED"
+                                    ? "success"
+                                    : "warning"
+                              }
+                            />
+                          </td>
+                          <td className="py-2 pr-3 font-mono text-[11px] text-[var(--text-secondary)]">
+                            {po.expected_delivery}
+                          </td>
+                          <td className="py-2 text-right font-mono text-[11px] text-[var(--status-warning)]">
+                            {po.revised_delivery ?? "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
               </CardContent>
             </Card>
           )}
@@ -404,6 +612,198 @@ export function SuppliersPage({
           )}
         </TabsContent>
       </Tabs>
+
+      <Dialog open={poOpen} onOpenChange={setPoOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              Create Purchase Order {selectedSupplier ? `for ${selectedSupplier.name} (${selectedSupplier.code})` : ""}
+            </DialogTitle>
+            <DialogDescription>
+              Specify what this supplier is providing, destination warehouse, delivery date, and optional live shipment dispatch.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(e) => void handleCreatePurchaseOrder(e)} className="space-y-3 text-xs">
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--text-primary)]">PO Number</span>
+                <Input
+                  required
+                  placeholder="PO-2026-201"
+                  value={poNumber}
+                  onChange={(e) => setPoNumber(e.target.value)}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--text-primary)]">Product SKU</span>
+                <select
+                  value={poSku}
+                  onChange={(e) => setPoSku(e.target.value)}
+                  className="h-9 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--text-primary)]"
+                >
+                  {(catalogProducts && catalogProducts.length > 0
+                    ? catalogProducts
+                    : [{ sku: "SKU-A4-WHT", name: "A4 White Copy Paper" }]
+                  ).map((p) => (
+                    <option key={p.sku} value={p.sku}>
+                      {p.sku} — {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--text-primary)]">Quantity (boxes)</span>
+                <Input
+                  required
+                  type="number"
+                  min="1"
+                  value={poQty}
+                  onChange={(e) => setPoQty(e.target.value)}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--text-primary)]">Dest Warehouse</span>
+                <select
+                  value={poWarehouse}
+                  onChange={(e) => setPoWarehouse(e.target.value)}
+                  className="h-9 rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 text-xs text-[var(--text-primary)]"
+                >
+                  {(overview?.warehouses ?? [{ warehouse_code: "WH-SCR", warehouse_name: "Scranton" }]).map((w) => (
+                    <option key={w.warehouse_code} value={w.warehouse_code}>
+                      {w.warehouse_code} — {w.warehouse_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--text-primary)]">Expected Delivery</span>
+                <Input
+                  required
+                  type="date"
+                  value={poDelivery}
+                  onChange={(e) => setPoDelivery(e.target.value)}
+                />
+              </label>
+            </div>
+            <div className="rounded-[4px] border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 space-y-2.5">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={poCreateShipment}
+                  onChange={(e) => setPoCreateShipment(e.target.checked)}
+                />
+                <span className="font-medium text-[var(--text-primary)]">
+                  Dispatch as live transit shipment (shows on Shipments map)
+                </span>
+              </label>
+              {poCreateShipment && (
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[11px] text-[var(--text-secondary)]">Carrier</span>
+                    <Input
+                      placeholder="Dunder Freight"
+                      value={poCarrier}
+                      onChange={(e) => setPoCarrier(e.target.value)}
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[11px] text-[var(--text-secondary)]">Shipment Code (optional)</span>
+                    <Input
+                      placeholder="Auto-generated (SHP-...)"
+                      value={poShipmentCode}
+                      onChange={(e) => setPoShipmentCode(e.target.value)}
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setPoOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createPurchaseOrder.isPending}>
+                {createPurchaseOrder.isPending ? "Saving..." : "Create PO"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={addOpen} onOpenChange={setAddOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add New Supplier</DialogTitle>
+            <DialogDescription>
+              Register a vendor in the operational database with optional expedite SLA terms.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={(e) => void handleAddSupplier(e)} className="space-y-3 text-xs">
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--text-primary)]">Supplier Code</span>
+                <Input
+                  required
+                  placeholder="SUP-06"
+                  value={supCode}
+                  onChange={(e) => setSupCode(e.target.value)}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--text-primary)]">Reliability (0.05–1.0)</span>
+                <Input
+                  required
+                  type="number"
+                  step="0.01"
+                  min="0.05"
+                  max="1"
+                  value={supReliability}
+                  onChange={(e) => setSupReliability(e.target.value)}
+                />
+              </label>
+            </div>
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-[var(--text-primary)]">Supplier Name</span>
+              <Input
+                required
+                placeholder="Weyerhaeuser Paper Co."
+                value={supName}
+                onChange={(e) => setSupName(e.target.value)}
+              />
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--text-primary)]">Expedite Lead (hrs)</span>
+                <Input
+                  type="number"
+                  min="1"
+                  value={supLeadHours}
+                  onChange={(e) => setSupLeadHours(e.target.value)}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="font-medium text-[var(--text-primary)]">Expedite Surcharge ($)</span>
+                <Input
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  value={supSurcharge}
+                  onChange={(e) => setSupSurcharge(e.target.value)}
+                />
+              </label>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button type="button" variant="outline" onClick={() => setAddOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={createSupplier.isPending}>
+                {createSupplier.isPending ? "Saving..." : "Create Supplier"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
     </motion.div>
   );
 }
