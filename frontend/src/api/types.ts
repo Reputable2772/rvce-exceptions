@@ -600,3 +600,161 @@ export interface RestockRecommendationsResponse {
   };
   recommendations: RestockRecommendationItem[];
 }
+
+// --- Analytics Intelligence Endpoints (/api/v1/analytics/*) ---
+
+export interface WarehouseEfficiencyItem {
+  warehouse_code: string;
+  warehouse_name: string;
+  location: string;
+  physical_units: number;
+  reserved_units: number;
+  safety_buffer_units: number;
+  available_to_promise: number;
+  utilisation_pct: number;
+  atp_share_pct: number;
+  total_orders: number;
+  protected_orders: number;
+  on_track_orders: number;
+  delayed_or_at_risk_orders: number;
+  total_ordered_units: number;
+  covered_units: number;
+  fill_rate_pct: number | null;
+  inbound_transfer_units: number;
+  outbound_transfer_units: number;
+  avg_recovery_completion_hours: number | null;
+  distribution_cost_per_order_usd: number | null;
+}
+
+export interface TransferLaneBenchmark {
+  lane_id: string;
+  source_warehouse_code: string;
+  dest_warehouse_code: string;
+  cost_per_unit_usd: number;
+  transit_hours: number;
+}
+
+export interface DistributorEfficiencyResponse {
+  generated_at: string;
+  summary: {
+    total_orders: number;
+    protected_orders: number;
+    on_track_orders: number;
+    delayed_or_at_risk_orders: number;
+    overall_fill_rate_pct: number | null;
+    avg_fulfilment_hours_measured: number | null;
+    avg_fulfilment_hours_projected: number | null;
+    avg_delivery_lead_hours: number | null;
+    distribution_cost_per_order_measured_usd: number | null;
+    distribution_cost_per_order_projected_usd: number | null;
+    warehouse_utilisation_pct: number;
+    total_physical_units: number;
+    total_reserved_units: number;
+    total_safety_buffer_units: number;
+    total_available_to_promise: number;
+    total_transfer_boxes: number;
+    total_expedite_boxes: number;
+    transfer_share_pct: number | null;
+    avg_transfer_cost_per_box_usd: number | null;
+    avg_expedite_cost_per_box_usd: number | null;
+    action_execution_success_rate_pct: number | null;
+    orders_protected_verified: number;
+    orders_protected_executing_or_approved: number;
+    orders_protected_projected: number;
+    sla_penalties_avoided_usd: number | null;
+  };
+  warehouses: WarehouseEfficiencyItem[];
+  lane_benchmarks: TransferLaneBenchmark[];
+}
+
+export interface SupplierPerformanceItem {
+  code: string;
+  name: string;
+  configured_reliability_score: number;
+  total_purchase_orders: number;
+  delayed_purchase_orders: number;
+  observed_on_time_delivery_rate_pct: number | null;
+  observed_delay_frequency: number;
+  delay_rate_per_po_pct: number | null;
+  avg_delay_duration_days: number | null;
+  recovery_pos_executed: number;
+  recovery_pos_failed: number;
+  expedite_lead_hours: number | null;
+  expedite_surcharge_usd: number | null;
+  expedite_moq: number | null;
+  expedite_max_qty: number | null;
+}
+
+export interface SupplierReliabilityResponse {
+  generated_at: string;
+  summary: {
+    total_suppliers: number;
+    total_observed_pos: number;
+    total_observed_delay_events: number;
+    avg_configured_reliability_pct: number;
+    observed_network_on_time_rate_pct: number | null;
+    observed_avg_delay_days: number | null;
+    trend_available: boolean;
+    data_note: string;
+  };
+  suppliers: SupplierPerformanceItem[];
+  trend_points: Array<{
+    date: string;
+    supplier_code: string;
+    observed_on_time_rate_pct: number | null;
+    delay_events: number;
+    avg_delay_days: number | null;
+  }>;
+}
+
+export interface SdgAlignmentResponse {
+  generated_at: string;
+  sdg_9: {
+    title: string;
+    measured_outcomes: {
+      verified_recovery_plans_count: number;
+      executed_actions_count: number;
+      failed_actions_count: number;
+      action_success_rate_pct: number | null;
+      human_confirmed_disruptions_count: number;
+      api_integrable: boolean;
+      openapi_spec_path: string;
+    };
+    estimates: {
+      active_proposed_plans_count: number;
+      advisory_restock_recommendations_count: number;
+    };
+  };
+  sdg_12: {
+    title: string;
+    measured_outcomes: {
+      orders_protected_verified_count: number;
+      boxes_recovered_executed: number;
+      fresh_inventory_rows_count: number;
+      total_inventory_rows_count: number;
+      inventory_freshness_pct: number;
+      total_safety_buffer_units: number;
+    };
+    estimates: {
+      restock_waste_avoided_units_estimate: number;
+      proposed_plan_shortfall_covered_units: number;
+      methodology_note: string;
+    };
+  };
+  sdg_13: {
+    title: string;
+    measured_outcomes: {
+      executed_transfer_boxes: number;
+      executed_expedite_boxes: number;
+      executed_transfer_share_pct: number | null;
+    };
+    estimates: {
+      restock_estimated_co2_kg: number;
+      restock_lowest_co2_options_count: number;
+      recovery_plan_estimated_co2_kg: number;
+      naive_hotshot_baseline_co2_kg: number;
+      estimated_co2_avoided_kg: number;
+      methodology_note: string;
+    };
+  };
+}

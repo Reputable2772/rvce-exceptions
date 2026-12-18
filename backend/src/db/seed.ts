@@ -1,3 +1,6 @@
+import { randomUUID } from "node:crypto";
+import { analyzeImpact } from "../services/impactEngine.js";
+import { solveRecoveryPlans } from "../services/solver.js";
 import { createDb, type DbAdapter, type DbExecutor } from "./client.js";
 import { ALL_TABLE_NAMES_DELETE_ORDER } from "./schema.js";
 
@@ -9,6 +12,11 @@ export interface SeedResult {
   orders_seeded: number;
   demand_history_seeded: number;
   historical_recoveries_seeded: number;
+}
+
+export interface DemoScenariosSeedResult extends SeedResult {
+  scenarios_seeded: number;
+  active_plans_seeded: number;
 }
 
 export const CANONICAL_5D_EMAIL =
@@ -376,16 +384,406 @@ export async function seedDatabase(
   });
 }
 
+export async function seedDemoScenarios(
+  db: DbAdapter,
+  options: { reset?: boolean; verifiedAt?: string } = {},
+): Promise<DemoScenariosSeedResult> {
+  const base = await seedDatabase(db, options);
+
+  const existingActive = await db.get<{ cnt: number }>(
+    "SELECT COUNT(*) AS cnt FROM disruption_events WHERE id LIKE 'dis_demo_%'",
+  );
+  if (Number(existingActive?.cnt ?? 0) > 0 && !options.reset) {
+    const activePlans = await db.get<{ cnt: number }>(
+      "SELECT COUNT(*) AS cnt FROM recovery_plans WHERE id LIKE 'pln_demo_%'",
+    );
+    return {
+      ...base,
+      scenarios_seeded: Number(existingActive?.cnt ?? 0),
+      active_plans_seeded: Number(activePlans?.cnt ?? 0),
+    };
+  }
+
+  // Scenario 1: Primary active Scranton 5-day rail delay on PO-2026-104 (ANALYZED, ready for planning)
+  // Scenario 2: Ambiguous Midwest snowstorm email (NEEDS_CONFIRMATION human gate)
+  // Scenario 3: Nashua 3-day weather delay on PO-2026-106 (PLANNED with real HiGHS MILP plans awaiting approval)
+  // Scenario 4: Stamford 2-day delay on PO-2026-105 (ANALYZED/PLANNED with real HiGHS MILP plans)
+  const impactNsh = await analyzeImpact(db, {
+    poNumber: "PO-2026-106",
+    sku: "SKU-A4-WHT",
+    delayDays: 3,
+    affectedQty: 300,
+    originalDelivery: "2026-12-19",
+  });
+  const solvedNsh = await solveRecoveryPlans(impactNsh, { allowRelaxed: true });
+
+  const impactStm = await analyzeImpact(db, {
+    poNumber: "PO-2026-105",
+    sku: "SKU-LTR-GLS",
+    delayDays: 2,
+    affectedQty: 200,
+    originalDelivery: "2026-12-21",
+  });
+  const solvedStm = await solveRecoveryPlans(impactStm, { allowRelaxed: true });
+
+  let activePlansSeeded = 0;
+
+  await db.transaction(async (tx) => {
+    // Update PO-2026-104 and SHP-104 to reflect the active 5-day rail delay
+    await tx.run(
+      "UPDATE purchase_orders SET status = 'DELAYED', revised_delivery = '2026-12-25' WHERE id = 'PO-2026-104'",
+    );
+    await tx.run(
+      "UPDATE shipments SET status = 'DELAYED', last_event_at = '2026-12-18T06:40:00Z' WHERE id = 'SHP-104'",
+    );
+    await tx.run(
+      `INSERT INTO mqtt_events (
+        id, event_id, topic, shipment_code, po_number, event_type, event_source,
+        event_timestamp, delay_days, buffered_offline, processing_status, reason, received_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        "mqt_demo_104_1",
+        "mqtt-shp104-20261218-001",
+        "dunder-mifflin/shipments/SHP-104/telemetry",
+        "SHP-104",
+        "PO-2026-104",
+        "DELAY_ALERT",
+        "SIMULATED",
+        "2026-12-18T06:40:00Z",
+        5,
+        0,
+        "PROCESSED",
+        "Rail freight congestion in Erie (+5d)",
+        "2026-12-18T06:40:02Z",
+      ],
+    );
+
+    // Mark Scranton orders ORD-8801..8803 as AT_RISK so Command Center reflects live exposure
+    await tx.run(
+      "UPDATE customer_orders SET status = 'AT_RISK' WHERE id IN ('ORD-8801', 'ORD-8802', 'ORD-8803')",
+    );
+
+    // Scenario 1: Scranton canonical 5d delay (newest created_at -> primary workspace incident)
+    await tx.run(
+      `INSERT INTO disruption_events (
+        id, source_type, extraction_mode, raw_payload, supplier_id, po_id, product_id,
+        affected_qty, original_delivery, revised_delivery, delay_days, reason,
+        field_confidences, validation_errors, confirmed_by, confirmed_at, parent_disruption_id, status, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        "dis_demo_scr_01",
+        "EMAIL",
+        "LLM",
+        CANONICAL_5D_EMAIL,
+        "SUP-01",
+        "PO-2026-104",
+        "SKU-A4-WHT",
+        1000,
+        "2026-12-20",
+        "2026-12-25",
+        5,
+        "Rail freight congestion in Erie",
+        '{"supplier_id":0.97,"po_number":0.99,"sku":0.98,"affected_qty":0.96,"delay_days":0.99}',
+        "[]",
+        "Michael Scott",
+        "2026-12-18T06:46:00Z",
+        null,
+        "ANALYZED",
+        "2026-12-18T06:45:00Z",
+      ],
+    );
+
+    // Scenario 2: Ambiguous email requiring human confirmation
+    await tx.run(
+      `INSERT INTO disruption_events (
+        id, source_type, extraction_mode, raw_payload, supplier_id, po_id, product_id,
+        affected_qty, original_delivery, revised_delivery, delay_days, reason,
+        field_confidences, validation_errors, confirmed_by, confirmed_at, parent_disruption_id, status, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        "dis_demo_ambig_02",
+        "EMAIL",
+        "REGEX_FALLBACK",
+        AMBIGUOUS_EMAIL_FIXTURE,
+        null,
+        null,
+        "SKU-A4-WHT",
+        null,
+        null,
+        null,
+        3,
+        "Midwest snowstorm truck slip (unconfirmed PO)",
+        '{"supplier_id":0.35,"po_number":0.20,"sku":0.82,"delay_days":0.55}',
+        '["Missing confirmed PO number","Unconfirmed supplier_id"]',
+        null,
+        null,
+        null,
+        "NEEDS_CONFIRMATION",
+        "2026-12-18T06:30:00Z",
+      ],
+    );
+
+    // Scenario 3: Nashua 3-day delay (PLANNED with real HiGHS MILP plans)
+    const nshStatus = solvedNsh.feasible_count > 0 ? "PLANNED" : "ANALYZED";
+    await tx.run(
+      `INSERT INTO disruption_events (
+        id, source_type, extraction_mode, raw_payload, supplier_id, po_id, product_id,
+        affected_qty, original_delivery, revised_delivery, delay_days, reason,
+        field_confidences, validation_errors, confirmed_by, confirmed_at, parent_disruption_id, status, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        "dis_demo_nsh_03",
+        "MQTT",
+        "MQTT",
+        "MQTT DELAY_ALERT on SHP-106 / PO-2026-106 (+3d I-95 winter weather detour)",
+        "SUP-05",
+        "PO-2026-106",
+        "SKU-A4-WHT",
+        300,
+        "2026-12-19",
+        "2026-12-22",
+        3,
+        "I-95 winter weather detour",
+        '{"supplier_id":0.99,"po_number":0.99,"sku":0.99,"delay_days":0.99}',
+        "[]",
+        "Michael Scott",
+        "2026-12-18T06:10:00Z",
+        null,
+        nshStatus,
+        "2026-12-18T06:15:00Z",
+      ],
+    );
+
+    for (const p of solvedNsh.plans) {
+      const planId = `pln_demo_nsh_${p.objective.toLowerCase().slice(0, 4)}`;
+      await tx.run(
+        `INSERT INTO recovery_plans (
+          id, disruption_id, objective, estimated_cost_usd, completion_hours,
+          orders_protected_count, orders_at_risk_count, protected_order_numbers,
+          at_risk_order_numbers, constraint_status, is_relaxed, relaxed_constraints,
+          blocking_constraints, snapshot_hash, snapshot_payload, requires_manager_override,
+          why_explanation, is_simulated, status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          planId,
+          "dis_demo_nsh_03",
+          p.objective,
+          p.estimated_cost_usd,
+          p.completion_hours,
+          p.orders_protected_count,
+          p.orders_at_risk_count,
+          JSON.stringify(p.protected_order_numbers),
+          JSON.stringify(p.at_risk_order_numbers),
+          p.constraint_status,
+          p.is_relaxed ? 1 : 0,
+          JSON.stringify(p.relaxed_constraints),
+          JSON.stringify(solvedNsh.blocking_constraints),
+          impactNsh.snapshot_hash,
+          JSON.stringify(impactNsh.snapshot_payload),
+          p.requires_manager_override ? 1 : 0,
+          p.why_explanation,
+          1,
+          p.status,
+          "2026-12-18T06:16:00Z",
+        ],
+      );
+      activePlansSeeded += 1;
+
+      for (let idx = 0; idx < p.actions.length; idx += 1) {
+        const act = p.actions[idx];
+        await tx.run(
+          `INSERT INTO recovery_actions (
+            id, plan_id, action_index, action_type, product_id, quantity,
+            source_warehouse_id, dest_warehouse_id, alt_supplier_id,
+            target_order_id, cost_usd, eta_hours, status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            `act_demo_${randomUUID().slice(0, 8)}`,
+            planId,
+            idx,
+            act.action_type,
+            impactNsh.product_id,
+            act.quantity,
+            act.action_type === "WAREHOUSE_TRANSFER" ? act.source : null,
+            act.dest,
+            act.action_type === "ALT_SUPPLIER_PO" ? act.source : null,
+            null,
+            act.cost_usd,
+            act.eta_hours,
+            "PLANNED",
+          ],
+        );
+      }
+    }
+
+    // Scenario 4: Stamford 2-day delay on PO-2026-105
+    const stmStatus = solvedStm.feasible_count > 0 ? "PLANNED" : "ANALYZED";
+    await tx.run(
+      `INSERT INTO disruption_events (
+        id, source_type, extraction_mode, raw_payload, supplier_id, po_id, product_id,
+        affected_qty, original_delivery, revised_delivery, delay_days, reason,
+        field_confidences, validation_errors, confirmed_by, confirmed_at, parent_disruption_id, status, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        "dis_demo_stm_04",
+        "EMAIL",
+        "LLM",
+        "From: dispatch@gp-direct.example\nSubject: Delay Notice PO-2026-105\nPO-2026-105 for 200 boxes SKU-LTR-GLS to WH-STM delayed 2 days due to Georgia sortation backlog.",
+        "SUP-02",
+        "PO-2026-105",
+        "SKU-LTR-GLS",
+        200,
+        "2026-12-21",
+        "2026-12-23",
+        2,
+        "Georgia sortation backlog",
+        '{"supplier_id":0.95,"po_number":0.98,"sku":0.97,"delay_days":0.96}',
+        "[]",
+        "Dwight Schrute",
+        "2026-12-18T05:55:00Z",
+        null,
+        stmStatus,
+        "2026-12-18T06:00:00Z",
+      ],
+    );
+
+    if (solvedStm.plans.length > 0) {
+      const topPlan = solvedStm.plans[0];
+      const stmPlanId = `pln_demo_stm_${topPlan.objective.toLowerCase().slice(0, 4)}`;
+      await tx.run(
+        `INSERT INTO recovery_plans (
+          id, disruption_id, objective, estimated_cost_usd, completion_hours,
+          orders_protected_count, orders_at_risk_count, protected_order_numbers,
+          at_risk_order_numbers, constraint_status, is_relaxed, relaxed_constraints,
+          blocking_constraints, snapshot_hash, snapshot_payload, requires_manager_override,
+          why_explanation, is_simulated, status, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          stmPlanId,
+          "dis_demo_stm_04",
+          topPlan.objective,
+          topPlan.estimated_cost_usd,
+          topPlan.completion_hours,
+          topPlan.orders_protected_count,
+          topPlan.orders_at_risk_count,
+          JSON.stringify(topPlan.protected_order_numbers),
+          JSON.stringify(topPlan.at_risk_order_numbers),
+          topPlan.constraint_status,
+          topPlan.is_relaxed ? 1 : 0,
+          JSON.stringify(topPlan.relaxed_constraints),
+          JSON.stringify(solvedStm.blocking_constraints),
+          impactStm.snapshot_hash,
+          JSON.stringify(impactStm.snapshot_payload),
+          topPlan.requires_manager_override ? 1 : 0,
+          topPlan.why_explanation,
+          1,
+          "APPROVED",
+          "2026-12-18T06:02:00Z",
+        ],
+      );
+      activePlansSeeded += 1;
+
+      await tx.run(
+        "INSERT INTO approvals (id, plan_id, idempotency_key, approver_name, decision, override_applied, auth_mode, notes, decided_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [
+          "apr_demo_stm_01",
+          stmPlanId,
+          "seed-apr-demo-stm-01",
+          "Dwight Schrute",
+          "APPROVE",
+          topPlan.requires_manager_override ? 1 : 0,
+          "DEMO_SIMULATED",
+          "Pre-approved Stamford recovery plan ready for execution",
+          "2026-12-18T06:04:00Z",
+        ],
+      );
+
+      for (let idx = 0; idx < topPlan.actions.length; idx += 1) {
+        const act = topPlan.actions[idx];
+        await tx.run(
+          `INSERT INTO recovery_actions (
+            id, plan_id, action_index, action_type, product_id, quantity,
+            source_warehouse_id, dest_warehouse_id, alt_supplier_id,
+            target_order_id, cost_usd, eta_hours, status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            `act_demo_${randomUUID().slice(0, 8)}`,
+            stmPlanId,
+            idx,
+            act.action_type,
+            impactStm.product_id,
+            act.quantity,
+            act.action_type === "WAREHOUSE_TRANSFER" ? act.source : null,
+            act.dest,
+            act.action_type === "ALT_SUPPLIER_PO" ? act.source : null,
+            null,
+            act.cost_usd,
+            act.eta_hours,
+            "PLANNED",
+          ],
+        );
+      }
+    }
+
+    await tx.run(
+      "INSERT INTO audit_logs (id, actor, entity_type, entity_id, action, previous_state, new_state, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [
+        "aud_demo_01",
+        "System",
+        "disruption_event",
+        "dis_demo_scr_01",
+        "DISRUPTION_ANALYZED",
+        null,
+        '{"status":"ANALYZED","po_number":"PO-2026-104","delay_days":5}',
+        "2026-12-18T06:45:00Z",
+      ],
+    );
+    await tx.run(
+      "INSERT INTO audit_logs (id, actor, entity_type, entity_id, action, previous_state, new_state, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [
+        "aud_demo_02",
+        "Michael Scott",
+        "disruption_event",
+        "dis_demo_nsh_03",
+        "PLANS_GENERATED",
+        '{"status":"ANALYZED"}',
+        JSON.stringify({ status: nshStatus, feasible_plans: solvedNsh.feasible_count }),
+        "2026-12-18T06:16:00Z",
+      ],
+    );
+  });
+
+  return {
+    ...base,
+    scenarios_seeded: 4,
+    active_plans_seeded: activePlansSeeded,
+  };
+}
+
 const isMain =
   process.argv[1] !== undefined &&
   import.meta.url.endsWith(process.argv[1].replace(/\\/g, "/"));
 
 if (isMain) {
-  const reset = process.argv.includes("--reset");
+  const args = new Set(process.argv.slice(2));
+  const reset = !args.has("--no-reset");
+  const baseOnly = args.has("--base-only");
   const db = await createDb();
   try {
-    const result = await seedDatabase(db, { reset });
-    console.log(JSON.stringify({ status: reset ? "reset_and_seeded" : "seeded", ...result }));
+    const result = baseOnly
+      ? await seedDatabase(db, { reset })
+      : await seedDemoScenarios(db, { reset });
+    console.log(
+      JSON.stringify(
+        {
+          status: baseOnly ? "seeded_base_only" : "seeded_with_demo_scenarios",
+          reset,
+          ...result,
+        },
+        null,
+        2,
+      ),
+    );
   } finally {
     await db.close();
   }

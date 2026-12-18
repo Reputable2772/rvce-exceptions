@@ -97,6 +97,7 @@ export function usePlanDecisionMutation(disruptionId: string | null) {
       submitPlanDecision(planId, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["overview"] });
+      void queryClient.invalidateQueries({ queryKey: ["analytics"] });
       if (disruptionId) {
         void queryClient.invalidateQueries({ queryKey: blastRadiusQueryKey(disruptionId) });
       }
@@ -111,6 +112,7 @@ export function useExecutePlanMutation(disruptionId: string | null) {
       executePlan(planId, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["overview"] });
+      void queryClient.invalidateQueries({ queryKey: ["analytics"] });
       if (disruptionId) {
         void queryClient.invalidateQueries({ queryKey: blastRadiusQueryKey(disruptionId) });
       }
@@ -125,6 +127,7 @@ export function useVerifyPlanMutation(disruptionId: string | null) {
       verifyPlan(planId, payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["overview"] });
+      void queryClient.invalidateQueries({ queryKey: ["analytics"] });
       if (disruptionId) {
         void queryClient.invalidateQueries({ queryKey: blastRadiusQueryKey(disruptionId) });
       }

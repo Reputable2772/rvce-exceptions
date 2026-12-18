@@ -1,444 +1,314 @@
-import { motion } from "framer-motion";
-import {
-  AlertTriangle,
-  ArrowRight,
-  Boxes,
-  CheckCircle2,
-  PackageCheck,
-  ShieldAlert,
-  Truck,
-} from "lucide-react";
+import { ArrowRight, ChevronRight, Shield } from "lucide-react";
 import { Link } from "react-router-dom";
 import { isEndpointUnavailableError } from "@/api/client";
-import { useHealthQuery } from "@/api/health";
 import { useOverviewQuery } from "@/api/overview";
 import { EndpointUnavailableState } from "@/components/layout/EndpointUnavailableState";
 import { StatusPill } from "@/components/layout/StatusPill";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatQuantity } from "@/lib/formatters";
-import { cn } from "@/lib/utils";
-
-const CONTAINER_VARIANTS = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.04 } },
-};
-
-const ITEM_VARIANTS = {
-  hidden: { opacity: 0, y: 6 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.16, ease: [0.16, 1, 0.3, 1] as const } },
-};
+import { useIncidentContext } from "@/context/IncidentContext";
+import { formatQuantity, formatUsd } from "@/lib/formatters";
 
 export function CommandCenterPage() {
-  const { data: health } = useHealthQuery();
   const {
     data: overview,
-    isLoading: overviewLoading,
-    error: overviewError,
-    refetch: refetchOverview,
+    isLoading,
+    error,
+    refetch,
   } = useOverviewQuery();
+  const { disruption: contextDisruption, selectedPlan, impactSummary } = useIncidentContext();
 
-  const overviewUnavailable = isEndpointUnavailableError(overviewError);
-  const activeDisruptions = overview?.active_disruptions ?? [];
-  const primaryDisruption = activeDisruptions[0] ?? null;
+  if (isEndpointUnavailableError(error)) {
+    return (
+      <EndpointUnavailableState
+        title="Overview Endpoint Unavailable"
+        endpoint="GET /api/v1/overview"
+        isUnavailable
+        description="GET /api/v1/overview is unreachable. Ensure the Fastify backend is running on port 8000."
+        onRetry={() => void refetch()}
+      />
+    );
+  }
+
+  const primaryDisruption = contextDisruption ?? overview?.active_disruptions?.[0] ?? null;
   const warehouses = overview?.warehouses ?? [];
   const orders = overview?.customer_orders ?? [];
 
-  const totalPhysical = warehouses.reduce((sum, w) => sum + (w.physical ?? 0), 0);
-  const totalReserved = warehouses.reduce((sum, w) => sum + (w.reserved ?? 0), 0);
-  const totalAtp = warehouses.reduce((sum, w) => sum + (w.available_to_promise ?? 0), 0);
+  const scrantonRow =
+    warehouses.find((w) => w.warehouse_code === (primaryDisruption?.warehouse_code ?? "WH-SCR")) ??
+    warehouses[0];
+
+  const totalPhysical = scrantonRow?.physical ?? warehouses.reduce((s, w) => s + w.physical, 0);
+  const totalReserved = scrantonRow?.reserved ?? warehouses.reduce((s, w) => s + w.reserved, 0);
+  const totalAtp =
+    scrantonRow?.available_to_promise ??
+    warehouses.reduce((s, w) => s + w.available_to_promise, 0);
+
   const atRiskOrders = orders.filter((o) => {
-    const s = o.risk_status ?? o.status;
-    return s === "AT_RISK" || s === "DELAYED";
+    const st = o.risk_status ?? o.status;
+    return st === "AT_RISK" || st === "DELAYED";
   });
 
-  return (
-    <motion.div
-      variants={CONTAINER_VARIANTS}
-      initial="hidden"
-      animate="visible"
-      className="flex flex-col gap-6"
-    >
-      {/* Top Action Callout Banner */}
-      <motion.section variants={ITEM_VARIANTS}>
-        <div
-          className={cn(
-            "flex flex-col gap-4 rounded-[8px] border p-5 sm:flex-row sm:items-center sm:justify-between",
-            primaryDisruption
-              ? "border-[#FF4571]/60 bg-[#461921]/45"
-              : "border-[#2D2929] bg-[#1B1919]",
-          )}
-        >
-          <div className="flex items-start gap-3.5">
-            <div
-              className={cn(
-                "flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] border",
-                primaryDisruption
-                  ? "border-[#FF4571]/50 bg-[#461921] text-[#FF4571]"
-                  : "border-[#61DF84]/40 bg-[#61DF84]/10 text-[#61DF84]",
-              )}
-            >
-              {primaryDisruption ? (
-                <ShieldAlert className="h-5 w-5" aria-hidden="true" />
-              ) : (
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-              )}
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#FF4571]">
-                  {primaryDisruption ? "Active Disruption Recovery" : "Network Nominal"}
-                </span>
-                {primaryDisruption && (
-                  <StatusPill
-                    label={primaryDisruption.status}
-                    tone={
-                      primaryDisruption.status === "NEEDS_CONFIRMATION" ? "warning" : "primary"
-                    }
-                  />
-                )}
-                {health?.demo_mode && (
-                  <StatusPill label="Dunder Mifflin Seed" tone="neutral" showDot={false} />
-                )}
-              </div>
-              <h2 className="mt-1 font-headline text-lg font-bold text-[#FAF7F7]">
-                {primaryDisruption
-                  ? `${primaryDisruption.supplier_name ?? primaryDisruption.supplier_id ?? "Supplier"} — ${primaryDisruption.po_number ?? primaryDisruption.id}`
-                  : "Supply Chain Nominal — Ready for Disruption Intake"}
-              </h2>
-              <p className="mt-0.5 text-xs text-[#B2ACAD]">
-                {primaryDisruption
-                  ? `${primaryDisruption.delay_days ?? 0}d delay on ${primaryDisruption.sku ?? "SKU"} (${formatQuantity(primaryDisruption.affected_qty, "boxes")}). ${atRiskOrders.length} customer order(s) currently at risk.`
-                  : "Ingest a supplier delay notice, inspect blast-radius dependencies, and run HiGHS MILP recovery optimization."}
-              </p>
-            </div>
-          </div>
+  const shortfallBoxes = impactSummary?.net_shortfall_boxes ?? 0;
 
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Button asChild variant="primary" size="md">
-              <Link to="/incidents">
-                {primaryDisruption ? "Open Incident Workspace" : "Ingest Disruption"}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Button>
+  return (
+    <div className="flex max-w-[1200px] flex-col gap-6">
+      {/* 1. Non-dismissible Warning / Strategy Banner */}
+      <div
+        role="region"
+        aria-label="Recovery Strategy Evaluated"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-[#FF4571] bg-[#41141D] px-6 py-4"
+      >
+        <div className="flex items-start gap-4">
+          <Shield className="mt-0.5 h-6 w-6 shrink-0 text-[#FFC047]" aria-hidden="true" />
+          <div className="flex flex-col gap-1">
+            <h2 className="text-sm font-semibold text-[#FAF7F7]">
+              {selectedPlan
+                ? `Recovery Strategy Evaluated (${selectedPlan.objective})`
+                : primaryDisruption
+                  ? `Active Disruption: ${primaryDisruption.po_number ?? primaryDisruption.id}`
+                  : "Supply Chain Nominal — Ready for Disruption Intake"}
+            </h2>
+            <p className="text-sm text-[#B2ACAD]">
+              {selectedPlan
+                ? `Recommended ${selectedPlan.objective} plan requires ${formatUsd(selectedPlan.estimated_cost_usd)} across ${selectedPlan.completion_hours} hours to safeguard ${selectedPlan.orders_protected_count} affected orders.`
+                : primaryDisruption
+                  ? `${primaryDisruption.supplier_name ?? primaryDisruption.supplier_id ?? "Supplier"} reported a ${primaryDisruption.delay_days ?? 0}d delay on ${primaryDisruption.sku ?? "SKU"}.`
+                  : "Ingest a supplier delay notice, confirm uncertain fields, and run HiGHS MILP recovery optimization."}
+            </p>
           </div>
         </div>
-      </motion.section>
+        <Link
+          to={selectedPlan ? "/incidents/approval" : primaryDisruption ? "/incidents/planning" : "/incidents/intake"}
+          className="inline-flex shrink-0 items-center justify-center rounded-[4px] border border-[#FF4571] bg-[#FF4571] px-4 py-2 text-sm font-medium text-[#280A0F] transition-opacity hover:opacity-90"
+        >
+          {selectedPlan ? "Review Plan" : primaryDisruption ? "Generate Plans" : "Register Disruption"}
+        </Link>
+      </div>
 
-      {overviewError ? (
-        <EndpointUnavailableState
-          endpoint="GET /api/v1/overview"
-          title={overviewUnavailable ? "Overview Endpoint Unavailable" : "Failed to Load Overview"}
-          description="Connect the backend API to view live warehouse ATP, active disruptions, and customer orders."
-          isUnavailable={overviewUnavailable}
-          errorMessage={overviewError instanceof Error ? overviewError.message : undefined}
-          onRetry={() => void refetchOverview()}
-        />
-      ) : (
-        <>
-          {/* 4-Card Onyx KPI Strip */}
-          <motion.section
-            variants={ITEM_VARIANTS}
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      {/* 2. Live Status Card: Critical Incident Workspace */}
+      <article className="flex flex-col gap-4 rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6">
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <span
+                className={`h-2.5 w-2.5 rounded-full ${primaryDisruption ? "bg-[#FF676F]" : "bg-[#61DF84]"}`}
+                aria-hidden="true"
+              />
+              <span className="text-xs font-medium uppercase tracking-wider text-[#FF676F]">
+                Critical Incident Workspace
+              </span>
+            </div>
+            {isLoading ? (
+              <Skeleton className="mt-1 h-7 w-72" />
+            ) : (
+              <h2 className="font-headline text-xl font-semibold text-[#FAF7F7]">
+                {primaryDisruption
+                  ? `${primaryDisruption.supplier_name ?? primaryDisruption.supplier_id ?? "Active Supplier"} — ${primaryDisruption.reason ?? "Transit Delay"}`
+                  : "No Active Critical Disruptions"}
+              </h2>
+            )}
+            <p className="font-mono text-xs text-[#B2ACAD]">
+              {primaryDisruption
+                ? `${primaryDisruption.warehouse_code ?? "WH-SCR"} · ${primaryDisruption.sku ?? "SKU-A4-WHT"} · ${primaryDisruption.po_number ?? primaryDisruption.id}`
+                : "Dunder Mifflin Paper Distribution Network (WH-SCR, WH-STM, WH-NSH)"}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {primaryDisruption && (
+              <span className="inline-flex items-center rounded-[4px] border border-[#FF676F] bg-[#461921] px-2.5 py-1 text-xs font-medium text-[#FF676F]">
+                {primaryDisruption.status} · Revised ETA{" "}
+                {primaryDisruption.revised_delivery ?? "Pending"}
+              </span>
+            )}
+            <Link
+              to="/incidents/intake"
+              className="inline-flex items-center justify-center rounded-[4px] border border-[#2D2929] bg-[#232020] px-4 py-2 text-sm font-medium text-[#FAF7F7] transition-colors hover:bg-[#1B1919]"
+            >
+              Register Disruption
+            </Link>
+            <Link
+              to="/incidents"
+              className="inline-flex items-center justify-center rounded-[4px] border border-[#FF4571] bg-[#FF4571] px-4 py-2 text-sm font-medium text-[#280A0F] transition-opacity hover:opacity-90"
+            >
+              Open Workspace
+            </Link>
+          </div>
+        </header>
+
+        <div className="grid grid-cols-1 gap-4 border-t border-[#2D2929] pt-4 md:grid-cols-3">
+          <div className="flex flex-col gap-1 rounded-[4px] border border-[#2D2929] bg-[#232020] p-4">
+            <span className="text-xs font-medium text-[#B2ACAD]">Affected Quantity</span>
+            <span className="font-headline text-xl font-semibold tabular-nums text-[#FAF7F7]">
+              {primaryDisruption?.affected_qty != null
+                ? formatQuantity(primaryDisruption.affected_qty, "boxes")
+                : "0 boxes"}
+            </span>
+          </div>
+          <div className="flex flex-col gap-1 rounded-[4px] border border-[#2D2929] bg-[#232020] p-4">
+            <span className="text-xs font-medium text-[#B2ACAD]">At-Risk Orders</span>
+            <span className="font-headline text-xl font-semibold tabular-nums text-[#FF676F]">
+              {atRiskOrders.length} orders
+            </span>
+          </div>
+          <div className="flex flex-col gap-1 rounded-[4px] border border-[#2D2929] bg-[#232020] p-4">
+            <span className="text-xs font-medium text-[#B2ACAD]">Net Shortfall</span>
+            <span className="font-headline text-xl font-semibold tabular-nums text-[#FFC047]">
+              {formatQuantity(shortfallBoxes, "boxes")}
+            </span>
+          </div>
+        </div>
+      </article>
+
+      {/* 3. Four Stat Tiles */}
+      <section aria-label="Operational Indicators" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <article className="flex flex-col gap-2 rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-4">
+          <header className="flex items-center justify-between">
+            <h3 className="text-xs font-medium text-[#B2ACAD]">Physical Stock</h3>
+            <span className="font-mono text-xs text-[#28D5D1]">
+              {scrantonRow?.warehouse_code ?? "ALL"}
+            </span>
+          </header>
+          <div className="flex items-baseline gap-2">
+            <span className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
+              {totalPhysical.toLocaleString()}
+            </span>
+            <span className="text-xs text-[#B2ACAD]">Boxes</span>
+          </div>
+          <p className="text-xs text-[#8A8384]">
+            Source: {scrantonRow?.stock_source ?? "SEED_DEMO"}
+          </p>
+        </article>
+
+        <article className="flex flex-col gap-2 rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-4">
+          <header className="flex items-center justify-between">
+            <h3 className="text-xs font-medium text-[#B2ACAD]">Reserved Stock</h3>
+            <span className="font-mono text-xs text-[#FFC047]">COMMITTED</span>
+          </header>
+          <div className="flex items-baseline gap-2">
+            <span className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
+              {totalReserved.toLocaleString()}
+            </span>
+            <span className="text-xs text-[#B2ACAD]">Committed stock</span>
+          </div>
+          <p className="text-xs text-[#8A8384]">allocated to open orders</p>
+        </article>
+
+        <article className="flex flex-col gap-2 rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-4">
+          <header className="flex items-center justify-between">
+            <h3 className="text-xs font-medium text-[#B2ACAD]">Available to Promise</h3>
+            <span className="font-mono text-xs text-[#FF4571]">ATP</span>
+          </header>
+          <div className="flex items-baseline gap-2">
+            <span className="font-headline text-2xl font-bold tabular-nums text-[#FF4571]">
+              {totalAtp.toLocaleString()}
+            </span>
+            <span className="text-xs text-[#B2ACAD]">ATP threshold</span>
+          </div>
+          <p className="text-xs text-[#8A8384]">net after safety buffer</p>
+        </article>
+
+        <article className="flex flex-col gap-2 rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-4">
+          <header className="flex items-center justify-between">
+            <h3 className="text-xs font-medium text-[#B2ACAD]">Active Disruption</h3>
+            <span className="font-mono text-xs text-[#FFC047]">
+              {primaryDisruption?.supplier_id ?? "NONE"}
+            </span>
+          </header>
+          <div className="flex items-baseline gap-2">
+            <span className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
+              {primaryDisruption?.delay_days ?? 0}
+            </span>
+            <span className="text-xs text-[#B2ACAD]">Days</span>
+          </div>
+          <p className="text-xs text-[#8A8384]">
+            {primaryDisruption?.po_number ?? "No active delay"}
+          </p>
+        </article>
+      </section>
+
+      {/* 4. At-Risk Customer Orders Table */}
+      <section className="flex flex-col gap-4 rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-6">
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <h3 className="font-headline text-base font-semibold text-[#FAF7F7]">
+              At-Risk Customer Orders
+            </h3>
+            <StatusPill
+              label={`${atRiskOrders.length} Exposed`}
+              tone={atRiskOrders.length > 0 ? "critical" : "success"}
+              showDot={false}
+            />
+          </div>
+          <Link
+            to="/incidents"
+            className="inline-flex items-center gap-1 text-xs font-medium text-[#FF4571] hover:underline"
           >
-            <Card>
-              <CardHeader className="border-b-0 pb-1 flex-row items-center justify-between">
-                <CardTitle className="text-xs font-medium text-[#B2ACAD]">Physical Stock</CardTitle>
-                <Boxes className="h-4 w-4 text-[#28D5D1]" aria-hidden="true" />
-              </CardHeader>
-              <CardContent className="pt-0">
-                {overviewLoading ? (
-                  <Skeleton className="h-8 w-24" />
-                ) : (
-                  <p className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
-                    {formatQuantity(totalPhysical, "boxes")}
-                  </p>
-                )}
-                <p className="mt-1 text-[11px] text-[#8A8384]">
-                  Across {warehouses.length} warehouse(s)
-                </p>
-              </CardContent>
-            </Card>
+            View all orders
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </header>
 
-            <Card>
-              <CardHeader className="border-b-0 pb-1 flex-row items-center justify-between">
-                <CardTitle className="text-xs font-medium text-[#B2ACAD]">Reserved Stock</CardTitle>
-                <PackageCheck className="h-4 w-4 text-[#FFC047]" aria-hidden="true" />
-              </CardHeader>
-              <CardContent className="pt-0">
-                {overviewLoading ? (
-                  <Skeleton className="h-8 w-24" />
-                ) : (
-                  <p className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
-                    {formatQuantity(totalReserved, "boxes")}
-                  </p>
-                )}
-                <p className="mt-1 text-[11px] text-[#8A8384]">Committed to open orders</p>
-              </CardContent>
-            </Card>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-[#2D2929] text-[11px] uppercase tracking-wider text-[#8A8384]">
+              <tr>
+                <th className="py-2 pr-3 font-medium">Order</th>
+                <th className="py-2 pr-3 font-medium">Customer</th>
+                <th className="py-2 pr-3 font-medium">Warehouse / SKU</th>
+                <th className="py-2 pr-3 font-medium">Qty</th>
+                <th className="py-2 pr-3 font-medium">Deadline</th>
+                <th className="py-2 text-right font-medium">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#2D2929]">
+              {(atRiskOrders.length > 0 ? atRiskOrders : orders.slice(0, 5)).map((o) => {
+                const st = o.risk_status ?? o.status ?? "ON_TRACK";
+                return (
+                  <tr key={o.order_number} className="hover:bg-[#232020]">
+                    <td className="py-2.5 pr-3 font-mono font-semibold text-[#FAF7F7]">
+                      {o.order_number}
+                    </td>
+                    <td className="py-2.5 pr-3 text-[#FAF7F7]">{o.customer_name}</td>
+                    <td className="py-2.5 pr-3 font-mono text-[#B2ACAD]">
+                      {o.warehouse_code ?? "WH-SCR"} · {o.sku}
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono tabular-nums text-[#FAF7F7]">
+                      {o.quantity} boxes
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono text-[#B2ACAD]">
+                      {o.delivery_deadline}
+                    </td>
+                    <td className="py-2.5 text-right">
+                      <StatusPill
+                        label={st}
+                        tone={
+                          st === "AT_RISK" || st === "DELAYED"
+                            ? "critical"
+                            : st === "PROTECTED" || st === "SAFE"
+                              ? "success"
+                              : "neutral"
+                        }
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
 
-            <Card>
-              <CardHeader className="border-b-0 pb-1 flex-row items-center justify-between">
-                <CardTitle className="text-xs font-medium text-[#B2ACAD]">
-                  Available to Promise
-                </CardTitle>
-                <CheckCircle2 className="h-4 w-4 text-[#61DF84]" aria-hidden="true" />
-              </CardHeader>
-              <CardContent className="pt-0">
-                {overviewLoading ? (
-                  <Skeleton className="h-8 w-24" />
-                ) : (
-                  <p className="font-headline text-2xl font-bold tabular-nums text-[#61DF84]">
-                    {formatQuantity(totalAtp, "boxes")}
-                  </p>
-                )}
-                <p className="mt-1 text-[11px] text-[#8A8384]">
-                  Physical - Reserved - Safety Buffer
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader className="border-b-0 pb-1 flex-row items-center justify-between">
-                <CardTitle className="text-xs font-medium text-[#B2ACAD]">
-                  Active Disruption
-                </CardTitle>
-                <AlertTriangle className="h-4 w-4 text-[#FF4571]" aria-hidden="true" />
-              </CardHeader>
-              <CardContent className="pt-0">
-                {overviewLoading ? (
-                  <Skeleton className="h-8 w-24" />
-                ) : (
-                  <div className="flex items-baseline justify-between gap-2">
-                    <p className="font-headline text-2xl font-bold tabular-nums text-[#FAF7F7]">
-                      {activeDisruptions.length}
-                    </p>
-                    <StatusPill
-                      label={`${atRiskOrders.length} Orders At Risk`}
-                      tone={atRiskOrders.length > 0 ? "critical" : "success"}
-                    />
-                  </div>
-                )}
-                <p className="mt-1 text-[11px] text-[#8A8384]">
-                  {primaryDisruption?.po_number
-                    ? `Primary: ${primaryDisruption.po_number}`
-                    : "No open incidents"}
-                </p>
-              </CardContent>
-            </Card>
-          </motion.section>
-
-          {/* Main 2-Column Overview: Active Disruption Details + At-Risk Customer Orders */}
-          <motion.section
-            variants={ITEM_VARIANTS}
-            className="grid grid-cols-1 gap-5 lg:grid-cols-12 items-start"
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#2D2929] pt-3 text-xs text-[#B2ACAD]">
+          <span>Need to test a custom delay scenario or upload a carrier PDF?</span>
+          <Link
+            to="/incidents/intake"
+            className="inline-flex items-center gap-1 font-medium text-[#28D5D1] hover:underline"
           >
-            {/* Active Disruption Detail Card */}
-            <Card className="lg:col-span-5">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle>Active Disruption</CardTitle>
-                  <StatusPill
-                    label={primaryDisruption ? primaryDisruption.status : "CLEAR"}
-                    tone={primaryDisruption ? "primary" : "success"}
-                  />
-                </div>
-                <CardDescription>
-                  Latest supplier shipment exception under operational triage.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                {overviewLoading ? (
-                  <Skeleton className="h-44 w-full" />
-                ) : !primaryDisruption ? (
-                  <div className="rounded-[6px] border border-dashed border-[#2D2929] bg-[#060606]/60 p-6 text-center">
-                    <p className="text-xs font-medium text-[#FAF7F7]">No Active Disruptions</p>
-                    <p className="mt-1 text-[11px] text-[#B2ACAD]">
-                      Use Incident Workspace to ingest a supplier email, PDF, or demo preset.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="space-y-3 text-xs">
-                    <div className="grid grid-cols-2 gap-3 rounded-[6px] border border-[#2D2929] bg-[#232020] p-3">
-                      <div>
-                        <span className="text-[10px] uppercase tracking-wider text-[#B2ACAD]">
-                          Supplier
-                        </span>
-                        <p className="mt-0.5 font-semibold text-[#FAF7F7]">
-                          {primaryDisruption.supplier_name ?? primaryDisruption.supplier_id ?? "—"}
-                        </p>
-                      </div>
-                      <div>
-                        <span className="text-[10px] uppercase tracking-wider text-[#B2ACAD]">
-                          Purchase Order
-                        </span>
-                        <p className="mt-0.5 font-mono font-semibold text-[#28D5D1]">
-                          {primaryDisruption.po_number ?? "—"}
-                        </p>
-                      </div>
-                      <div>
-                        <span className="text-[10px] uppercase tracking-wider text-[#B2ACAD]">
-                          SKU / Qty
-                        </span>
-                        <p className="mt-0.5 font-mono text-[#FAF7F7]">
-                          {primaryDisruption.sku ?? "—"} •{" "}
-                          {formatQuantity(primaryDisruption.affected_qty, "boxes")}
-                        </p>
-                      </div>
-                      <div>
-                        <span className="text-[10px] uppercase tracking-wider text-[#B2ACAD]">
-                          Delay
-                        </span>
-                        <p className="mt-0.5 font-mono font-semibold text-[#FFC047]">
-                          +{primaryDisruption.delay_days ?? 0} days
-                        </p>
-                      </div>
-                    </div>
-                    {primaryDisruption.reason && (
-                      <p className="rounded-[6px] border border-[#2D2929] bg-[#060606] p-3 text-[11px] text-[#B2ACAD]">
-                        {primaryDisruption.reason}
-                      </p>
-                    )}
-                    <div className="flex justify-end">
-                      <Button asChild variant="primary" size="sm">
-                        <Link to="/incidents">
-                          Trace Blast Radius &amp; Plan Recovery
-                          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                        </Link>
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* At-Risk Customer Orders Table */}
-            <Card className="lg:col-span-7">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle>Customer Orders &amp; SLA Exposure</CardTitle>
-                  <StatusPill
-                    label={`${orders.length} Tracked`}
-                    tone="secondary"
-                    showDot={false}
-                  />
-                </div>
-                <CardDescription>
-                  Live customer commitment status across Dunder Mifflin regional fulfillment.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                {overviewLoading ? (
-                  <div className="p-5">
-                    <Skeleton className="h-44 w-full" />
-                  </div>
-                ) : orders.length === 0 ? (
-                  <p className="p-6 text-center text-xs text-[#B2ACAD]">
-                    No customer orders returned by overview endpoint.
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="border-b border-[#2D2929] bg-[#232020] text-[11px] uppercase tracking-wider text-[#B2ACAD]">
-                        <tr>
-                          <th className="px-4 py-2.5 font-semibold">Order</th>
-                          <th className="px-4 py-2.5 font-semibold">Customer</th>
-                          <th className="px-4 py-2.5 font-semibold">SKU / Qty</th>
-                          <th className="px-4 py-2.5 font-semibold">Deadline</th>
-                          <th className="px-4 py-2.5 font-semibold">Status</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#2D2929]">
-                        {orders.map((order) => {
-                          const status = order.risk_status ?? order.status ?? "UNKNOWN";
-                          const tone =
-                            status === "AT_RISK"
-                              ? "critical"
-                              : status === "DELAYED"
-                                ? "warning"
-                                : status === "PROTECTED" || status === "SAFE" || status === "ON_TRACK"
-                                  ? "success"
-                                  : "neutral";
-                          return (
-                            <tr key={order.order_number} className="hover:bg-[#232020]/60">
-                              <td className="px-4 py-2.5 font-mono font-semibold text-[#FAF7F7]">
-                                {order.order_number}
-                              </td>
-                              <td className="px-4 py-2.5 text-[#FAF7F7]">{order.customer_name}</td>
-                              <td className="px-4 py-2.5 font-mono text-[#B2ACAD]">
-                                {order.sku} • {order.quantity}
-                              </td>
-                              <td className="px-4 py-2.5 font-mono text-[#B2ACAD]">
-                                {order.delivery_deadline?.slice(0, 10) ?? "—"}
-                              </td>
-                              <td className="px-4 py-2.5">
-                                <StatusPill label={status} tone={tone} />
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </motion.section>
-
-          {/* Quick Workspace Cards */}
-          <motion.section
-            variants={ITEM_VARIANTS}
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
-          >
-            {[
-              {
-                to: "/incidents",
-                title: "Incident Workspace",
-                desc: "Intake, confirmation gate, blast-radius graph, What-If & MILP plans.",
-                icon: ShieldAlert,
-              },
-              {
-                to: "/shipments",
-                title: "Shipment Tracking",
-                desc: "Live network map and simulated MQTT telemetry feed.",
-                icon: Truck,
-              },
-              {
-                to: "/inventory",
-                title: "Inventory & Forecasting",
-                desc: "Warehouse ATP, demand forecast, shortage risk & restock.",
-                icon: Boxes,
-              },
-              {
-                to: "/audit",
-                title: "Audit & Sustainability",
-                desc: "Manual vs. MILP baseline, SDG estimates & audit ledger.",
-                icon: CheckCircle2,
-              },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className="group rounded-[8px] border border-[#2D2929] bg-[#1B1919] p-4 transition-colors hover:border-[#FF4571]/60 hover:bg-[#232020]"
-                >
-                  <div className="flex items-center justify-between">
-                    <Icon className="h-4 w-4 text-[#FF4571]" aria-hidden="true" />
-                    <ArrowRight
-                      className="h-3.5 w-3.5 text-[#8A8384] transition-transform group-hover:translate-x-0.5 group-hover:text-[#FAF7F7]"
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <p className="mt-3 text-xs font-semibold text-[#FAF7F7]">{item.title}</p>
-                  <p className="mt-1 text-[11px] leading-relaxed text-[#B2ACAD]">{item.desc}</p>
-                </Link>
-              );
-            })}
-          </motion.section>
-        </>
-      )}
-    </motion.div>
+            Go to Disruption Intake
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+    </div>
   );
 }

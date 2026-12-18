@@ -1,9 +1,10 @@
 import { motion } from "framer-motion";
-import { AlertTriangle, Boxes, CheckCircle2, PackageCheck } from "lucide-react";
+import { AlertTriangle, Boxes, CheckCircle2, Download, PackageCheck } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { useOverviewQuery } from "@/api/overview";
 import { useShortagePredictionsQuery } from "@/api/planning";
 import { InventoryImpactTable } from "@/components/command-center/InventoryImpactTable";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatQuantity } from "@/lib/formatters";
@@ -30,6 +31,42 @@ export function InventoryPage() {
   const totalShortfall =
     shortages?.predictions?.reduce((s, item) => s + (item.projected_shortage_units ?? 0), 0) ?? null;
 
+  const handleExportCsv = () => {
+    const header = [
+      "warehouse_code",
+      "warehouse_name",
+      "sku",
+      "physical",
+      "reserved",
+      "safety_buffer_qty",
+      "available_to_promise",
+      "stock_source",
+      "is_stale",
+      "last_verified_at",
+    ].join(",");
+    const rows = warehouses.map((w) =>
+      [
+        w.warehouse_code,
+        `"${(w.warehouse_name ?? "").replace(/"/g, '""')}"`,
+        w.sku ?? "",
+        w.physical,
+        w.reserved,
+        w.safety_buffer_qty,
+        w.available_to_promise,
+        w.stock_source,
+        w.is_stale,
+        w.last_verified_at,
+      ].join(","),
+    );
+    const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `resilience-inventory-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 6 }}
@@ -37,6 +74,27 @@ export function InventoryPage() {
       transition={{ duration: 0.16 }}
       className="flex flex-col gap-5"
     >
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#2D2929] bg-[#1B1919] px-5 py-3.5">
+        <div>
+          <p className="text-xs font-semibold text-[#FAF7F7]">
+            Inventory &amp; Proactive Demand Forecasting
+          </p>
+          <p className="text-[11px] text-[#B2ACAD]">
+            Verified ATP positions, freshness audits, shortage risk horizons, and advisory restocking.
+          </p>
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={handleExportCsv}
+          disabled={warehouses.length === 0}
+        >
+          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          Export CSV
+        </Button>
+      </div>
+
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader className="border-b-0 pb-1 flex-row items-center justify-between">

@@ -54,6 +54,13 @@ describe("Phase 6 & 7: Audit Analytics, Error Handling & Live Integration Bounda
 
     await waitFor(() => {
       expect(screen.getByText(/Audit Logs Endpoint Unavailable/i)).toBeInTheDocument();
+    });
+
+    const analyticsTab = screen.getByRole("tab", { name: /Summary & Analytics/i });
+    fireEvent.mouseDown(analyticsTab);
+    fireEvent.click(analyticsTab);
+
+    await waitFor(() => {
       expect(screen.getByText(/Warehouse Inventory Endpoint Unavailable/i)).toBeInTheDocument();
       expect(screen.getByText(/Supplier Reliability Endpoint Unavailable/i)).toBeInTheDocument();
     });

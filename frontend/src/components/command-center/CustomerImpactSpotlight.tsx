@@ -95,10 +95,10 @@ export function CustomerImpactSpotlight({
 
   return (
     <Card>
-      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-        <div>
+      <CardHeader className="flex-col gap-3">
+        <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#461921] text-[#00A3FE]">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#461921] text-[#00A3FE]">
               <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />
             </div>
             <CardTitle>Customer Impact Spotlight</CardTitle>
@@ -106,7 +106,7 @@ export function CustomerImpactSpotlight({
               <StatusPill label="SIMULATED IMPACT" tone="warning" showDot={false} />
             )}
             {counts.NEWLY_AT_RISK > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#FC1D95]/40 bg-[#FC1D95]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#FC1D95]">
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-[#FC1D95]/40 bg-[#FC1D95]/10 px-2.5 py-0.5 text-[10px] font-bold text-[#FC1D95]">
                 <AlertTriangle className="h-3 w-3" aria-hidden="true" />
                 {counts.NEWLY_AT_RISK} Newly At Risk
               </span>
@@ -137,7 +137,7 @@ export function CustomerImpactSpotlight({
             No customer order records available yet. Connect to the backend or ingest a disruption to inspect customer exposure.
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
             {orders.map((order) => {
               const category = classifyOrder(order, newlySet);
               const meta = getCategoryMeta(category);
@@ -151,15 +151,15 @@ export function CustomerImpactSpotlight({
                   type="button"
                   onClick={() => onSelectOrderId?.(order.order_number)}
                   className={cn(
-                    "flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer",
+                    "flex min-w-0 flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer",
                     meta.border,
                     isSelected && "ring-2 ring-[#00A3FE] ring-offset-1",
                     "hover:-translate-y-0.5 hover:shadow-sm",
                   )}
                 >
-                  <div className="space-y-1.5">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-xs font-bold text-[#FAF7F7]">
+                      <span className="shrink-0 whitespace-nowrap font-mono text-xs font-bold text-[#FAF7F7]">
                         {order.order_number}
                       </span>
                       <StatusPill label={meta.label} tone={meta.tone} showDot={false} />

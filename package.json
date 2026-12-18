@@ -14,6 +14,7 @@
     "test": "node --experimental-sqlite ./node_modules/vitest/vitest.mjs run backend/tests",
     "verify": "npm run typecheck && npm test",
     "seed": "node --experimental-sqlite --import tsx backend/src/db/seed.ts",
+    "seed:base": "node --experimental-sqlite --import tsx backend/src/db/seed.ts --base-only",
     "demo": "node --experimental-sqlite --import tsx scripts/demoRunner.ts",
     "smoke-spike": "node --experimental-sqlite --import tsx -e \"import highs from 'highs'; await import('fastify'); await import('zod'); await import('@google/genai'); await import('mqtt'); await import('unpdf'); const h = await highs(); const sol = h.solve('Minimize\\n obj: x\\nSubject To\\n c1: x >= 2\\nEnd'); if (sol.Status !== 'Optimal') throw new Error('solver fail'); console.log('SPIKE_OK: highs MILP + Fastify + Zod + Node22 ready');\""
   },

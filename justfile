@@ -16,9 +16,13 @@ verify:
 serve:
     npm run dev
 
-# Seed Dunder Mifflin operational twin data
+# Seed Dunder Mifflin operational twin + active demo scenarios (resets DB)
 seed:
     npm run seed
+
+# Seed base Dunder Mifflin operational twin only (without active demo scenarios)
+seed-base:
+    npm run seed:base
 
 # Run end-to-end CLI demo scenario
 demo:

@@ -58,10 +58,18 @@ const NAV_ITEMS = [
 const ROUTE_TITLES: Record<string, string> = {
   "/": "Command Center",
   "/incidents": "Incident Workspace",
+  "/incidents/intake": "Disruption Intake",
+  "/incidents/confirm": "Disruption Confirmation",
+  "/incidents/planning": "Recovery Planning",
+  "/incidents/approval": "Plan Approval",
+  "/incidents/execution": "Execution Monitoring",
+  "/incidents/verify": "Verification and Closure",
   "/shipments": "Shipment Tracking",
   "/inventory": "Inventory and Forecasting",
   "/suppliers": "Supplier Intelligence",
+  "/suppliers/efficiency": "Distributor Efficiency",
   "/audit": "Audit and Sustainability",
+  "/audit/analytics": "Summary & Analytics",
 };
 
 export function AppShell({ children }: AppShellProps) {

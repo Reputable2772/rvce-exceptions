@@ -5,12 +5,33 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToastProvider } from "@/components/ui/toast";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { IncidentProvider } from "@/context/IncidentContext";
 
 const CommandCenterPage = lazy(() =>
   import("@/pages/CommandCenterPage").then((m) => ({ default: m.CommandCenterPage })),
 );
 const IncidentWorkspacePage = lazy(() =>
   import("@/pages/IncidentWorkspacePage").then((m) => ({ default: m.IncidentWorkspacePage })),
+);
+const DisruptionIntakePage = lazy(() =>
+  import("@/pages/DisruptionIntakePage").then((m) => ({ default: m.DisruptionIntakePage })),
+);
+const DisruptionConfirmationPage = lazy(() =>
+  import("@/pages/DisruptionConfirmationPage").then((m) => ({
+    default: m.DisruptionConfirmationPage,
+  })),
+);
+const RecoveryPlanningPage = lazy(() =>
+  import("@/pages/RecoveryPlanningPage").then((m) => ({ default: m.RecoveryPlanningPage })),
+);
+const PlanApprovalPage = lazy(() =>
+  import("@/pages/PlanApprovalPage").then((m) => ({ default: m.PlanApprovalPage })),
+);
+const ExecutionMonitoringPage = lazy(() =>
+  import("@/pages/ExecutionMonitoringPage").then((m) => ({ default: m.ExecutionMonitoringPage })),
+);
+const VerificationClosurePage = lazy(() =>
+  import("@/pages/VerificationClosurePage").then((m) => ({ default: m.VerificationClosurePage })),
 );
 const ShipmentsPage = lazy(() =>
   import("@/pages/ShipmentsPage").then((m) => ({ default: m.ShipmentsPage })),
@@ -46,10 +67,18 @@ function AnimatedRoutes() {
       <Routes location={location} key={location.pathname}>
         <Route path="/" element={<CommandCenterPage />} />
         <Route path="/incidents" element={<IncidentWorkspacePage />} />
+        <Route path="/incidents/intake" element={<DisruptionIntakePage />} />
+        <Route path="/incidents/confirm" element={<DisruptionConfirmationPage />} />
+        <Route path="/incidents/planning" element={<RecoveryPlanningPage />} />
+        <Route path="/incidents/approval" element={<PlanApprovalPage />} />
+        <Route path="/incidents/execution" element={<ExecutionMonitoringPage />} />
+        <Route path="/incidents/verify" element={<VerificationClosurePage />} />
         <Route path="/shipments" element={<ShipmentsPage />} />
         <Route path="/inventory" element={<InventoryPage />} />
         <Route path="/suppliers" element={<SuppliersPage />} />
+        <Route path="/suppliers/efficiency" element={<SuppliersPage defaultTab="efficiency" />} />
         <Route path="/audit" element={<AuditPage />} />
+        <Route path="/audit/analytics" element={<AuditPage defaultTab="analytics" />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
@@ -112,11 +141,13 @@ export function App() {
       <QueryClientProvider client={queryClient}>
         <TooltipProvider delayDuration={200}>
           <ToastProvider>
-            <BrowserRouter>
-              <AppShell>
-                <AnimatedRoutes />
-              </AppShell>
-            </BrowserRouter>
+            <IncidentProvider>
+              <BrowserRouter>
+                <AppShell>
+                  <AnimatedRoutes />
+                </AppShell>
+              </BrowserRouter>
+            </IncidentProvider>
           </ToastProvider>
         </TooltipProvider>
       </QueryClientProvider>
