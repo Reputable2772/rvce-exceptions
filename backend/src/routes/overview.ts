@@ -34,10 +34,20 @@ const SEED_ENTITY_GEO: Record<string, GeoPoint> = {
   "SUP-03": { city: "Boise, ID", lat: 43.615, lng: -116.2023 },
   "SUP-04": { city: "Cohoes, NY", lat: 42.7742, lng: -73.7001 },
   "SUP-05": { city: "Fort Mill, SC", lat: 35.0074, lng: -80.9451 },
+  "ORD-8701": { city: "Scranton, PA", lat: 41.4089, lng: -75.6624 },
+  "ORD-8702": { city: "Scranton, PA", lat: 41.412, lng: -75.658 },
+  "ORD-8703": { city: "Fairfield, CT", lat: 41.1408, lng: -73.2613 },
+  "ORD-8704": { city: "Greenwich, CT", lat: 41.0262, lng: -73.6282 },
+  "ORD-8705": { city: "Merrimack, NH", lat: 42.8651, lng: -71.4934 },
+  "ORD-8706": { city: "Manchester, NH", lat: 42.9956, lng: -71.4548 },
   "ORD-8801": { city: "Scranton, PA", lat: 41.418, lng: -75.642 },
   "ORD-8802": { city: "Dunmore, PA", lat: 41.4198, lng: -75.6324 },
   "ORD-8803": { city: "Clarks Summit, PA", lat: 41.4884, lng: -75.7085 },
   "ORD-8804": { city: "Dunmore, PA", lat: 41.411, lng: -75.619 },
+  "ORD-8805": { city: "Stamford, CT", lat: 41.045, lng: -73.541 },
+  "ORD-8806": { city: "Norwalk, CT", lat: 41.1177, lng: -73.4082 },
+  "ORD-8807": { city: "Concord, NH", lat: 43.2081, lng: -71.5376 },
+  "ORD-8808": { city: "Portsmouth, NH", lat: 43.0718, lng: -70.7626 },
 };
 
 export function resolveGeoLocation(code: string, fallbackCity?: string | null): Partial<GeoPoint> {

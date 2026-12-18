@@ -49,6 +49,7 @@ export const DisruptionRecordSchema = z.object({
   confirmed_at: z.string().nullable().optional(),
   parent_disruption_id: z.string().nullable().optional(),
   status: DisruptionStatusSchema,
+  created_at: z.string().optional(),
 });
 
 export const ImpactSummarySchema = z.object({

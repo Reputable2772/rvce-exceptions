@@ -63,6 +63,7 @@ export function mapDisruptionRow(
     confirmed_at: row.confirmed_at ? String(row.confirmed_at) : null,
     parent_disruption_id: row.parent_disruption_id ? String(row.parent_disruption_id) : null,
     status,
+    created_at: row.created_at ? String(row.created_at) : undefined,
   };
 }
 
@@ -140,6 +141,7 @@ export async function persistAndAnalyzeDisruption(
       confirmed_at: null,
       parent_disruption_id: parentDisruptionId,
       status: extracted.status,
+      created_at: now,
     },
     impact_summary: impact?.impact_summary ?? null,
     affected_orders: impact?.affected_orders ?? [],
